@@ -1,0 +1,70 @@
+/* Printed concept covers share a frame so changing studies never shifts the page. */
+.project-desk {
+  margin: 0 auto;
+  padding: clamp(100px, 16vh, 180px) var(--m) clamp(48px, 9vh, 100px);
+  max-width: 1680px;
+}
+.desk-grid { display:grid; grid-template-columns:minmax(220px,.68fr) minmax(0,1.32fr); gap:clamp(24px,5vw,88px); align-items:center }
+.desk-grid h2 { font:500 clamp(3rem,6vw,7.5rem)/.94 var(--sg); letter-spacing:-.07em; margin-bottom:.45em }
+.desk-options { display:grid; border-top:1px solid var(--line) }
+.desk-options button { display:flex; align-items:center; justify-content:space-between; min-height:48px; border-bottom:1px solid var(--line); font:500 clamp(1rem,1.8vw,1.65rem) var(--sg); text-align:left }
+.desk-options button[aria-pressed=true]::after { content:'●'; color:var(--a); font-size:.65em }
+.desk-cover { position:relative; isolation:isolate; overflow:hidden; aspect-ratio:1.65; display:flex; flex-direction:column; justify-content:space-between; padding:clamp(20px,3vw,50px); background:var(--paper); color:var(--ink) }
+.desk-cover[data-study=aqua] { --paper:#bae9e9; --ink:#073b4e }
+.desk-cover[data-study=verdant] { --paper:#dedfc6; --ink:#243b22 }
+.desk-cover[data-study=vyra] { --paper:#bcacfa; --ink:#231540 }
+.desk-cover small { font:600 12px var(--jm); letter-spacing:.08em; text-transform:uppercase }
+.desk-cover strong { align-self:flex-start; font:700 clamp(3.2rem,7.8vw,9rem)/.9 var(--sg); letter-spacing:-.08em }
+.desk-cover[data-study=verdant] strong { font-family:Georgia,serif; font-style:italic; font-weight:400 }
+.desk-cover[data-study=vyra] strong { letter-spacing:.03em }
+.desk-glyph { z-index:-1; position:absolute; width:65%; aspect-ratio:1; top:-20%; right:-8%; transform:rotate(-32deg) }
+.desk-glyph i { position:absolute; inset:calc(var(--ring)*4%); border:clamp(2px,.55vw,8px) solid currentColor; border-radius:38% }
+[data-study=verdant] .desk-glyph i { border-radius:80% 0; transform:rotate(calc(var(--ring)*8deg)) }
+[data-study=vyra] .desk-glyph i { border-radius:0; transform:rotate(calc(var(--ring)*13deg)) }
+.desk-caption { display:flex; justify-content:space-between; align-items:baseline; gap:1rem; padding:15px 0; border-bottom:1px solid var(--line) }
+.desk-caption p { max-width:42ch; font-size:1rem }
+.desk-caption a { flex:none; text-underline-offset:4px }
+.desk-jump { margin-top:1.4rem; text-decoration:underline; text-underline-offset:5px }
+#workRest { scroll-margin-top:60px }
+.service-enquiry { display:inline-block; padding:12px 0; text-underline-offset:5px }
+@media(max-width:760px) {
+ .desk-grid { grid-template-columns:1fr; gap:18px }
+ .desk-options { display:flex; flex-wrap:wrap; gap:0 18px }
+ .desk-options button { gap:6px; font-size:.92rem }
+ .desk-caption { flex-direction:column; gap:6px }
+ .desk-cover { aspect-ratio:1.52 }
+ .desk-jump { margin-top:10px }
+}
+
+.studio-header {
+  position:fixed;
+  inset: max(10px,env(safe-area-inset-top)) var(--m) auto;
+  z-index:505;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:4px 6px 4px 16px;
+  background:var(--bg);
+  border:1px solid var(--line);
+  border-radius:14px;
+}
+.studio-header nav.top,html.touch .studio-header nav.top {
+  position:static; flex:1; min-width:0; padding:0; height:44px; border:none;
+  background:transparent; backdrop-filter:none;
+}
+.studio-header #acctBtn,.studio-header #menuBtn {
+  position:static; margin:0; border-radius:9px;
+}
+.studio-header #menuBtn { order:2; background:var(--fg); color:var(--bg) }
+.studio-header #acctBtn { border-color:transparent; background:none }
+.studio-header .links { margin-right:12px }
+body.menu-open .studio-header,body.ingame .studio-header { display:none }
+#menu .menu-top { flex-direction:row; align-items:center; justify-content:space-between }
+#menuClose { padding:10px 16px; min-height:44px; border:1px solid var(--line); border-radius:9px; font:500 13px var(--jm) }
+#menu .mg a[aria-current=page] { color:var(--a) }
+@media(max-width:760px) {
+  .studio-header { left:10px; right:10px }
+  #menu { padding-top:max(16px, env(safe-area-inset-top)) }
+  body[data-rk] #saveBtn { top:calc(72px + env(safe-area-inset-top)) }
+}
+@media print { .studio-header { display:none } }
