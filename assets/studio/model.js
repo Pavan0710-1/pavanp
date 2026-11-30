@@ -1,0 +1,90 @@
+// This is Supabase's public browser key. Row policies control access to data.
+export const base = 'https://ttpyqevanhmndzmegaje.supabase.co';
+export const key = 'sb_publishable_LRH4aH2DDwPypjJdlKJUgQ_k_cCkpvW';
+export async function request(path, options = {}, token = '') {
+  const response = await fetch(base + path, {
+    ...options, cache:'no-store',
+    headers:{apikey:key, ...(token ? {Authorization:'Bearer '+token} : {}),
+      'Content-Type':'application/json', ...options.headers}
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(data?.message || data?.error || 'Request failed ('+response.status+')');
+  return data;
+}
+export const native = {
+  home:['Introduction','Manifesto','Studio directory'],
+  work:['Selected studies','3D concept tour','Gallery and design study'],
+  services:['Introduction','Service details','Who I build for','Ways to work','Packages','Toolkit','Next steps'],
+  lab:['Introduction','Tools','Playable worlds','Next steps'],
+  about:['Introduction','Story','Quick facts','Principles','Enquiry'],
+  process:['Introduction','Discovery','Structure','Design','Build','Optimise','Launch','Care','Checklist','Enquiry'],
+  features:['Introduction','Demonstrations','Philosophy','Planner'],
+  games:['Introduction','Games directory','Enquiry'],
+  plan:['Introduction','Configurator'],
+  guides:['Introduction','Guides','Enquiry'],
+  insights:['Introduction','Articles','Enquiry'],
+  seo:['Introduction','Search','Speed','Coverage','Audit','Sydney','AI search','Approach','Glossary','Questions','Enquiry'],
+  contact:['Introduction','Enquiry form','Questions'],
+  privacy:['Introduction','Local storage','Third parties','Privacy controls','Questions']
+};
+export function pageRecord(title, route = '') {
+  return {id:crypto.randomUUID(), title, route, enabled:true, blocks:[], layout:'spread', typeface:'studio', motion:'slide', intensity:1,
+    sections:(native[route] || []).map((name,index)=>({name,index,enabled:true}))};
+}
+export function blockRecord(kind = 'Story') {
+  return {id:crypto.randomUUID(),kind,title:'',body:'',label:'',url:'',price:'',media:'',alt:'',enabled:true};
+}
+export const kinds = ['Story','Project','Live demo','Service','Package','Game','Tool','Experiment','Announcement','Post','Notification'];
+export const destination = page => page.route ? '/#/'+(page.route==='home'?'':page.route) : '/edition/?p='+encodeURIComponent(page.id);
+export function safeLink(value) {
+  if (!value) return '';
+  try { const url=new URL(value, location.origin); return ['https:','mailto:','tel:'].includes(url.protocol) || (url.protocol==='http:' && url.origin===location.origin) ? url.href : ''; }
+  catch {return '';}
+}
+export function tag(name, text, cls) {
+  const node=document.createElement(name);
+  if(text!=null)node.textContent=text;
+  if(cls)node.className=cls;
+  return node;
+}
+export async function signedMedia(path, token) {
+  if(!/^[a-z0-9-]+\.(jpg|png|webp|avif|mp4|webm|pdf)$/.test(path)) throw Error('Invalid media path');
+  const result=await request('/storage/v1/object/sign/studio-library/'+path,{method:'POST',body:JSON.stringify({expiresIn:3600})},token);
+  return base+'/storage/v1'+result.signedURL;
+}
+export function renderPage(page, token = '') {
+  const wrap=tag('section',null,'edition-content');
+  wrap.dataset.layout=page.layout;
+  wrap.dataset.typeface=page.typeface;
+  wrap.dataset.motion=page.motion;
+  wrap.style.setProperty('--intensity',String(Math.max(0,Math.min(2,Number(page.intensity)||0))));
+  if(/^#[a-f0-9]{6}$/i.test(page.accent))wrap.style.setProperty('--edition-accent',page.accent);
+  wrap.append(tag('h2',page.heading || page.title));
+  if(page.intro)wrap.append(tag('p',page.intro,'edition-intro'));
+  for(const block of page.blocks.filter(block=>block.enabled!==false)){
+    const article=tag('article');article.append(tag('small',block.kind),tag('h3',block.title));
+    if(block.price)article.append(tag('strong',block.price));
+    if(block.body)article.append(tag('p',block.body));
+    if(block.media){
+      const media=tag(/\.(mp4|webm)$/.test(block.media)?'video':block.media.endsWith('.pdf')?'a':'img');
+      if(media.tagName==='IMG'){media.alt=block.alt||'';media.loading='lazy'}
+      if(media.tagName==='VIDEO'){media.controls=true;media.preload='none';media.setAttribute('aria-label',block.alt || block.title)}
+      article.append(media);
+      signedMedia(block.media,token).then(url=>{
+        if(media.tagName==='A'){media.href=url;media.textContent=block.alt||'Open document'}else media.src=url;
+      }).catch(()=>media.replaceWith(tag('small','Media unavailable')));
+    }
+    const href=safeLink(block.url);
+    if(href){const a=tag('a',block.label||'Explore');a.href=href;article.append(a)}
+    wrap.append(article);
+  }
+  return wrap;
+}
+export const catalogues={
+  services:{
+    Services:{selector:'.acc',names:['Website design','Custom development','Website redesign','SEO','Performance','Accessibility','Interactive and 3D','Launch and care'],fields:{heading:'h3',description:'.acc-in p'}},
+    Packages:{selector:'.package',names:['Starter website','Business website','Premium custom','Website care'],fields:{name:'.lab',heading:'h3',description:'p',price:'strong',button:'a',url:'a'}}
+  },
+  work:{Projects:{selector:'.show-project',names:['AquaFlow','VERDANT','VYRA','Nova','Orbit','Pulse','Ember','Lab','NIGHTLINE','Neon Velocity','Packet Run','Bug Storm'],fields:{heading:'.show-meta h3',description:'.show-meta p',demo:'.show-actions',button:'.show-actions a:last-child',url:'.show-actions a:last-child'}}},
+  lab:{Tools:{selector:'.lab-grid .tool',names:['Search preview','Contrast checker','Type scale','Palette maker','Synth'],fields:{heading:'h3'}}}
+};
