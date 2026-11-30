@@ -451,6 +451,7 @@ nav.top .links a { font-size:12px; opacity:1 }
   .orbital { opacity:.23 }
 }
 </style>
+<link rel="stylesheet" href="/assets/project-desk.css">
 </head>
 <body class="lock" data-rk="home">
 <a class="skip" id="skip" href="#main">Skip to content</a>
@@ -466,9 +467,9 @@ nav.top .links a { font-size:12px; opacity:1 }
 <div id="daily-art" aria-hidden="true"><i></i><i></i><i></i></div>
 <div id="cmd" role="dialog" aria-label="Command palette" aria-modal="true"><div id="cmdBox"><input id="cmdIn" placeholder="Search pages, guides and actions…" aria-label="Command" autocomplete="off"><ul id="cmdList"></ul></div></div>
 <header>
-<nav class="top" aria-label="Main"><a class="logo" href="#/" aria-label="Pavan Patel, home">PAVANP<span>.</span></a><div class="links"><a href="#/" data-r="home">Home</a><a href="#/work" data-r="work">Work</a><a href="#/services" data-r="services">Services</a><a href="#/about" data-r="about">Studio</a><a href="#/lab" data-r="lab">Lab</a><a class="nav-start" href="#/contact" data-r="contact">Start a project ↗</a><span class="clk" id="clk"></span></div></nav>
-<button id="menuBtn" aria-expanded="false" aria-controls="menu">Menu</button><a id="acctBtn" href="#/login">Log in</a>
-<div id="menu" aria-hidden="true" aria-modal="true" role="dialog" aria-label="Site menu"><div class="menu-top"><span class="lab accent">PAVANP / NAVIGATION</span><span class="lab mut">Select a destination</span></div><div class="mg" id="mg"></div><div class="menu-bottom"><a id="menuAccount" href="#/login">ACCOUNT ↗</a><a href="/opencity/index.html">NIGHTLINE ↗</a><a href="/neon-velocity/index.html">NEON VELOCITY ↗</a><a href="#/settings">SETTINGS ↗</a><a href="#/guides">GUIDES ↗</a><a href="#/games">GAMES ↗</a><a href="#/plan">PROJECT PLANNER ↗</a></div></div></header>
+<div class="studio-header"><nav class="top" aria-label="Main"><a class="logo" href="#/" aria-label="Pavan Patel, home">PAVANP<span>.</span></a><div class="links"><a href="#/" data-r="home">Home</a><a href="#/work" data-r="work">Work</a><a href="#/services" data-r="services">Services</a><a href="#/about" data-r="about">Studio</a><a href="#/lab" data-r="lab">Lab</a><a class="nav-start" href="#/contact" data-r="contact">Start a project ↗</a><span class="clk" id="clk"></span></div></nav>
+<button id="menuBtn" aria-expanded="false" aria-controls="menu">Menu</button><a id="acctBtn" href="#/login">Log in</a></div>
+<div id="menu" aria-hidden="true" aria-modal="true" role="dialog" aria-label="Site menu"><div class="menu-top"><span class="lab accent">PAVANP / NAVIGATION</span><button type="button" id="menuClose">Close ×</button></div><div class="mg" id="mg"></div><div class="menu-bottom"><a id="menuAccount" href="#/login">ACCOUNT ↗</a><a href="/opencity/index.html">NIGHTLINE ↗</a><a href="/neon-velocity/index.html">NEON VELOCITY ↗</a><a href="#/settings">SETTINGS ↗</a><a href="#/guides">GUIDES ↗</a><a href="#/games">GAMES ↗</a><a href="#/plan">PROJECT PLANNER ↗</a></div></div></header>
 <div class="rail" id="rail" aria-hidden="true"></div>
 <div class="ui-bl"><span>Daily design</span><div class="th" id="thm"></div><button id="snd" aria-pressed="false">Sound off</button><input id="vol" type="range" min="0" max="1" step=".05" value=".6" aria-label="Volume"><button id="kbtn" aria-label="Open command palette">Ctrl K</button></div>
 <div id="hudr" aria-hidden="true"></div><button id="toTop" aria-label="Back to top">↑</button><button id="saveBtn"></button><a id="exit" href="#/">Exit world ✕</a>
@@ -493,7 +494,11 @@ nav.top .links a { font-size:12px; opacity:1 }
   <p class="mf" id="mf">I design and build websites that feel less like pages and more like places. Fast to load, easy to find on Google and hard to forget.</p>
   <div class="lp-m" aria-hidden="true"><div><span>Design</span><span>Code</span><span>SEO</span><span>Motion</span><span>3D</span><span>Sound</span><span>Design</span><span>Code</span><span>SEO</span><span>Motion</span><span>3D</span><span>Sound</span></div></div></div></div></section>
  <div id="homeRest"></div></div>
-<div class="page" data-p="work"><section id="work" aria-label="Concept builds"><div class="stick"><div class="wk-top lab"><span>Concept builds — scroll to fly</span><span id="wkc">01 / 05</span></div>
+<div class="page" data-p="work"><section class="project-desk" aria-label="Website concepts">
+ <div class="desk-grid"><div><h2>Selected<br>studies.</h2><div class="desk-options" role="group" aria-label="Choose a concept"><button type="button" data-study-choice="aqua" data-title="AquaFlow" data-caption="A plumbing website concept built around clear service information and an easy enquiry." aria-pressed="true">AquaFlow Plumbing</button><button type="button" data-study-choice="verdant" data-title="Verdant" data-caption="An editorial landscaping concept with botanical forms and generous space." aria-pressed="false">VERDANT Landscaping</button><button type="button" data-study-choice="vyra" data-title="VYRA" data-caption="A creative website concept exploring angular forms, strong colour and expressive type." aria-pressed="false">VYRA</button></div><button class="desk-jump" type="button">Browse all projects ↓</button></div>
+ <div><div class="desk-cover" data-study="aqua"><small>Website concept</small><div class="desk-glyph" aria-hidden="true"><i style="--ring:0"></i><i style="--ring:1"></i><i style="--ring:2"></i><i style="--ring:3"></i><i style="--ring:4"></i><i style="--ring:5"></i><i style="--ring:6"></i></div><strong>AquaFlow</strong></div>
+ <div class="desk-caption"><p aria-live="polite">A plumbing website concept built around clear service information and an easy enquiry.</p><a href="#/contact" data-project="AquaFlow Plumbing">Enquire ↗</a></div></div></div>
+ </section><section id="work" aria-label="Concept builds"><div class="stick"><div class="wk-top lab"><span>Concept builds — scroll to fly</span><span id="wkc">01 / 05</span></div>
  <div class="wk-info" id="wki"><div class="lab accent" id="wkn">01</div><h2 id="wkt">Nova</h2><p class="wk-d" id="wkd"></p><div class="wk-tags" id="wkg"></div><a class="wk-l" href="#/contact">Build something like this ↗</a></div><div class="wk-ticks" id="wkticks" aria-hidden="true"></div></div></section><div id="workRest"></div></div>
 <div id="pages"></div>
 <div class="page" data-p="explore" data-needs-gl><div id="xui"><div id="xh"><span class="mut">Signals</span> <b id="xs">0 / 5</b><br><span class="mut">Nearest</span> <b id="xn">—</b></div><div id="disc" role="status" aria-live="polite"></div><div id="xhint">WASD / arrows fly · drag to look · click to pulse · shift boost · space / C up &amp; down · esc exit</div></div><div id="joy" aria-label="Movement joystick"><i></i></div></div>
@@ -712,7 +717,20 @@ const WORK=()=>`<section class="showcase" aria-label="Selected work"><div class=
 <div class="show-cta"><span class="lab accent">HAVE A PROJECT IN MIND?</span><h3>Let’s make it<br><em>impossible to ignore.</em></h3><a class="cta solid" href="#/contact">Start a project →</a></div></section>`;
 function buildPages(){$('#homeRest').innerHTML=HOME();$('#workRest').innerHTML=WORK();const h=$('#pages');Object.keys(PAGES).forEach(k=>{const d=document.createElement('div');d.className='page';d.dataset.p=k;d.innerHTML=PAGES[k]();h.appendChild(d)})}
 safe(buildPages,'pages');
-safe(()=>{const mg=$('#mg'),primary=['home','work','services','about','lab','contact'];primary.forEach((k,i)=>{const a=document.createElement('a');a.href='#'+ROUTES[k].h;a.style.setProperty('--i',i);const label=k==='contact'?'Start a project':k==='about'?'Studio':ROUTES[k].n;a.innerHTML=`<small>${String(i+1).padStart(2,'0')}</small><span>${label}</span><b aria-hidden="true">↗</b>`;if(k==='explore')a.setAttribute('data-needs-gl','');mg.appendChild(a)})},'menu');
+document.querySelectorAll('.page[data-p="services"] .acc').forEach(panel => {
+  const service = panel.querySelector('h3').textContent;
+  const link = document.createElement('a');
+  link.className = 'service-enquiry';
+  link.href = '#/contact';
+  link.textContent = 'Discuss this service ↗';
+  link.addEventListener('click', () => {
+    const message = document.querySelector('#f-msg');
+    const brief = 'I’m interested in ' + service.toLowerCase() + '.';
+    if (!message.value.includes(brief)) message.value = [message.value, brief].filter(Boolean).join('\n\n');
+  });
+  panel.querySelector('.acc-in').append(link);
+});
+safe(()=>{const mg=$('#mg'),primary=['home','work','services','about','lab','contact'];primary.forEach((k,i)=>{const a=document.createElement('a');a.href='#'+ROUTES[k].h;a.dataset.r=k;a.style.setProperty('--i',i);const label=k==='contact'?'Start a project':k==='about'?'Studio':ROUTES[k].n;a.innerHTML=`<small>${String(i+1).padStart(2,'0')}</small><span>${label}</span><b aria-hidden="true">↗</b>`;if(k==='explore')a.setAttribute('data-needs-gl','');mg.appendChild(a)})},'menu');
 safe(()=>$$('.split').forEach(el=>{if(el.dataset.s)return;el.dataset.s=1;const txt=el.textContent.trim();el.textContent='';el.setAttribute('aria-label',txt);let n=0;txt.split(/(\s+)/).forEach(w=>{if(!w)return;if(/^\s+$/.test(w)){el.appendChild(document.createTextNode(' '));return}const s=document.createElement('span');s.className='w';s.setAttribute('aria-hidden','true');[...w].forEach(c=>{const x=document.createElement('span');x.className='ch';x.textContent=c;x.style.transitionDelay=(n++*12)+'ms';s.appendChild(x)});el.appendChild(s)})}),'split');
 
 /* ================= SETTINGS + THEMES ================= */
@@ -1119,7 +1137,8 @@ document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target
 let magneticFrame=0,magneticTarget=null;addEventListener('pointermove',e=>{const mg=FINE&&e.target.closest&&e.target.closest('.hero-actions .cta,.show-cta .cta');if(!mg){if(magneticTarget){magneticTarget.style.transform='';magneticTarget=null}return}magneticTarget=mg;if(magneticFrame)return;magneticFrame=requestAnimationFrame(()=>{magneticFrame=0;if(!magneticTarget)return;const r=magneticTarget.getBoundingClientRect(),x=(e.clientX-r.left-r.width/2)*.12,y=(e.clientY-r.top-r.height/2)*.12;magneticTarget.style.transform=`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`})},{passive:true});
 addEventListener('pointerout',e=>{const mg=e.target.closest&&e.target.closest('.hero-actions .cta,.show-cta .cta');if(mg&&!mg.contains(e.relatedTarget)){mg.style.transform='';if(magneticTarget===mg)magneticTarget=null}});
 on('#skip','click',e=>{e.preventDefault();$('#main').focus()});on('#toTop','click',()=>scrollTo({top:0,behavior:RM?'auto':'smooth'}));
-async function demoTr(){if(busy)return;busy=true;lock('tr',true);scr($('#shutT'),'Wow');whoosh();TR.target=1;$('#shut').className='in';await sleep(900);TR.target=0;$('#shut').className='out';await sleep(900);$('#shut').className='';lock('tr',false);busy=false}
+async function demoTr(){if(busy)return;busy=true;lock('tr',true);
+ if(RM){try{showPage(k)}finally{busy=false;lock('tr',false)}return}scr($('#shutT'),'Wow');whoosh();TR.target=1;$('#shut').className='in';await sleep(900);TR.target=0;$('#shut').className='out';await sleep(900);$('#shut').className='';lock('tr',false);busy=false}
 
 /* ---------- Text effects, reveals, layout ---------- */
 function scr(el,txt){if(!el)return;clearInterval(el._i);let f=0;el._i=setInterval(()=>{let o='';for(let i=0;i<txt.length;i++)o+=i<f/2?txt[i]:(txt[i]===' '?' ':CHARS[Math.random()*CHARS.length|0]);el.textContent=o;if(++f>txt.length*2){clearInterval(el._i);el.textContent=txt}},30)}
@@ -1177,12 +1196,14 @@ function cmdOpen(v){cmd.classList.toggle('open',v);lock('cmd',v);if(v){cin.value
 function cmdRun(i){const x=cmdItems[i];if(!x)return;cmdOpen(false);setTimeout(x.f,60)}
 cin.addEventListener('input',()=>{cmdSel=0;cmdRender()});clist.addEventListener('click',e=>{const li=e.target.closest('li[data-i]');if(li)cmdRun(+li.dataset.i)});cmd.addEventListener('pointerdown',e=>{if(e.target===cmd)cmdOpen(false)});on('#kbtn','click',()=>cmdOpen(true));
 let typed='';addEventListener('keydown',e=>{
+ if(document.body.classList.contains('menu-open'))return;
  if(cmd.classList.contains('open')){if(e.key==='Escape')cmdOpen(false);else if(e.key==='ArrowDown'){e.preventDefault();cmdSel=Math.min(cmdSel+1,cmdItems.length-1);cmdRender()}else if(e.key==='ArrowUp'){e.preventDefault();cmdSel=Math.max(cmdSel-1,0);cmdRender()}else if(e.key==='Enter'){e.preventDefault();cmdRun(cmdSel)}return}
  const typing=/INPUT|TEXTAREA|SELECT/.test(e.target.tagName);if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();cmdOpen(true);return}
  if(typing||GAME.run||BS.run||e.ctrlKey||e.metaKey||e.altKey)return;if(e.key==='/'){e.preventDefault();cmdOpen(true);return}
 });
-const menu=$('#menu'),mb=$('#menuBtn');function menuToggle(o){if(o===menu.classList.contains('open'))return;menu.classList.toggle('open',o);document.body.classList.toggle('menu-open',o);mb.setAttribute('aria-expanded',o);mb.setAttribute('aria-label',o?'Close site menu':'Open site menu');mb.textContent=o?'Close':'Menu';menu.setAttribute('aria-hidden',String(!o));lock('menu',o);if(o){tone(400,.12);requestAnimationFrame(()=>menu.querySelector('#mg a')?.focus())}else mb.focus()}
-mb.onclick=()=>menuToggle(!menu.classList.contains('open'));addEventListener('keydown',e=>{if(e.key==='Escape'&&menu.classList.contains('open')){menuToggle(false);return}if(e.key==='Tab'&&menu.classList.contains('open')){const items=[...menu.querySelectorAll('a[href]'),mb].filter(x=>x.offsetWidth||x.offsetHeight||x===document.activeElement),first=items[0],last=items.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}});
+const menu=$('#menu'),mb=$('#menuBtn');function menuToggle(o){if(o===menu.classList.contains('open'))return;menu.classList.toggle('open',o);document.body.classList.toggle('menu-open',o);mb.setAttribute('aria-expanded',o);mb.setAttribute('aria-label',o?'Close site menu':'Open site menu');mb.textContent=o?'Close':'Menu';menu.setAttribute('aria-hidden',String(!o));lock('menu',o);if(o){tone(400,.12);menu.querySelector('#mg a')?.focus({preventScroll:true})}else mb.focus()}
+$('#menuClose').onclick=()=>menuToggle(false);
+mb.onclick=()=>menuToggle(!menu.classList.contains('open'));addEventListener('keydown',e=>{if(e.key==='Escape'&&menu.classList.contains('open')){menuToggle(false);return}if(e.key==='Tab'&&menu.classList.contains('open')){const items=[...menu.querySelectorAll('a[href],button')].filter(x=>x.offsetWidth||x.offsetHeight||x===document.activeElement),first=items[0],last=items.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}});
 let steps=[];function bindSteps(){const r=$('#rail');r.innerHTML='';steps=$$('.step');steps.forEach(()=>r.appendChild(document.createElement('i')));if(stepIO)stepIO.disconnect();stepIO=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){const i=steps.indexOf(e.target);steps.forEach((s,k)=>s.classList.toggle('act',k===i));$$('i',r).forEach((t,k)=>t.classList.toggle('on',k===i));tone(280+i*40,.2,'sine',.05)}}),{threshold:.55});steps.forEach(s=>stepIO.observe(s))}
 const wki=$('#wki'),tickEl=$('#wkticks');PROJ.forEach(()=>tickEl.appendChild(document.createElement('i')));let wIdx=-1;
 function workUI(wp){const vt=wp+.1;let k=0,best=9;PT.forEach((t,i)=>{const d=Math.abs(vt-t);if(d<best){best=d;k=i}});if(k!==wIdx){wIdx=k;const p=PROJ[k];$('#wkn').textContent=p.n+' — '+p.c;$('#wkt').textContent=p.t;$('#wkd').textContent=p.d;$('#wkg').innerHTML=p.g.map(x=>`<span>${x}</span>`).join('');$('#wkc').textContent=p.n+' / 0'+PROJ.length;$('#wki .wk-l').dataset.project=p.t;$$('i',tickEl).forEach((t,i)=>t.classList.toggle('on',i===k));wki.classList.remove('sw');void wki.offsetWidth;wki.classList.add('sw');tone(300+k*60,.25)}wki.style.opacity=(sm(.03,.08,wp)*sm(.98,.9,wp)).toFixed(3)}
@@ -1330,10 +1351,11 @@ const BS=(()=>{const cv=$('#bc'),cx=cv.getContext('2d');let W=0,H=0,run=false,pa
 
 /* ================= ROUTER ================= */
 const shut=$('#shut'),shutT=$('#shutT'),mainEl=$('#main');addEventListener('hashchange',()=>{if(!PATHS)go(routeNow())});addEventListener('popstate',()=>{if(PATHS)go(routeNow())});
-function showPage(k){RK=k;$$('.page').forEach(p=>p.classList.toggle('on',p.dataset.p===k));document.body.dataset.rk=k;seoUpdate(k);$$('nav.top .links a[data-r]').forEach(a=>{if(a.dataset.r===k)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+function showPage(k){RK=k;$$('.page').forEach(p=>p.classList.toggle('on',p.dataset.p===k));document.body.dataset.rk=k;seoUpdate(k);$$('header a[data-r]').forEach(a=>{if(a.dataset.r===k)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
  scrollTo(0,0);SC.y=SC.sy=0;EX.active=k==='explore';wIdx=-1;if(k!=='explore'){EX.keys={};EX.drag=false}PD=$$('.page.on .big-mq');armReveals();measure();if(G)safe(()=>G.setRoute(k),'route');musRoute();applyPlan();
- if(k==='login'||k==='signup'||k==='reset')prepAuth(k);if(k==='login'&&OAUTH_ERROR){const status=$('.page.on [data-google-status]');if(status)msg(status,OAUTH_ERROR);OAUTH_ERROR=null}if(k==='account')renderAccount();if(k==='settings')renderSet();if(k==='process')safe(bindSteps,'steps');saveUpd();try{mainEl.focus({preventScroll:true})}catch(e){}}
+ if(k==='login'||k==='signup'||k==='reset')prepAuth(k);if(k==='login'&&OAUTH_ERROR){const status=$('.page.on [data-google-status]');if(status)msg(status,OAUTH_ERROR);OAUTH_ERROR=null}if(k==='account')renderAccount();if(k==='settings')renderSet();if(k==='process')safe(bindSteps,'steps');saveUpd();if(!document.body.classList.contains('menu-open'))mainEl.focus({preventScroll:true})}
 async function go(k){if(busy){pending=k;return}if(k===RK)return;busy=true;lock('tr',true);
+ if(RM){try{showPage(k)}finally{busy=false;lock('tr',false)}return}
  try{scr(shutT,ROUTES[k].n);whoosh();[392,523,659].forEach((f,i)=>setTimeout(()=>tone(f,.35,'sine',.07,1.01),i*90));if(!RM){TR.target=1;addRipple(.5,.5,1.6)}shut.className='in';await sleep(RM?240:600);showPage(k);await sleep(80);TR.target=0;if(!RM)addRipple(.5,.5,1.2);shut.className='out';await sleep(RM?240:600)}catch(e){console.error(e);showPage(k)}
  shut.className='';lock('tr',false);busy=false;armReveals();if(pending!==null){const p=pending;pending=null;if(p!==RK)go(p)}}
 
@@ -1491,6 +1513,7 @@ requestAnimationFrame(tick);addEventListener('pagehide',()=>{G&&safe(()=>G.dispo
    const startGL=()=>loadThree().then(()=>{
     if(G)return;
     G=initGL();G.setRoute(RK);G.fonts();G.warm();
+    if(routeNow()==='explore' && RK!=='explore')go('explore');
    }).catch(e=>{console.warn('3D disabled:',e);document.body.classList.add('nogl');G=null});
    if('requestIdleCallback' in window)requestIdleCallback(startGL,{timeout:1800});
    else setTimeout(startGL,700);
@@ -1521,12 +1544,34 @@ const work=document.getElementById('workRest');if(!work)return;work.addEventList
   study.querySelectorAll('button[data-palette]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.palette === palette)));
   study.querySelector('button').focus({preventScroll:true});
   study.scrollIntoView({behavior:document.documentElement.classList.contains('pp-rm')?'instant':'smooth',block:'center'});
-  return}const project=e.target.closest('[data-project]');if(project){try{sessionStorage.setItem('pp-selected-project',project.dataset.project)}catch(_){} }});
-work.addEventListener('pointermove',e=>{const visual=e.target.closest('[data-tilt]');if(!visual||document.documentElement.classList.contains('pp-rm')||matchMedia('(prefers-reduced-motion: reduce)').matches||matchMedia('(pointer: coarse)').matches)return;const r=visual.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;visual.style.setProperty('--pointer-x',x.toFixed(3));visual.style.setProperty('--pointer-y',y.toFixed(3));const window=visual.querySelector('.preview-window');if(window)window.style.transform=`rotateY(${(-x*12).toFixed(1)}deg) rotateX(${(y*7).toFixed(1)}deg) translateY(-4px)`});
+  return}});
+const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
+let tiltFrame = 0;
+work.addEventListener('pointermove', event => {
+  const visual = event.target.closest('[data-tilt]');
+  if (!visual || !finePointer.matches || document.documentElement.classList.contains('pp-rm')) return;
+  cancelAnimationFrame(tiltFrame);
+  tiltFrame = requestAnimationFrame(() => {
+    const bounds = visual.getBoundingClientRect();
+    const yaw = -12 * ((event.clientX - bounds.left) / bounds.width - 0.5);
+    const pitch = 7 * ((event.clientY - bounds.top) / bounds.height - 0.5);
+    visual.querySelector('.preview-window').style.transform =
+      `rotateY(${yaw.toFixed(1)}deg) rotateX(${pitch.toFixed(1)}deg) translateY(-4px)`;
+  });
+});
 work.addEventListener('pointerout', event => {
   const visual = event.target.closest('[data-tilt]');
-  if (visual && !visual.contains(event.relatedTarget)) visual.querySelector('.preview-window').style.transform = '';
+  if (visual && !visual.contains(event.relatedTarget)) {
+    cancelAnimationFrame(tiltFrame);
+    visual.querySelector('.preview-window').style.transform = '';
+  }
 });
+document.addEventListener('click', event => {
+  const link = event.target.closest('a[data-project][href="#/contact"]');
+  if (link) {
+    try { sessionStorage.setItem('pp-selected-project', link.dataset.project); } catch {}
+  }
+}, true);
 const fillProject=()=>{if(location.hash!=='#/contact')return;let project='';try{project=sessionStorage.getItem('pp-selected-project')||'';sessionStorage.removeItem('pp-selected-project')}catch(_){}if(project){const msg=document.getElementById('f-msg');if(msg&&!msg.value.includes(project))msg.value=(msg.value?msg.value+'\n\n':'')+`I’m interested in a website inspired by ${project}. `}};window.addEventListener('hashchange',()=>setTimeout(fillProject,80));
 })();
   </script>
@@ -1534,5 +1579,6 @@ const fillProject=()=>{if(location.hash!=='#/contact')return;let project='';try{
   <script>
 (()=>{const note=document.getElementById('welcome-note'),close=document.getElementById('welcome-note-close');if(!note||!close)return;try{if(sessionStorage.getItem('pp-welcome-dismissed')==='1')note.hidden=true}catch(_){}close.addEventListener('click',()=>{note.hidden=true;try{sessionStorage.setItem('pp-welcome-dismissed','1')}catch(_){}})})();
   </script>
+<script src="/assets/project-desk.js" defer></script>
 </body>
 </html>
