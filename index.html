@@ -606,9 +606,10 @@ const RD=[['home','/','Home','Web Designer Sydney | Website Design & SEO | Pavan
 ['settings','/settings','Settings','Settings: accessibility, music and display | Pavan Patel','Accessibility, display, motion and music settings.','Settings: accessibility, music and display',207.7,'lydian'],
 ['privacy','/privacy','Privacy','Privacy | Pavan Patel','How this website stores your settings, accounts and notes, and what it does not do.','Privacy: what this website stores',196,'minor']];
 const ROUTES={},H2R={};RD.forEach(r=>{ROUTES[r[0]]={h:r[1],n:r[2],t:r[3],d:r[4],h1:r[5],note:r[6],mode:r[7]};H2R[r[1]]=r[0]});
+H2R['/game'] = 'games';
 const ORDER=['home','services','work','features','guides','process','seo','games','lab','plan','insights','about','contact'],NOINDEX=['login','signup','reset','account','settings'];
 const pathOf=k=>ROUTES[k].h==='/'?'/':ROUTES[k].h+'/',hrefOf=k=>PATHS?pathOf(k):'#'+ROUTES[k].h,urlOf=k=>ORIGIN+(PATHS?pathOf(k):'/');
-function routeNow(){let r;if(PATHS){const p=location.pathname.replace(/index\.html$/,'').replace(/\/+$/,'');r=H2R[p||'/']||'home'}else r=H2R[location.hash.replace(/^#/,'')||'/']||'home';if(!r&&/#\/?game\b/.test(location.hash))r='games';return r==='explore'&&!G?'home':r}
+function routeNow(){let r;if(PATHS){const p=location.pathname.replace(/index\.html$/,'').replace(/\/+$/,'');r=H2R[p||'/']||'home'}else r=H2R[location.hash.replace(/^#/,'')||'/']||'home';return r==='explore'&&!G?'home':r}
 function navTo(k){if(k==='account'&&A.user)tab='profile';if(PATHS){history.pushState(null,'',pathOf(k));go(k)}else location.hash='#'+ROUTES[k].h}
 const faqLD=a=>({'@type':'FAQPage',mainEntity:a.map(x=>({'@type':'Question',name:strip(x[0]),acceptedAnswer:{'@type':'Answer',text:strip(x[1])}}))});
 function seoUpdate(k){const R=ROUTES[k],url=urlOf(k),set=(s,a,v)=>{const e=$(s);if(e)e.setAttribute(a,v)};
@@ -673,7 +674,6 @@ games:()=>PH('Games &amp; Playable Worlds','Games.','Four browser games built by
   <a class="cta solid" href="/neon-velocity/index.html" style="width:100%;text-align:center;margin-top:14px">Launch Neon Velocity →</a>
  </div>
 </div>`)+CTA('Looking for custom 3D or gamified web experiences?','I design and build interactive worlds and signature web applications.',BTN('contact','Start a project →',1)+BTN('plan','Try the planner')),
-game:()=>PAGES.games(),
 lab:()=>PH('PAVANP LAB','The Lab.','A working playground for tools, playable worlds and ideas in progress. Heavy experiences only load when you choose to open them.')+SEC(`<div class="lab-grid">
  <div class="tool brk full"><span class="lab accent">01 · SEO</span><h3>Search snippet preview</h3><p class="s">Roughly how a page could look in Google. Limits are approximate because Google measures pixel width.</p><div class="row2"><div><label class="l" for="sT">Title <span class="cnt" id="sTc"></span></label><input class="fi" id="sT" value="Web Design in Sydney | Pavan Patel"></div><div><label class="l" for="sU">URL</label><input class="fi" id="sU" value="https://pavanp.me/services/"></div></div><div><label class="l" for="sD">Description <span class="cnt" id="sDc"></span></label><textarea class="fi" id="sD" rows="3">Fast, accessible, search-friendly websites designed and built in Sydney. See services, process and free tools.</textarea></div><div class="serp"><div class="u" id="sPu"></div><div class="t" id="sPt"></div><div class="d" id="sPd"></div></div></div>
  <div class="tool brk"><span class="lab accent">02 · Accessibility</span><h3>Contrast checker</h3><div class="row2"><div><label class="l" for="cFg">Text</label><input class="fi" type="color" id="cFg" value="#f2efe9" style="height:46px;padding:4px"></div><div><label class="l" for="cBg">Background</label><input class="fi" type="color" id="cBg" value="#030304" style="height:46px;padding:4px"></div></div><div class="cbig" id="cRat">0:1</div><div class="cres" id="cRes"></div><div class="cprev" id="cPrev">The quick brown fox jumps over the lazy dog.</div></div>
