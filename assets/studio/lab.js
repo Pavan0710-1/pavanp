@@ -56,3 +56,32 @@ hero.addEventListener('pointerleave',()=>{
   cancelAnimationFrame(orbitFrame);orbitFrame=0;
   orbit.style.removeProperty('--tilt');orbit.style.removeProperty('--turn');
 });
+
+// The chapter rail doubles as a table of contents for the seven-stage process.
+const processPage=document.querySelector('.page[data-p="process"]');
+const chapters=[...processPage.querySelectorAll('.step')];
+const rail=document.createElement('nav');
+rail.className='chapter-rail';
+rail.setAttribute('aria-label','Design process stages');
+const links=chapters.map(chapter=>{
+  const heading=chapter.querySelector('h2');
+  const button=document.createElement('button');
+  button.textContent=chapter.querySelector('.lab')?.textContent || heading.textContent;
+  button.onclick=()=>{
+    heading.tabIndex=-1;
+    heading.focus({preventScroll:true});
+    chapter.scrollIntoView({behavior:document.documentElement.classList.contains('pp-rm')?'instant':'smooth',block:'start'});
+  };
+  rail.append(button);return button;
+});
+processPage.querySelector('.ph').after(rail);
+const observer=new IntersectionObserver(entries=>{
+  for(const entry of entries){
+    if(!entry.isIntersecting)continue;
+    for(const [index,button] of links.entries()){
+      if(chapters[index]===entry.target)button.setAttribute('aria-current','step');
+      else button.removeAttribute('aria-current');
+    }
+  }
+},{rootMargin:'-30% 0px -40%'});
+chapters.forEach(chapter=>observer.observe(chapter));

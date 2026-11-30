@@ -27,7 +27,7 @@ function applyNative(page,token){
   if(!Object.hasOwn(native,page.route))return;
   const region=document.querySelector('.page[data-p="'+page.route+'"]');
   if(!region)return;
-  const original=[...region.children];
+  const original=[...region.children].filter(node=>!node.classList.contains('chapter-rail'));
   for(const section of page.sections||[]){
     const node=original[section.index];
     if(!node)continue;
@@ -55,6 +55,14 @@ function applyCatalogue(region,page){
       node.dataset.studioHidden=String(item.enabled===false);node.hidden=item.enabled===false;
       for(const [key,selector] of Object.entries(schema.fields)){
         const el=node.querySelector(selector),value=item[key];
+        if(key==='demo'){
+          const url=safeLink(value);
+          if(url && /^https?:/.test(url)){
+            const demo=tag('a','Launch demo ↗','show-link');demo.href=url;
+            node.querySelector('.show-actions').prepend(demo);
+          }
+          continue;
+        }
         if(!el||!value)continue;
         if(key==='url'){const href=safeLink(value);if(href)el.href=href}
         else el.textContent=value;

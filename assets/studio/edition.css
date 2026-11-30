@@ -41,3 +41,8 @@
 @media(prefers-reduced-motion:no-preference){
  html:not(.pp-rm) .orbital i{transform:perspective(420px) rotateX(var(--tilt,0deg)) rotateY(var(--turn,0deg)) scaleX(var(--arc))}
 }
+.chapter-rail {position:sticky;top:70px;z-index:8;display:flex;align-items:center;gap:4px;overflow-x:auto;padding:8px var(--m);background:var(--bg);border-block:1px solid var(--line);scrollbar-width:thin}
+.chapter-rail button{flex:none;padding:12px;font:500 12px var(--jm);color:var(--fg)}
+.chapter-rail button[aria-current=step]{box-shadow:inset 0 -2px var(--a);color:var(--a)}
+.page[data-p=process] .step{scroll-margin-top:128px}
+@media(max-width:720px){.chapter-rail{position:static}.page[data-p=process] .step{scroll-margin-top:70px}}
