@@ -351,6 +351,14 @@ nav.top .logo{font:700 1.2rem var(--sg);letter-spacing:-.08em;color:var(--a)}nav
 .page[data-p=home] .sec-title,.page[data-p=home] h2{letter-spacing:-.055em}footer{border-color:rgba(215,255,63,.2)}footer .fb{color:var(--a);font-size:clamp(4rem,11vw,12rem);line-height:.75;letter-spacing:-.1em}
 @media(max-width:700px){nav.top{left:12px;right:12px;top:10px;padding:8px 12px}nav.top .links{gap:10px}nav.top .links a{font-size:10px}#hero:after{display:none}#hero .hud.tl{top:15%}#hero .hud.bl{bottom:17%;max-width:80vw}footer{grid-template-columns:1fr 1fr}.grain{display:none}}
 @media(prefers-reduced-motion:reduce){.grain,.scan{animation:none!important}*,*:before,*:after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
+/* Keep the cinematic surface lightweight: avoid animated SVG filters and blur layers. */
+.grain{animation:none!important;opacity:.012!important;background-image:repeating-radial-gradient(circle at 0 0,rgba(255,255,255,.12) 0 .5px,transparent .7px 4px)!important}
+.scan{opacity:.035!important}canvas#gl{mix-blend-mode:normal!important;opacity:.48!important}
+.js .rv{filter:none!important;transition:transform .65s var(--ease),opacity .65s var(--ease)!important}.js .rv.in{filter:none!important}
+.wk-info.sw>*{animation:studioSwap .48s var(--ease) both!important}@keyframes studioSwap{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.cta{will-change:auto!important}.show-project{content-visibility:auto;contain-intrinsic-size:auto 760px}.show-controls{backdrop-filter:none!important}
+@media(max-width:760px){.grain,.scan{display:none!important}canvas#gl{opacity:.3!important}.show-project{contain-intrinsic-size:auto 540px}}
+@media(prefers-reduced-motion:reduce){.grain,.scan{display:none!important}.js .rv{transition:none!important}}
 </style>
 <noscript><style>.rv,.ch{opacity:1!important;transform:none!important;filter:none!important}#pre{display:none}body.lock{overflow:auto}.page{display:block!important}.wk-info,.mw{opacity:1!important}</style></noscript>
 </head>
@@ -1006,8 +1014,8 @@ document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target
  else if(id==='messageForm'){const input=$('#messageText');const text=input?input.value.trim():'';if(!text)return;try{await socialSend(text);socialDraft='';if(input)input.value=''}catch(err){toast(err.message||'Message could not be sent')}}
  else if(id==='cform'){const n=f.name.value.trim(),em=f.email.value.trim(),ms=f.message.value.trim(),note=$('#cnote');if(!n||!okMail(em)||!ms){msg(note,'Please add your name, a valid email and a message.');return}
   const ints=$$('.chips input:checked',f).map(x=>x.value).join(', ')||'Not specified',biz=$('#f-business')?.value||'Not provided',site=$('#f-site')?.value||'Not provided',body=`Hi Pavan,\n\n${ms}\n\nBusiness: ${biz}\nCurrent website: ${site}\nInterested in: ${ints}\nBudget / timeline: ${f.budget.value||'Not specified'}\n\nFrom: ${n} (${em})`;msg(note,'Opening your email app…',true);FX.pulse=1;FX.flash=1;location.href=`mailto:${MAIL}?subject=${encodeURIComponent('Website enquiry from '+n)}&body=${encodeURIComponent(body)}`}});
-addEventListener('mousemove',e=>{const mg=e.target.closest&&e.target.closest('.cta');if(mg&&FINE){const r=mg.getBoundingClientRect();mg.style.transform=`translate(${(e.clientX-r.left-r.width/2)*.2}px,${(e.clientY-r.top-r.height/2)*.28}px)`}});
-addEventListener('mouseout',e=>{const mg=e.target.closest&&e.target.closest('.cta');if(mg&&!mg.contains(e.relatedTarget))mg.style.transform=''});
+let magneticFrame=0,magneticTarget=null;addEventListener('pointermove',e=>{const mg=FINE&&e.target.closest&&e.target.closest('.hero-actions .cta,.show-cta .cta');if(!mg){if(magneticTarget){magneticTarget.style.transform='';magneticTarget=null}return}magneticTarget=mg;if(magneticFrame)return;magneticFrame=requestAnimationFrame(()=>{magneticFrame=0;if(!magneticTarget)return;const r=magneticTarget.getBoundingClientRect(),x=(e.clientX-r.left-r.width/2)*.12,y=(e.clientY-r.top-r.height/2)*.12;magneticTarget.style.transform=`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`})},{passive:true});
+addEventListener('pointerout',e=>{const mg=e.target.closest&&e.target.closest('.hero-actions .cta,.show-cta .cta');if(mg&&!mg.contains(e.relatedTarget)){mg.style.transform='';if(magneticTarget===mg)magneticTarget=null}});
 on('#skip','click',e=>{e.preventDefault();$('#main').focus()});on('#toTop','click',()=>scrollTo({top:0,behavior:RM?'auto':'smooth'}));
 async function demoTr(){if(busy)return;busy=true;lock('tr',true);scr($('#shutT'),'Wow');whoosh();TR.target=1;$('#shut').className='in';await sleep(900);TR.target=0;$('#shut').className='out';await sleep(900);$('#shut').className='';lock('tr',false);busy=false}
 
@@ -1309,7 +1317,7 @@ function initGL(){const V3=THREE.Vector3,rnd2=Math.random,mob=LOW,canvas=$('#gl'
   col+=bl*(uQ>.5?.1:.2);col*=1.-dot(c,c)*1.15;col+=(hs(uv*uR+uT)-.5)*.05;col=pow(max(col,vec3(0.)),vec3(.95));col=mix(col,vec3(1.),uFlash);gl_FragColor=vec4(col,1.);}`});
  const pscene=new THREE.Scene(),pcam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);pscene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),post));
  const Q={lvl:(RM||LOW)?1:0,ema:16,n:0,warm:Infinity};
- function resize(){const pr=Math.min(devicePixelRatio,1.5)*[1,.8,.62][Q.lvl];renderer.setPixelRatio(pr);renderer.setSize(innerWidth,innerHeight,false);const w=canvas.width,h=canvas.height;rt.setSize(w,h);post.uniforms.uR.value.set(w,h);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();pmat.uniforms.uPix.value=pr}
+ function resize(){const pr=Math.min(devicePixelRatio,1.25)*[1,.75,.58][Q.lvl];renderer.setPixelRatio(pr);renderer.setSize(innerWidth,innerHeight,false);const w=canvas.width,h=canvas.height;rt.setSize(w,h);post.uniforms.uR.value.set(w,h);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();pmat.uniforms.uPix.value=pr}
  function applyQ(){UQ.value=Q.lvl===0?1:0;pg.setDrawRange(0,Math.floor(NP*[1,.7,.45][Q.lvl]));shards.count=Math.floor(NS*[1,.8,.55][Q.lvl]);resize()}
  themeCbs.push(t=>{tA.set(t.a);tB.set(t.b);recolor()});EX.pos=new V3();EX.vel=new V3();EX.q=new THREE.Quaternion();applyQ();try{renderer.compile(scene,cam)}catch(e){}
  const pose=new V3(),look=new V3(),tmp=new V3(),tmp2=new V3(),eu=new THREE.Euler(0,0,0,'YXZ'),ease=t=>t*t*(3-2*t);let rk='home',ENT=1;
