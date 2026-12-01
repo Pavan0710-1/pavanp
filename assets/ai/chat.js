@@ -15,6 +15,7 @@ function mountGuide() {
   const scroll = dialog.querySelector('.ai-scroll');
   const prompts = [...dialog.querySelectorAll('[data-ai-question]')];
   const context = {business:'', goal:''};
+  let guide, state;
   let replying = false;
 
   const includes = (text, words) => words.some(word => text.includes(word));
@@ -82,7 +83,7 @@ function mountGuide() {
     if (includes(text,['ai','are you','human','bot'])) {
       return 'I am PAVANP’s instant project guide. I use a structured knowledge base about the studio rather than a generative AI service. I can help with common planning questions, while Pavan personally confirms advice, scope, pricing, and availability.';
     }
-    return `I can help with pages, features, SEO, accessibility, bookings, online shops, animation, timelines, and the PAVANP process${business}. Try asking “Which pages do I need?” or tell me the main result you want from the website. Pavan will confirm any project-specific recommendation.`;
+    return `I couldn’t find a specific answer in the published guide${business}. Try asking “Which pages do I need?” or tell me the main result you want from the website. Pavan will confirm any project-specific recommendation.`;
   }
 
   function message(role, content) {
@@ -97,6 +98,7 @@ function mountGuide() {
     row.append(label, body);
     log.append(row);
     scroll.scrollTop = scroll.scrollHeight;
+    return row;
   }
 
   function setBusy(busy) {
@@ -107,13 +109,32 @@ function mountGuide() {
     prompts.forEach(button => { button.disabled = busy; });
   }
 
+  let labFocus='';
+  document.querySelector('[data-p=lab]')?.addEventListener('focusin',event=>{
+    const region=event.target.closest('.tool,.wave-instrument');
+    if(region)for(const [key,selector] of Object.entries({contrast:'#cFg',palette:'#pM',type:'#tB',snippet:'#sT',synth:'#yW',wave:'.wave-controls'})){
+      if(region.querySelector(selector))labFocus=key;
+    }
+  });
+  const closeForOverlay=new MutationObserver(()=>{
+    const stage=document.querySelector('#callStage');
+    if(stage)closeForOverlay.observe(stage,{attributes:true,attributeFilter:['class']});
+    if(dialog.open&&document.querySelector('body.playing,body.playing2,body.menu-open,#callStage.on,#cmd.open'))dialog.close();
+  });
+  dialog.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();dialog.close()}});
   launch.hidden = false;
   launch.onclick = () => {
-    dialog.showModal();
+    if(matchMedia('(min-width:801px)').matches)dialog.show();else dialog.showModal();
+    const route=location.hash.slice(2);
+    const sample=route.startsWith('work/')?'Could you build something like this for my business?':route==='services'?'Which one do I need?':route==='lab'?'Can I play this on my phone?':'I run a landscaping business and want more enquiries.';
+    prompts[0].dataset.aiQuestion=sample; prompts[0].textContent=sample;
+    closeForOverlay.observe(document.body,{attributes:true,attributeFilter:['class'],childList:true});
+    for(const el of document.querySelectorAll('#cmd,#callStage'))closeForOverlay.observe(el,{attributes:true,attributeFilter:['class']});
     input.focus();
   };
   dialog.querySelector('#ai-close').onclick = () => dialog.close();
   dialog.addEventListener('close', () => {
+    closeForOverlay.disconnect();
     if (launch.getClientRects().length) launch.focus();
   });
   dialog.querySelectorAll('a').forEach(link => link.addEventListener('click', () => dialog.close()));
@@ -127,6 +148,7 @@ function mountGuide() {
 
   reset.onclick = () => {
     Object.assign(context, {business:'', goal:''});
+    state=guide?.newContext();
     log.replaceChildren();
     dialog.classList.remove('has-conversation');
     status.textContent = 'Conversation cleared.';
@@ -142,11 +164,51 @@ function mountGuide() {
     input.value = '';
     message('user', question);
     status.textContent = 'Finding the most relevant guidance…';
-    window.setTimeout(() => {
-      message('assistant', answer(question));
-      status.textContent = 'Guidance ready.';
-      setBusy(false);
-      if (dialog.open) input.focus();
-    }, 180);
+    respond().finally(()=>{setBusy(false);if(dialog.open)input.focus()});
+    async function respond(){
+      try{
+        guide ||= await import('./navigation.js');
+        state ||= guide.newContext();
+        state.labFocus=labFocus;
+        const response=guide.guideReply(question,state);
+        const row=message('assistant',response?.body || answer(question));
+        const actions=response?.actions || [{label:'Contact Pavan',href:'#/contact'}];
+        for(const item of actions){
+          const control=document.createElement(item.href?'a':'button');
+          control.textContent=item.label;
+          if(item.href){control.href=item.href;control.onclick=()=>dialog.close()}
+          else {
+            control.type='button';
+            control.onclick=()=>{
+              if(item.operation==='review')return reviewBrief();
+              dialog.close();
+              if(item.operation==='game')document.querySelector('[data-p=games] [data-play="'+item.id+'"]')?.click();
+              if(item.operation==='tool'){location.hash='/lab';setTimeout(()=>{const el=guide.toolControl(item.id);el?.focus();el?.scrollIntoView({block:'center'})},100)}
+            };
+          }
+          row.append(control);
+        }
+        scroll.scrollTop=scroll.scrollHeight;
+        status.textContent='Guidance ready.';
+      }catch{message('assistant',answer(question));status.textContent='Basic guide available.'}
+    }
   };
+  function reviewBrief(){
+    dialog.querySelector('.ai-review')?.remove();
+    const box=document.createElement('section');box.className='ai-review';
+    const label=document.createElement('label');label.textContent='Edit your project brief';
+    const area=document.createElement('textarea');area.value=guide.draft(state);area.maxLength=1200;
+    label.append(area);const button=document.createElement('button');button.type='button';button.textContent='Add to planner';
+    box.append(label,button);log.lastElementChild.append(box);area.focus();area.scrollIntoView({block:'nearest'});
+    button.onclick=()=>{
+      const value=area.value.trim();if(!value){area.focus();return}
+      const field=document.querySelector('#cfgRequirements');
+      const notes=field.value.split('\n\n').includes(value)?field.value:[field.value,value].filter(Boolean).join('\n\n');
+      if(notes.length>field.maxLength){status.textContent='Shorten the brief to fit alongside your existing requirements.';return}
+      const goal=document.querySelector('#cfgGoal');
+      if(!goal.value && state.goal){goal.value=state.goal;goal.dispatchEvent(new Event('change',{bubbles:true}))}
+      field.value=notes;field.dispatchEvent(new Event('input',{bubbles:true}));
+      dialog.close();location.hash='/plan';setTimeout(()=>field.focus(),100);
+    };
+  }
 }

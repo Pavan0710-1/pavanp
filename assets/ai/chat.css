@@ -183,3 +183,11 @@ body:has(#callStage.call-stage.on) #ai-launch { display:none }
 @media (prefers-reduced-motion:reduce) {
   #ai-launch { transition:none }
 }
+
+#project-ai .ai-message :is(a,button),#project-ai .ai-review button {display:inline-block;margin:7px 8px 0 0;padding:8px 10px;border:1px solid currentColor;color:#dcffad;font:600 .85rem var(--sg)}
+#project-ai .ai-message a{text-decoration:underline;text-underline-offset:3px}
+#project-ai .ai-review label{display:block;margin-top:10px}
+#project-ai .ai-review textarea{display:block;width:100%;min-height:100px;margin-top:6px}
+body:has(#callStage.on) #ai-launch,body:is(.playing,.playing2,.menu-open) #ai-launch{display:none}
+@media(max-height:480px){#project-ai[open]{height:96dvh;max-height:96dvh}#project-ai .ai-links{display:none}}
+@media(min-width:801px){#project-ai[open]{position:fixed;z-index:690}}
