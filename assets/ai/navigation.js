@@ -7,6 +7,7 @@ const link = (label,route) => ({label,href:'#/'+route});
 const review = {label:'Build my brief',operation:'review'};
 const services = link('Compare services','services');
 const contact = link('Contact Pavan','contact');
+const configure = link('Configure your website','plan');
 const reply = (body,...actions) => ({body,actions});
 const tools = {contrast:'#cFg',palette:'#pM',type:'#tB',snippet:'#sT',synth:'#yW',wave:'.wave-controls input'};
 export function toolControl(id){return document.querySelector(tools[id] || '#no-guide-tool')}
@@ -48,7 +49,7 @@ export function guideReply(question,s){
     const packages=publicRows('.packages .package');
     const chosen=packages.find(p=>q.includes(text(p,'.lab').replace(/^\d+\s*\/\s*/,'').toLowerCase()));
     const count=q.match(/\b(five|\d+)[ -]pages?\b/);if(count)remember(s,'Page count — '+count[0]);
-    return reply(chosen?text(chosen,'strong')+'. '+text(chosen,'.package-deliverables span'):'A page count alone doesn’t determine a price. The published starting points are\n'+packages.map(p=>text(p,'.lab').replace(/^\d+\s*\/\s*/,'')+' — '+text(p,'strong')).join('\n'),services,review);
+    return reply(chosen?text(chosen,'strong')+'. '+text(chosen,'.package-deliverables span'):'A page count alone doesn’t determine a price. The published starting points are\n'+packages.map(p=>text(p,'.lab').replace(/^\d+\s*\/\s*/,'')+' — '+text(p,'strong')).join('\n'),configure,services,review);
   }
   if(/redesign|already have|existing website|without rebuilding|ongoing care/.test(q)){
     const type=/care/.test(q)?'Ongoing website care':'Website redesign';const row=starts.find(el=>el.querySelector('[data-service-path]').dataset.servicePath===type);
@@ -63,7 +64,7 @@ export function guideReply(question,s){
   const proposal=intake(question,q,s,projects);
   if(proposal){
     const actions=proposal.project?[link('View project','work/'+proposal.project.id)]:[];
-    return reply(proposal.body,...actions,services,review);
+    return reply(proposal.body,...actions,configure,review);
   }
   let p=specific||(/this|like|design|example|decision/.test(q)?current:null);
   if(/another/.test(q)&&projects.length){

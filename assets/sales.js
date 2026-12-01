@@ -1,3 +1,4 @@
+import {installConfigurator,salesEvent} from './configurator.js?v=sales-1';
 import {request,safeLink,tag} from './studio/model.js';
 import {goals} from './composer.js';
 import {cleanPortfolio,portfolioDefaults} from './portfolio-data.js';
@@ -14,8 +15,8 @@ function readDraft() {
   } catch { return {}; }
 }
 const savedDraft = readDraft();
-let currentPlan = savedDraft.plan, attachment = savedDraft.attachment || {}, attempt, autoInterests = [];
-let plannerTouched = Boolean(savedDraft.plannerTouched), restoring = false, saveTimer;
+let currentPlan = savedDraft.plan, attachment = savedDraft.attachment || {}, attempt = savedDraft.attempt, autoInterests = [];
+let configurator, plannerTouched = Boolean(savedDraft.plannerTouched), restoring = false, saveTimer;
 
 function plannerState() {
   const fields = {};
@@ -53,7 +54,7 @@ function updateDraftNote() {
 function writeDraft() {
   if (restoring) return;
   try {
-    if (meaningfulDraft()) localStorage.setItem(draftKey,JSON.stringify({plan:currentPlan,attachment,form:formState(),planner:plannerState(),plannerTouched}));
+    if (meaningfulDraft()) localStorage.setItem(draftKey,JSON.stringify({plan:currentPlan,attachment,attempt,form:formState(),planner:plannerState(),configuration:configurator?.state,plannerTouched}));
     else localStorage.removeItem(draftKey);
   } catch {}
   updateDraftNote();
@@ -68,6 +69,7 @@ window.addEventListener('pagehide',writeDraft);
 
 window.addEventListener('sales:plan', event => {
   currentPlan = {...event.detail, goal:byId('cfgGoal')?.value || ''};
+  configurator?.refresh(attachment.study);
   if (plannerTouched) persistDraft();
 });
 
@@ -84,7 +86,7 @@ function restorePlanner() {
   byId('plPages').dispatchEvent(new Event('input',{bubbles:true}));
   restoring = false;
   const plannerPage = document.querySelector('.page[data-p="plan"]');
-  const touch = () => { plannerTouched = true; persistDraft(); };
+  const touch = () => { plannerTouched = true; configurator.refresh(attachment.study); salesEvent('configurator_started'); persistDraft(); };
   plannerPage.addEventListener('input',touch);
   plannerPage.addEventListener('change',touch);
 }
@@ -112,7 +114,18 @@ function suggest(goal){
   persistDraft();
 }
 byId('cfgGoal').addEventListener('change',event=>suggest(event.target.value));
-restorePlanner();showContext();
+configurator=installConfigurator(savedDraft.configuration,{
+  plan:()=>currentPlan,
+  change:()=>{plannerTouched=true;persistDraft();},
+  inspiration:name=>{
+    attachment.study=name;
+    configurator.chooseStudy(name);
+    showContext();
+    configurator.refresh(name);
+    salesEvent('demo_selected');
+  }
+});
+restorePlanner();showContext();configurator.refresh(attachment.study);
 
 if (work) {
   // Put the current business portfolio before the preserved experimental Work
@@ -190,12 +203,12 @@ if (form) {
     attached.hidden = !parts.length;
     attached.querySelector('p').textContent = parts.length ? 'Attached to your enquiry: ' + parts.join(' / ') : '';
     review.hidden=!plan;
-    if(plan)review.querySelector('p').textContent=[plan.projectType,plan.pages.join(', '),plan.features.join(', '),[plan.style,plan.palette].join(' · '),plan.budget,plan.timeframe,plan.requirements].filter(Boolean).join('\n');
+    if(plan)review.querySelector('p').textContent=[...configurator.lines(plan), Number.isFinite(plan.estimate) ? 'Indicative estimate (AUD): '+plan.estimate : 'Request a quote'].join('\n');
   }
 
   kind.addEventListener('change', renderRequestType);
   zone.addEventListener('change', renderRequestType);
-  form.addEventListener('input', () => { email.hidden = true; persistDraft(); });
+  form.addEventListener('input', () => { email.hidden = true; salesEvent('enquiry_started'); persistDraft(); });
   form.addEventListener('change', persistDraft);
   function clearAutoInterests() {
     for (const id of autoInterests) byId(id).checked = false;
@@ -212,9 +225,11 @@ if (form) {
   draftNote.querySelector('button').addEventListener('click', () => {
     try { localStorage.removeItem(draftKey); } catch {}
     form.reset();
+    configurator.reset();
+    attempt = null;
     attachment = {};
     autoInterests = [];
-    for(const field of document.querySelectorAll('.pl-grid input,.pl-grid select,.pl-grid textarea')){
+    for(const field of document.querySelectorAll('.pl-grid input,.pl-grid select,.pl-grid textarea,#website-configurator #cfgPages input,#website-configurator #plOpts input,#website-configurator select[id],#website-configurator #plPages,#website-configurator #cfgRequirements')){
       if(field.type==='checkbox')field.checked=field.defaultChecked;
       else if(field.tagName==='SELECT')field.selectedIndex=0;
       else field.value=field.defaultValue;
@@ -253,9 +268,21 @@ if (form) {
     }else if (click.matches('#plSend,[data-send-plan]')) {
       if (!currentPlan) return;
       clearAutoInterests();
-      attachment.plan = currentPlan;
+      attachment.plan = configurator.project(currentPlan);
+      if (!form.elements.business.value) form.elements.business.value = attachment.plan.business;
+      if (!form.elements.message.value) form.elements.message.value = attachment.plan.businessGoals || attachment.plan.requirements || attachment.plan.goal;
+      if (!form.elements.website.value && safeLink(attachment.plan.website)?.startsWith('http')) form.elements.website.value = attachment.plan.website;
+      review.open = true;
       autoInterests = currentPlan.interests.filter(id=>!byId(id).checked);
       for (const id of autoInterests) byId(id).checked = true;
+    } else if (click.matches('[data-package][href="#/plan"]')) {
+      attachment.package = click.dataset.package;
+      configurator.chooseType(click.dataset.websiteType);
+      if (click.dataset.package === 'WEBSITE CARE') {
+        byId('cfgProjectType').value = 'Ongoing website care';
+        byId('cfgProjectType').dispatchEvent(new Event('change',{bubbles:true}));
+      }
+      plannerTouched = true;
     } else if (click.matches('[data-package]') && click.getAttribute('href') === '#/contact') {
       attachment.package = click.closest('.package').querySelector('.lab').textContent.replace(/^\d+\s*\/\s*/,'');
       kind.value = 'quote';
@@ -273,6 +300,12 @@ if (form) {
       suggest(byId('cfgGoal').value||goals[click.dataset.caseIndustry==='Hospitality'?1:click.dataset.caseIndustry==='Local business'?0:2]);
       byId('cfgStyle').dispatchEvent(new Event('change'));
     } else return;
+    configurator.refresh(attachment.study);
+    if (click.matches('[data-case],[data-build-study],[data-project]')) {
+      configurator.chooseStudy(attachment.study);
+      configurator.refresh(attachment.study);
+      salesEvent('demo_selected');
+    }
     renderAttachment();
     renderRequestType();
     email.hidden = true;
@@ -291,7 +324,7 @@ if (form) {
       const p = details.plan;
       lines.push(['Business goal',p.goal],['Suggested scope',p.scope],['Project type',p.projectType],['Business type',p.industry],['Style',p.style],['Palette',p.palette],
         ['Page count',p.pageCount],['Named pages',p.pages.join(', ')],['Features',p.features.join(', ')],
-        ['Budget (AUD)',p.budget],['Timeframe',p.timeframe],['Requirements',p.requirements]);
+        ['Indicative estimate (AUD)',p.estimate],['Service type',p.service],['Business goals',p.businessGoals],['Branding',p.branding],['Colour',p.colour],['Logo link',p.logo],['Budget (AUD)',p.budget],['Timeframe',p.timeframe],['Requirements',p.requirements]);
     }
     return lines.filter(([,value])=>value).map(([label,value])=>label + ': ' + value).join('\n') + '\n\nProject description\n' + details.message;
   }
@@ -335,6 +368,7 @@ if (form) {
     }
     const signature = JSON.stringify([contact,details]);
     if (attempt?.signature !== signature) attempt = {signature,id:crypto.randomUUID()};
+    writeDraft();
     send.disabled = true;
     email.hidden = true;
     note.textContent = 'Sending your request…';
@@ -351,7 +385,7 @@ if (form) {
       }
       note.textContent = (details.kind === 'call'
         ? 'Call request received. Your time will be confirmed by email.'
-        : 'Project enquiry received. I’ll reply by email.') + (reference ? ' Reference: ' + reference.slice(0,8) + '.' : '');
+        : 'Project enquiry received. I’ll reply by email.') + (reference ? ' Reference: ' + reference + '.' : '');
       form.reset();
       attachment = {};
       autoInterests = [];

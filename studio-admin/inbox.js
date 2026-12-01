@@ -97,6 +97,25 @@ function cardFor(row, api, task, status, redraw) {
 }
 
 export async function openInbox(editor,api,task,status,requestId) {
+  const conversion = tag('details');
+  conversion.append(tag('summary','Sales activity · last 30 days'));
+  conversion.addEventListener('toggle',async()=>{
+    if (!conversion.open || conversion.dataset.loaded) return;
+    const note = tag('p','Loading activity…');
+    conversion.append(note);
+    try {
+      const rows = await api('/rest/v1/rpc/studio_sales_summary',{method:'POST',body:'{}'});
+      conversion.dataset.loaded='true';
+      note.textContent=rows.length?'Counts represent recorded actions, and stored enquiries are counted separately.':'No sales activity recorded yet.';
+      const labels={demo_selected:'Demonstration selections',configurator_started:'Configurator starts',configurator_completed:'Configurator completions',feature_selected:'Selected feature',enquiry_started:'Enquiry starts',enquiry_succeeded:'Stored enquiries'};
+      const list=tag('ul');
+      for(const row of rows)list.append(tag('li',(row.option||labels[row.event]||row.event)+' · '+row.total));
+      conversion.append(list);
+    } catch(error) {
+      note.textContent=error.code==='PGRST202'?'Apply Supabase migration 008 to enable sales activity.':'Sales activity is temporarily unavailable.';
+      conversion.addEventListener('toggle',()=>note.remove(),{once:true});
+    }
+  });
   const filters = tag('div',null,'inbox-filters');
   const state = tag('select');
   state.add(new Option('All statuses',''));
@@ -127,5 +146,5 @@ export async function openInbox(editor,api,task,status,requestId) {
   state.onchange = () => task(()=>load(0));
   filters.append(field('Filter by status',state),button('Refresh',()=>task(()=>load(0))));
   await load(0);
-  editor.replaceChildren(tag('h2','Project enquiries'),tag('p','Confirm call times by email, then record the agreed time and mark the enquiry as booked.','help'),...(requestId?[list]:[filters,list,previous,next]));
+  editor.replaceChildren(tag('h2','Project enquiries'),tag('p','Confirm call times by email, then record the agreed time and mark the enquiry as booked.','help'),...(requestId?[list]:[conversion,filters,list,previous,next]));
 }

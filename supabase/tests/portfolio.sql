@@ -17,7 +17,7 @@ end $$;
 
 set local request.jwt.claim.sub='00000000-0000-0000-0000-000000000071';
 do $$ begin
-  if public.studio_builder_version()<>3 then raise exception 'Portfolio publishing upgrade unavailable'; end if;
+  if public.studio_builder_version()<3 then raise exception 'Portfolio publishing upgrade unavailable'; end if;
   begin
     perform public.studio_save(0,'{"pages":[],"media":[],"site":{"portfolio":[{"id":"same","name":"One"},{"id":"same","name":"Two"}]}}',true);
     raise exception 'Duplicate portfolio URL was accepted';
