@@ -86,6 +86,7 @@ function mountGuide() {
   }
 
   function message(role, content) {
+    dialog.classList.add('has-conversation');
     const row = document.createElement('li');
     row.className = 'ai-message';
     row.dataset.role = role;
@@ -127,6 +128,7 @@ function mountGuide() {
   reset.onclick = () => {
     Object.assign(context, {business:'', goal:''});
     log.replaceChildren();
+    dialog.classList.remove('has-conversation');
     status.textContent = 'Conversation cleared.';
     input.value = '';
     input.focus();

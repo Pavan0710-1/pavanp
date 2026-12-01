@@ -1576,22 +1576,22 @@ const fillProject=()=>{if(location.hash!=='#/contact')return;let project='';try{
 <script type="module" src="/assets/cinematic.js"></script>
 <button id="ai-launch" type="button" aria-haspopup="dialog" aria-controls="project-ai" hidden>Ask PAVANP</button>
 <dialog id="project-ai" aria-labelledby="ai-title">
-  <header><div><h2 id="ai-title">PAVANP Project Guide</h2><small>Instant answers about websites and working with PAVANP</small></div><button id="ai-close" type="button">Close</button></header>
+  <header><div><h2 id="ai-title">PAVANP Project Guide</h2><small>Instant answers about websites and working with PAVANP</small></div><button id="ai-close" type="button" aria-label="Close project guide"><span aria-hidden="true">×</span></button></header>
   <div class="ai-scroll">
-    <p>Ask about pages, features, SEO, bookings, ecommerce, interactive design, or the project process. Project-specific advice, prices, and dates are confirmed by Pavan.</p>
+    <p class="ai-intro">Ask about pages, features, SEO, bookings, ecommerce, interactive design, or the project process. Project-specific advice, prices, and dates are confirmed by Pavan.</p>
+    <p class="ai-quick-label">Quick starts</p>
+    <div class="ai-prompts">
+      <button type="button" data-ai-question="What pages should a small service business start with?">Choose my pages</button>
+      <button type="button" data-ai-question="How do I plan a project with PAVANP?">Plan my project</button>
+    </div>
     <ol id="ai-log" aria-label="Conversation" aria-live="polite" aria-relevant="additions"></ol>
   </div>
   <div class="ai-controls">
     <form id="ai-form">
-      <label for="ai-question">Your question</label>
-      <textarea id="ai-question" name="question" rows="2" maxlength="700" required></textarea>
-      <div class="ai-actions"><button id="ai-send" class="ai-primary" type="submit">Send</button><button id="ai-reset" type="button">New chat</button></div>
-      <div class="ai-prompts" style="margin-top:8px">
-        <button type="button" data-ai-question="What pages should a small service business start with?">Choose my pages</button>
-        <button type="button" data-ai-question="How do I plan a project with PAVANP?">Plan my project</button>
-      </div>
+      <label class="ai-label" for="ai-question">Ask a question</label>
+      <div class="ai-composer"><textarea id="ai-question" name="question" rows="2" maxlength="700" placeholder="What should my website include?" required></textarea><button id="ai-send" class="ai-primary" type="submit">Send</button></div>
+      <div class="ai-meta"><p id="ai-status" role="status">Ready · no download required</p><button id="ai-reset" type="button">Clear chat</button></div>
     </form>
-    <p id="ai-status" role="status">Ready. No download or account required.</p>
     <div class="ai-links"><a href="#/plan">Project planner</a><a href="#/work">See work</a><a href="#/contact">Contact Pavan</a></div>
   </div>
 </dialog>
