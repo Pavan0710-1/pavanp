@@ -1,0 +1,43 @@
+#ai-launch[hidden], #project-ai [hidden] { display:none!important }
+#ai-launch {
+  position:fixed; z-index:120; inset:auto max(18px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) auto;
+  width:auto; min-height:46px; padding:0 15px; display:flex; gap:8px; align-items:center;
+  border:1px solid var(--a,#dcff54); border-radius:999px; background:#151b17; color:#f4f5eb;
+  box-shadow:0 8px 24px #0006; font:600 .85rem system-ui; cursor:pointer
+}
+#ai-launch::before { content:""; width:8px; height:8px; border-radius:50%; background:var(--a,#dcff54) }
+body:is(.lock,.menu-open,.playing,.playing2,[data-rk=explore],[data-rk=login],[data-rk=signup],[data-rk=reset]) #ai-launch,
+body:has(#callStage.call-stage.on) #ai-launch { display:none }
+#project-ai {
+  box-sizing:border-box; inset:auto max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) auto;
+  margin:0; width:min(480px,calc(100% - 32px)); max-height:calc(100dvh - 32px);
+  padding:0; border:1px solid #465748; border-radius:16px; background:#111713; color:#f4f5eb;
+  color-scheme:dark; font:400 .9rem/1.55 system-ui; box-shadow:0 24px 90px #000a
+}
+#project-ai[open] { display:flex; flex-direction:column }
+#project-ai::backdrop { background:#080a08ad }
+#project-ai :is(button,a,input,textarea):focus-visible,#ai-launch:focus-visible { outline:2px solid #dcff54; outline-offset:3px }
+#project-ai header { padding:16px 18px; display:flex; justify-content:space-between; gap:10px; border-bottom:1px solid #344236 }
+#project-ai h2 { font:650 1.35rem/1.2 system-ui; margin:0 }
+#project-ai header small { color:#c6cfbc }
+#project-ai .ai-scroll { min-height:0; overflow:auto; overscroll-behavior:contain; padding:14px 18px 0 }
+#project-ai p { margin:0 0 10px; white-space:pre-wrap; overflow-wrap:anywhere }
+#project-ai .ai-controls { padding:8px 18px 15px; border-top:1px solid #344236 }
+#project-ai .ai-links,#project-ai .ai-actions,#project-ai .ai-prompts { display:flex; gap:8px; flex-wrap:wrap; align-items:center }
+#project-ai button { min-height:38px; padding:5px 11px; border:1px solid #465748; border-radius:7px; background:#1b251c; color:#f4f5eb; font:inherit; cursor:pointer }
+#project-ai button:disabled { opacity:.65; cursor:default }
+#project-ai .ai-primary { background:#dcff54; border-color:#dcff54; color:#172000; font-weight:750 }
+#project-ai .ai-links { gap:14px; font-size:.82rem }
+#project-ai a { color:#dcff91; text-decoration:underline; text-underline-offset:3px }
+#project-ai #ai-status { color:#c6cfbc; font-size:.82rem; margin:9px 0 }
+#project-ai textarea { display:block; width:100%; min-height:62px; resize:vertical; margin:3px 0 8px; padding:8px; border:1px solid #657566; border-radius:7px; background:#090e0a; color:inherit; font:inherit }
+#project-ai #ai-log { list-style:none; margin:12px 0; padding:0; display:grid; gap:8px }
+#project-ai .ai-message,#project-ai #ai-draft { padding:10px 12px; border:1px solid #344236; border-radius:10px; background:#18221a }
+#project-ai .ai-message[data-role=user] { background:#283321 }
+#project-ai .ai-message :is(b,p) { margin:0 }
+#project-ai .ai-message b { color:#d6e8c4; font-size:.78rem }
+#project-ai #ai-draft { color:#e3ecd9 }
+@media (max-width:600px) {
+  #project-ai { inset:auto 8px max(8px, env(safe-area-inset-bottom)); width:calc(100% - 16px); max-height:calc(100dvh - 16px) }
+  #project-ai textarea { font-size:16px }
+}
