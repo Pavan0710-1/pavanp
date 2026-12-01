@@ -5,14 +5,12 @@ const studies = {
 };
 export const goals = ['Get more quotes','Take bookings','Showcase my work'];
 const choices = goals.map((goal,i)=>`<button type="button" data-goal="${i}" aria-pressed="${i===0}">${goal}</button>`).join('');
-const studio = document.getElementById('composer');
-studio.innerHTML = `<fieldset class="goal-switch"><legend>What should your website do?</legend>${choices}</fieldset>
-  <div class="sample-frame"><div class="sample-bar"><span>PAVANP / DESIGN DEMO</span><span aria-hidden="true">● ● ●</span></div><div class="sample-body"></div></div>
-  <div class="sample-links"><a data-build-goal href="#/plan">Use this goal in my brief →</a><a data-open-study href="#/work/aquaflow">Inspect the study ↗</a></div>`;
+const studio = document.querySelector('.composer-demo');
+studio.innerHTML = `<fieldset class="goal-switch"><legend class="sr">What should your website do?</legend>${choices}</fieldset>
+  <div class="sample-frame"><div class="sample-bar">Interactive demo</div><div class="sample-body"></div></div>
+  <div class="sample-links"><a data-build-goal href="#/plan">Use this goal in my brief <span aria-hidden="true">→</span></a><a data-open-study href="#/work/aquaflow">Read the design study <span aria-hidden="true">↗</span></a></div>`;
 const sample = studio.querySelector('.sample-body');
-let selected=0;
 function compose(index){
-  selected=index;
   const booking=index===1, gallery=index===2;
   studio.dataset.mode=['quote','booking','gallery'][index];
   studio.querySelectorAll('[data-goal]').forEach((btn,i)=>btn.setAttribute('aria-pressed',String(index===i)));
@@ -24,7 +22,7 @@ function compose(index){
     ? '<strong>Selected work.</strong><figure><img src="/assets/studies/verdant-desktop.webp" alt="VERDANT website with a layered landscape illustration"><figcaption>VERDANT Landscaping</figcaption></figure><button type="button" data-next>Next project →</button>'
     : booking
     ? '<small>AQUAFLOW / SAMPLE APPOINTMENT</small><strong>Book a visit.</strong><label>Choose a service<select><option>Drain inspection</option><option>Hot water service</option></select></label><fieldset><legend>Example times</legend><button type="button" data-time>9:00 am</button><button type="button" data-time>2:30 pm</button></fieldset><output>Choose a time to preview your booking.</output>'
-    : '<small>AQUAFLOW / PLUMBING STUDY</small><strong>Water, handled<br>with <i>precision.</i></strong><div class="pipe-art" aria-hidden="true"></div><label>What needs attention?<select><option>Blocked drain</option><option>Hot water</option><option>Leak detection</option></select></label><button type="button" data-quote>Request a quote →</button><output></output>';
+    : '<small>AquaFlow Plumbing</small><strong>Plumbing help,<br>when you need it.</strong><label>What needs attention?<select><option>Blocked drain</option><option>Hot water</option><option>Leak detection</option></select></label><button type="button" data-quote>Request a quote →</button><output></output>';
 }
 studio.addEventListener('click',event=>{
   const button=event.target.closest('button');

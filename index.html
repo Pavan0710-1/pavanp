@@ -462,12 +462,10 @@ nav.top .links a { font-size:12px; opacity:1 }
    <div class="hero-light" aria-hidden="true"></div>
    <div class="hero-copy">
     <p class="hero-kicker"><span></span><span data-studio-copy="hero-kicker">Independent digital studio · Sydney, AU</span></p>
-    <h2>Design your<br><em>next website.</em></h2>
-    <p class="hero-intro">I’m Pavan Patel, a designer-developer creating distinctive, fast websites for Australian businesses.</p>
-    <div class="hero-actions"><a class="cta solid" href="#/contact">Start a project <span class="hero-arrow" aria-hidden="true"></span></a><a class="cta" href="#/work">Explore the work <span aria-hidden="true">↓</span></a></div>
-    <a class="hero-proof" href="#/work/aquaflow"><span>Selected work · Concept 01</span><strong>AquaFlow Plumbing</strong><small>See the brief and design decisions <b aria-hidden="true">↗</b></small></a>
+    <h2>Websites with<br><em>a point of view.</em></h2>
+    <p class="hero-intro">I’m Pavan Patel, a Sydney designer and developer. I build fast, distinctive websites that help Australian businesses get found and win more work.</p>
+    <div class="hero-actions"><a class="cta solid" href="#/contact">Start a project <span class="hero-arrow" aria-hidden="true"></span></a><a class="cta" href="#/work">View the work <span class="hero-arrow" aria-hidden="true"></span></a></div>
    </div>
-   <div id="composer"></div>
    <a href="#studio-index" class="hero-scroll" aria-label="Scroll to selected work"><span aria-hidden="true">↓</span></a>
   </div>
  </section>
@@ -691,7 +689,14 @@ const STUDIO_INDEX=`<section class="studio-index" id="studio-index" aria-labelle
   </div>
   <div class="index-controls"><button type="button" data-index-step="-1" aria-label="Previous project">←</button><button type="button" data-index-step="1" aria-label="Next project">→</button></div>
  </section>`;
-const HOME=()=>STUDIO_INDEX+SEC(H('02 — What I do','Design, code and visibility.')+`<div class="rows">${[['services','Web design &amp; build','Custom, hand-coded websites with a point of view, built mobile-first.'],['seo','SEO &amp; performance','Technical foundations, structured data and Core Web Vitals.'],['guides','Website guides','Plain-English advice on cost, choosing a designer, speed and local SEO.'],['opencity','NIGHTLINE','Swing, drive and explore a cinematic open-world browser city.'],['lab','Free web tools','Snippet previewer, contrast checker, type scale, palette maker and a synth.'],['plan','Scope planner','Describe your project, see the kind of build, send me the plan.'],['features','Signature features','Accounts, accessibility settings, music stations, 3D worlds and more.'],['process','A clear process','Seven steps from first conversation to launch.']].map((x,i)=>`<a class="row rv" href="${x[0]==='opencity'?'/opencity/index.html':'#/'+x[0]}"><span class="rn">0${i+1}</span><h3>${x[1]}</h3><p>${x[2]}</p><span class="go">→</span><i class="rl"></i></a>`).join('')}</div>`)
+const COMPOSER=`<div id="composer" role="region" aria-labelledby="composer-heading">
+  <div class="composer-copy">
+   <h2 id="composer-heading">Try a customer journey.</h2>
+   <p>See how a website can turn a visit into a quote request, a booking, or a closer look at your work.</p>
+  </div>
+  <div class="composer-demo"></div>
+ </div>`;
+const HOME=()=>STUDIO_INDEX+COMPOSER+SEC(H('02 — What I do','Design, code and visibility.')+`<div class="rows">${[['services','Web design &amp; build','Custom, hand-coded websites with a point of view, built mobile-first.'],['seo','SEO &amp; performance','Technical foundations, structured data and Core Web Vitals.'],['guides','Website guides','Plain-English advice on cost, choosing a designer, speed and local SEO.'],['opencity','NIGHTLINE','Swing, drive and explore a cinematic open-world browser city.'],['lab','Free web tools','Snippet previewer, contrast checker, type scale, palette maker and a synth.'],['plan','Scope planner','Describe your project, see the kind of build, send me the plan.'],['features','Signature features','Accounts, accessibility settings, music stations, 3D worlds and more.'],['process','A clear process','Seven steps from first conversation to launch.']].map((x,i)=>`<a class="row rv" href="${x[0]==='opencity'?'/opencity/index.html':'#/'+x[0]}"><span class="rn">0${i+1}</span><h3>${x[1]}</h3><p>${x[2]}</p><span class="go">→</span><i class="rl"></i></a>`).join('')}</div>`)
  +`<div class="strip rv"><div><b><span class="num" data-to="8">0</span></b><span class="lab mut">Core services</span></div><div><b><span class="num" data-to="20">0</span></b><span class="lab mut">Pages</span></div><div><b><span class="num" data-to="4">0</span></b><span class="lab mut">Playable games</span></div><div><b><span class="num" data-to="8">0</span></b><span class="lab mut">Guides</span></div></div>`
  +TWO('03 — Sydney web design','Web design in Sydney, explained plainly.',`<div class="prose"><p class="big rv">Looking for a web designer in Sydney? You probably want three things: a site that looks right, loads fast and can be found by customers.</p><p class="rv">I design and build custom websites from scratch, with search visibility, speed and accessibility planned in from the first conversation: clean semantic code, a clear page structure, honest SEO foundations and a design that matches how your business works.</p><p class="rv">Not sure where to start? Read the <a href="#/guides" style="color:var(--b)">guides</a>, try the <a href="#/plan" style="color:var(--b)">scope planner</a>, or <a href="#/contact" style="color:var(--b)">get in touch</a>.</p></div>`)
  +TWO('04 — Principles','How I think.',PRS([['Speed is design','A beautiful site that loads slowly is a bad site.'],['Clarity beats cleverness','Visitors should know what you do and what to do next within seconds.'],['Built to be found','Structure, titles, schema and speed are designed in from day one.'],['Accessible by default','Keyboard friendly, readable contrast, and motion and sound that respect choices.'],['You own the result','Plain HTML, CSS and JavaScript on hosting you control.']]))
