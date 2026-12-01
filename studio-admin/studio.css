@@ -149,3 +149,25 @@ body:has(#console[data-view=crm]) .status-bar { position:sticky; top:0; z-index:
   #console:is([data-view=crm],[data-view=inbox]) .business-nav { grid-template-columns:repeat(3,minmax(0,1fr)) }
   .business-nav h2 { grid-column:1/-1 }
 }
+body.light{color-scheme:light;--ink:#f4f4ef;--paper:#1f2d28;--muted:#4b6055;--surface:#fffefa;--panel:#f0f2eb;--rule:#bbc5bc;--accent:#9e4420}
+body.light :is(#pages button,#stage,input,select,textarea,details,fieldset){background:var(--surface);color:var(--paper)}
+body.light #pages button[aria-current=true]{background:#daeadb}
+#inspector{min-width:0;background:var(--surface)}
+#selection{padding:16px;border-bottom:3px solid var(--accent);display:grid;gap:8px}
+#selection h2{margin:0}#selection small,.toolbar>div>span{color:var(--muted)}
+.studio-sidebar>label{margin-bottom:16px}#search-results{display:grid;gap:4px}#layers select{width:100%;margin-bottom:8px}
+#console.collapsed .studio-sidebar,.full-preview #inspector{display:none}
+#console.collapsed .workspace{grid-template-columns:minmax(0,1fr) minmax(252px,26vw)}
+#console:is([data-view=crm],[data-view=inbox]) #inspector{grid-column:2/-1}
+@media(max-width:760px){#console.collapsed .workspace{display:block}#inspector{grid-column:1/-1}}
+#editor pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 ui-monospace,monospace}
+#editor pre b{color:var(--accent)}
+#console:is([data-view=crm],[data-view=inbox]) #selection{display:none}
+.toolbar{position:sticky;top:0;z-index:3;background:var(--ink)}
+#stage{top:62px}
+#selection{background:var(--surface)}
+#selection label span,#selection input,#selection textarea,#selection select{max-width:100%}
+#selection textarea{min-height:90px}
+#search-results:not(:empty){padding:8px 0 16px}
+@media(min-width:1000px){.studio-sidebar{position:sticky;top:60px;max-height:calc(100dvh - 60px);overflow:auto;align-self:start}.studio-top{padding-block:15px}.workspace{grid-template-columns:clamp(170px,15vw,245px) minmax(0,1fr) minmax(280px,25vw)}}
+@media(max-width:790px){#inspector{grid-column:2}.toolbar{position:static}}

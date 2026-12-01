@@ -1,3 +1,5 @@
+import {connectCanvas} from './canvas.js';
+import {sectionTargets} from '../assets/studio/builder.js';
 import {openInbox} from './inbox.js';
 import {openCrm} from './crm.js';
 import {catalogues, request, native, pageRecord, blockRecord, nativeTargets, kinds, tag, safeLink, signedMedia, destination} from '../assets/studio/model.js';
@@ -9,10 +11,25 @@ let documentDraft, revision, selected, previewTimer, previewSequence = 0, fieldS
 let view = 'page', dirty = false, busy = false, builderReady = false;
 const current = () => documentDraft.pages.find(page => page.id === selected);
 
-function mark(){
+const controls=new WeakMap();
+let autosave, snapshot='', past=[], future=[];
+function remember(){
+  const next=JSON.stringify(documentDraft);
+  if(next!==snapshot){if(snapshot)past.push(snapshot);if(past.length>35)past.shift();future=[];snapshot=next}
+  byId('undo').disabled=!past.length;byId('redo').disabled=!future.length;
+}
+function mark(refresh=true){
+  remember();
+  clearTimeout(autosave);
+  function saveWhenIdle(){
+    if(!dirty)return;
+    if(busy){autosave=setTimeout(saveWhenIdle,1000);return}
+    task(()=>save(false));
+  }
+  autosave=setTimeout(saveWhenIdle,2400);
   dirty = true;
   status('Unsaved changes');
-  schedulePreview();
+  if(refresh)schedulePreview();
 }
 
 function sessionToken(){
@@ -49,12 +66,23 @@ function field(object,key,title,options={}){
   if (options.max != null) input.max = options.max;
   if(input.type === 'checkbox') input.checked = object[key] ?? options.initial ?? true;
   else input.value = object[key] ?? options.initial ?? '';
+  if(!controls.has(object))controls.set(object,new Map());
+  controls.get(object).set(key,input);
   input.oninput = () => {
     object[key] = input.type === 'checkbox' ? input.checked : input.value;
     mark();
     options.refresh?.();
   };
   label.append(caption,input);
+  if(options.code){
+    input.spellcheck=false;
+    const details=tag('details'),pre=tag('pre');details.append(tag('summary','Highlighted source'),pre);
+    function highlight(){
+      const parts=input.value.split(/("[^"\n]*"|'[^'\n]*'|<\/?[a-zA-Z][\w-]*|\b(?:function|const|let|return|class|if|else|async|await)\b)/g);
+      pre.replaceChildren(...parts.map((part,i)=>tag(i%2?'b':'span',part)));
+    }
+    details.ontoggle=()=>{if(details.open)highlight()};input.addEventListener('input',()=>{if(details.open)highlight()});label.append(details);
+  }
   return label;
 }
 
@@ -143,7 +171,7 @@ function listPages(){
   byId('inbox').setAttribute('aria-current',String(view==='inbox'));
   byId('crm').setAttribute('aria-current',String(view==='crm'));
   byId('return-editor').hidden = !business;
-  byId('selected-title').textContent = view==='crm' ? 'CRM' : view==='inbox' ? 'Project requests' : page?.title || 'Pages';
+  byId('selected-title').textContent = view==='site'?'Site settings':view==='components'?'Reusable sections':view==='crm' ? 'CRM' : view==='inbox' ? 'Project requests' : page?.title || 'Pages';
   const link = byId('public-url');
   link.hidden = business || !page;
   if(page) link.href = destination(page);
@@ -156,7 +184,7 @@ function drawLayers(){
   const page = current();
   byId('layers').replaceChildren(tag('h2','Section order'),strip);
   if(!page?.blocks.length){
-    strip.append(tag('p','Add sections from the inspector.','help'));
+    strip.append(tag('p',page?.route?'Select text, a link or an image in the preview to edit it. Double-click selected text to type on the page.':'Add sections from the inspector.','help'));
     return;
   }
   page.blocks.forEach((block,index)=>{
@@ -172,22 +200,27 @@ function drawLayers(){
 }
 
 function drawLibrary(){
-  byId('library').replaceChildren(...documentDraft.media.map(media=>{
+  byId('library').replaceChildren(...documentDraft.media.filter(media=>(media.name+' '+(media.folder||'')).toLowerCase().includes(byId('media-search').value.toLowerCase())).map(media=>{
     const line = tag('div');
-    line.append(tag('p',media.name),action('Open',()=>task(async()=>{
+    const usage=documentDraft.pages.filter(p=>p.blocks.some(b=>b.media===media.path)).map(p=>p.title);
+    line.append(tag('p',media.name),tag('small',[media.path.split('.').pop().toUpperCase(),media.size && Math.ceil(media.size/1024)+' KB',...usage].filter(Boolean).join(' · ')),action('Open',()=>task(async()=>{
       const tab = window.open('about:blank','_blank');
       if(!tab) throw Error('Allow a new tab to open the media.');
       tab.opener = null;
       try { tab.location = await signedMedia(media.path,sessionToken()); }
       catch(error) { tab.close(); throw error; }
     })),action('Remove',()=>{
-      const inUse = documentDraft.pages.some(page=>page.blocks.some(block=>block.media===media.path)) ||
+      const inUse = documentDraft.pages.some(p=>p.sections.some(s=>Object.values(s.visual||{}).some(v=>v.media===media.path))) || documentDraft.pages.some(page=>page.blocks.some(block=>block.media===media.path)) ||
         documentDraft.components.some(item=>item.block.media===media.path) ||
         documentDraft.templates.some(item=>item.design.blocks.some(block=>block.media===media.path));
       if(inUse) return status('Remove this media from its sections before removing it from the library.');
       removeItem(documentDraft.media,media,'Remove the file from the library? Published versions keep their files.');
     }));
-    return line;
+    const details=tag('details');details.append(tag('summary','File details'),field(media,'name','File name'),field(media,'folder','Collection'),field(media,'alt','Default description'));
+    if(/\.(jpg|png|avif|webp)$/.test(media.path))details.append(action('Preview image',()=>task(async()=>{
+      const img=tag('img');img.alt=media.alt||media.name;img.style.maxWidth='100%';img.src=await signedMedia(media.path,sessionToken());details.querySelector('img')?.remove();details.append(img);
+    })));
+    line.append(details);return line;
   }));
 }
 
@@ -250,7 +283,8 @@ function pageEditor(editor,page){
     mark();
     status('Template added to the draft library. Save the draft to keep it.');
   }));
-  editor.append(settings,actions);
+  if(page.route){const advanced=tag('details');advanced.append(tag('summary','Page settings and additional content'),settings,actions);editor.append(advanced)}
+  else editor.append(settings,actions);
 
   if(page.route) {
     editor.append(tag('h3','Built-in sections'));
@@ -258,8 +292,8 @@ function pageEditor(editor,page){
     for(const [index,section] of page.sections.entries()){
       if(section.target && !builderReady) continue;
       const card = tag('details'), summary = tag('summary',section.name);
-      card.append(summary,field(section,'enabled','Visible',{type:'checkbox'}),field(section,'heading','Replace heading'),
-        field(section,'body','Replace introduction',{multiline:true}));
+      card.append(summary,field(section,'enabled','Visible',{type:'checkbox'}),field(section,'heading','Heading'),
+        field(section,'body','Introduction',{multiline:true}));
       if(!section.target){
         dragHandle(summary,card,page.sections,index,originalCount);
         card.append(orderButtons(page.sections,index,originalCount));
@@ -273,8 +307,9 @@ function pageEditor(editor,page){
     shelf.append(tag('summary','Edit existing '+group.toLowerCase()));
     for(const [position,item] of list.entries()){
       const card = tag('fieldset');
+      card.dataset.catalogueIndex=String(item.index);
       card.append(tag('legend',item.name),field(item,'enabled','Visible',{type:'checkbox'}));
-      for(const key of Object.keys(schema.fields)) card.append(field(item,key,'Override '+key,{multiline:['description','deliverables','approach'].includes(key)}));
+      for(const key of Object.keys(schema.fields)) card.append(field(item,key,key[0].toUpperCase()+key.slice(1),{multiline:['description','deliverables','approach'].includes(key)}));
       card.append(orderButtons(list,position));
       shelf.append(card);
     }
@@ -309,8 +344,11 @@ function pageEditor(editor,page){
     card.append(bar);
     editor.append(card);
   }
-  editor.append(action('Add section',()=>{
-    page.blocks.push(blockRecord());
+  const presets={Blank:{},Hero:{layout:'feature'},Services:{kind:'Service'},Portfolio:{kind:'Project'},Gallery:{kind:'Project',layout:'split'},Pricing:{kind:'Package'},FAQ:{kind:'Story'},'Contact form link':{url:'/#/contact',label:'Open enquiry form'},'Call to action':{label:'Start a project',url:'/#/contact'},'Text and image':{layout:'split'},'Custom content':{kind:'Custom code'}};
+  const preset=tag('select');preset.setAttribute('aria-label','Section template');
+  for(const name of Object.keys(presets))if(builderReady||name!=='Custom content')preset.add(new Option(name,name));
+  editor.append(preset,action('Add section',()=>{
+    page.blocks.push({...blockRecord(),...presets[preset.value]});
     mark();draw();
     const last = editor.querySelector('[data-block-index="'+(page.blocks.length-1)+'"]');
     last.open = true;
@@ -340,6 +378,16 @@ function siteEditor(editor){
   }
   const site = documentDraft.site;
   const links = (site.links ||= []);
+  const typography=tag('select');typography.setAttribute('aria-label','Site typeface');
+  for(const [key,label] of [['studio','Studio sans'],['editorial','Editorial serif'],['mono','Monospace']])typography.add(new Option(label,key));
+  editor.append(typography,action('Apply typeface to all pages',()=>{
+    documentDraft.pages.forEach(p=>p.typeface=typography.value);mark();draw();
+  }));
+  const nav=byId('proof').querySelector('iframe')?.contentDocument?.querySelector('nav.top .links');
+  if(nav && !links.length)editor.append(action('Use existing navigation as a starting point',()=>{
+    for(const anchor of nav.querySelectorAll('a[href]'))links.push({label:anchor.textContent.trim(),url:anchor.getAttribute('href'),position:'header'});
+    site.replaceNav=true;mark();draw();
+  }));
   const settings = tag('div',null,'fields');
   settings.append(field(site,'headerLabel','Header wordmark'),field(site,'footerText','Footer description',{multiline:true}),
     field(site,'theme','Site background',{values:[['','Default'],['ink','Ink'],['plum','Plum'],['forest','Forest']]}),
@@ -397,6 +445,7 @@ function componentEditor(editor){
 }
 
 function draw(){
+  byId('selection').hidden=true;
   byId('console').dataset.view=view;
   listPages();drawLibrary();drawLayers();
   const editor = byId('editor');
@@ -417,8 +466,15 @@ function renderPreview(){
   const page = current();
   const proof = byId('proof');
   if(!page){proof.replaceChildren(tag('p','Select or create a page to preview it.','help'));return;}
+  byId('layers').querySelector('select')?.remove();
+  byId('selection').hidden=true;
   const frame = tag('iframe');
   frame.title = 'Draft preview · '+page.title;
+  const old=proof.querySelector('iframe');
+  if(old?.dataset.page===page.id){
+    try{frame.dataset.scroll=String(old.contentWindow.scrollY)}catch{}
+  }
+  frame.dataset.page=page.id;
   const version = ++previewSequence;
   const send = () => {
     if (version!==previewSequence || !frame.isConnected) return;
@@ -539,13 +595,21 @@ byId('page-form').onsubmit = event => {
 };
 
 byId('upload').onchange = () => task(async()=>{
-  const file = byId('upload').files[0];
+  let file = byId('upload').files[0];
   if(!file) return;
+  if(byId('optimise').checked && ['image/jpeg','image/png','image/webp'].includes(file.type) && file.size<=20971520){
+    const bitmap=await createImageBitmap(file);
+    const scale=Math.min(1,2200/Math.max(bitmap.width,bitmap.height)),canvas=document.createElement('canvas');
+    canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+    canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',.84));
+    if(blob && blob.type==='image/webp' && blob.size<file.size)file=new File([blob],file.name.replace(/\.[^.]+$/,'')+'.webp',{type:blob.type});
+  }
   const ext = {'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/avif':'avif','video/mp4':'mp4','video/webm':'webm','application/pdf':'pdf'}[file.type];
   if(!ext || file.size>20971520) throw Error('Choose a supported file up to 20 MiB.');
   const path = crypto.randomUUID()+'.'+ext;
   await api('/storage/v1/object/studio-library/'+path,{method:'POST',headers:{'Content-Type':file.type},body:file});
-  documentDraft.media.push({name:file.name,path});
+  documentDraft.media.push({name:file.name,path,size:file.size});
   byId('upload').value='';
   mark();draw();
   await save(false);
@@ -555,6 +619,7 @@ async function openBusiness(next, id) {
   if(next==='inbox') await openInbox(byId('editor'),api,task,status,id);
   else await openCrm(byId('editor'),api,task,status,{enquiryId:id});
   view=next;
+  byId('selection').hidden=true;
   byId('console').dataset.view=view;
   listPages();
 }
@@ -596,6 +661,7 @@ async function boot(){
   }
   initialise(draft.document);
   draw();
+  snapshot=JSON.stringify(documentDraft);
   await history();
   byId('console').hidden=false;
   status('Draft revision '+revision);
@@ -604,3 +670,93 @@ async function boot(){
   if(route) await task(()=>openBusiness(...route));
 }
 boot().catch(error=>status('Studio unavailable. '+error.message));
+
+addEventListener('message',event=>{
+  const frame=byId('proof').querySelector('iframe');
+  if(!frame || event.origin!==location.origin || event.source!==frame.contentWindow || event.data?.type!=='studio-canvas-ready')return;
+  const page=current();if(!page)return;
+  const doc=frame.contentDocument;
+  if(frame.dataset.scroll)frame.contentWindow.scrollTo({top:Number(frame.dataset.scroll),behavior:'instant'});
+  for(const article of doc.querySelectorAll('[data-studio-block]')){
+    article.addEventListener('click',event=>{
+      if(byId('console').classList.contains('full-preview'))return;
+      event.preventDefault();
+      const i=page.blocks.findIndex(b=>b.id===article.dataset.studioBlock);
+      const card=byId('editor').querySelector('[data-block-index="'+i+'"]');if(!card)return;
+      card.open=true;
+      const node=event.target.closest('h2,h3,p,a,strong');const prop=node && ({H2:'title',H3:'title',P:'body',A:'label',STRONG:'price'})[node.tagName];
+      const control=controls.get(page.blocks[i])?.get(prop);
+      (control||card.querySelector('summary')).focus();
+      if(control)node.ondblclick=()=>{node.contentEditable='plaintext-only';node.focus();node.onblur=()=>{node.removeAttribute('contenteditable');control.value=node.textContent;control.dispatchEvent(new Event('input'))}};
+    });
+  }
+  if(!page.route)return;
+  function fill(obj,key,value){
+    const input=controls.get(obj)?.get(key);
+    if(input && !obj[key] && typeof value==='string' && input!==document.activeElement)input.value=value;
+  }
+  connectCanvas(frame.contentDocument,page,documentDraft.media,mark,(region,doc)=>{
+    const bindings=new Map();
+    function bind(node,prop,obj,key){
+      if(!node)return;
+      if(!bindings.has(node))bindings.set(node,{});
+      bindings.get(node)[prop]=value=>{obj[key]=value;const field=controls.get(obj)?.get(key);if(field)field.value=value};
+    }
+    fill(page,'seoTitle',doc.title);
+    fill(page,'description',doc.querySelector('meta[name=description]')?.content);
+    for(const section of page.sections){
+      const target=section.target?sectionTargets[page.route]?.[section.target]?.[1]:null;
+      const node=target?region.querySelector(target):region.querySelector('[data-studio-section="'+section.index+'"]');
+      if(node){bind(node.querySelector('h2,h3'),'copy',section,'heading');if(section.target!=='selected-work')bind(node.querySelector('.hero-intro,.lede,p'),'copy',section,'body');fill(section,'heading',node.querySelector('h2,h3')?.textContent);fill(section,'body',node.querySelector('.hero-intro,.lede,p')?.textContent)}
+    }
+    for(const [group,schema] of Object.entries(catalogues[page.route]||{})){
+      const nodes=[...region.querySelectorAll(schema.selector)];
+      for(const [position,item] of (page.catalogue?.[group]||[]).entries()){
+        const row=nodes[position];if(!row)continue;
+        for(const [key,selector] of Object.entries(schema.fields)){
+          const el=selector===':scope'?row:row.querySelector(selector);
+          if(key==='heading'&&el){const field=controls.get(item)?.get(key);const legend=field?.closest('fieldset')?.querySelector('legend');if(legend)legend.textContent=el.textContent}
+          if(key!=='demo')bind(el,key==='url'?'href':'copy',item,key);
+          fill(item,key,key==='url'?el?.getAttribute('href'):key==='demo'?row.querySelector('.studio-demo-link')?.href:el?.textContent);
+        }
+      }
+    }
+    fill(documentDraft.site,'headerLabel',doc.querySelector('nav.top .logo')?.textContent);
+    fill(documentDraft.site,'footerText',doc.querySelector('[data-studio-footer] > div:first-child p')?.textContent);
+    return bindings;
+  },sessionToken());
+});
+function travel(back){
+  const source=back?past:future,dest=back?future:past;
+  if(!source.length)return;
+  dest.push(snapshot);snapshot=source.pop();const previous=selected;
+  initialise(JSON.parse(snapshot));if(documentDraft.pages.some(p=>p.id===previous))selected=previous;
+  mark();draw();
+}
+byId('undo').onclick=()=>travel(true);byId('redo').onclick=()=>travel(false);
+byId('media-search').oninput=drawLibrary;
+byId('sidebar-toggle').onclick=e=>{const off=byId('console').classList.toggle('collapsed');e.target.setAttribute('aria-expanded',String(!off))};
+if(matchMedia('(max-width:540px)').matches)byId('sidebar-toggle').click();
+function mode(light){document.body.classList.toggle('light',light);byId('appearance').textContent=light?'Dark mode':'Light mode'}
+try{mode(localStorage.getItem('pp-editor-mode')==='light')}catch{}
+byId('appearance').onclick=()=>{mode(!document.body.classList.contains('light'));try{localStorage.setItem('pp-editor-mode',document.body.classList.contains('light')?'light':'dark')}catch{}};
+byId('studio-search').oninput=e=>{
+  const q=e.target.value.trim().toLowerCase(),results=byId('search-results');results.replaceChildren();if(!q)return;
+  const nodes=document.querySelectorAll('#pages button,.business-nav button,#editor label,#editor summary');
+  for(const target of [...nodes].filter(n=>!n.hidden&&n.textContent.toLowerCase().includes(q)).slice(0,15)){
+    results.append(action((target.querySelector('span')?.textContent||target.textContent).slice(0,60),()=>{
+      for(let n=target;n;n=n.parentElement)if(n.tagName==='DETAILS')n.open=true;
+      if(target.tagName==='BUTTON')target.click();else (target.querySelector('input,textarea,select')||target).focus();
+    }));
+  }
+};
+byId('export').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(documentDraft,null,2)],{type:'application/json'}));const a=tag('a');a.href=url;a.download='pavanp-studio-draft.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),3000)};
+byId('import').onchange=e=>task(async()=>{
+  const file=e.target.files[0];e.target.value='';if(!file)return;
+  if(file.size>2000000)throw Error('Choose a Studio content backup under 2 MB.');
+  const data=JSON.parse(await file.text());
+  if(!Array.isArray(data.pages)||!Array.isArray(data.media)||data.pages.some(p=>!p.id||typeof p.title!=='string'||!Array.isArray(p.blocks)))throw Error('Choose a Studio draft export.');
+  if(!confirm('Replace the current draft with this backup? The live site changes only when you publish.'))return;
+  const prior=snapshot;
+  try{initialise(data);draw();mark()}catch(error){initialise(JSON.parse(prior));draw();throw error}
+});

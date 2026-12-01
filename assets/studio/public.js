@@ -1,3 +1,4 @@
+import {visualNodes,applyVisual} from './visual.js';
 import {request, renderPage, destination, native, tag, catalogues, safeLink} from './model.js';
 import {sectionTargets} from './builder.js';
 import {applySite} from './site.js';
@@ -44,6 +45,16 @@ function applyNative(page,token){
   if(!region)return;
   const original=[...region.children].filter(node=>!node.matches('.chapter-rail,.cinema-demo,.shader-lab'));
   const entries=page.sections || [];
+  const editing=new URLSearchParams(location.search).has('studio-preview') && parent!==window;
+  for(const entry of entries.filter(item=>!item.target)){
+    const section=original[entry.index];if(!section)continue;
+    if(editing)section.dataset.studioSection=entry.index;
+    if(!editing && !entry.visual)continue;
+    for(const [path,node] of visualNodes(section)){
+      if(editing)node.dataset.studioElement=path;
+      if(entry.visual && Object.hasOwn(entry.visual,path))applyVisual(node,entry.visual[path],token);
+    }
+  }
   const legacy=entries.filter(section=>!section.target);
   const reordered=legacy.some((section,index)=>section.index!==index);
   for(const section of entries){
@@ -140,12 +151,14 @@ async function start(){
       if (root) {
         root.replaceChildren(page ? renderPage(page,token,true) : tag('h1','Studio preview'));
         applySite(site,pages || []);
+        parent.postMessage({type:'studio-canvas-ready'},location.origin);
         return;
       }
       await pageIsReady();
       if (page) {applyNative(page,token);setSeo(page);}
       applySite(site,pages || []);
       window.dispatchEvent(new Event('resize'));
+      parent.postMessage({type:'studio-canvas-ready'},location.origin);
     }
     window.addEventListener('message',receivePreview);
     return;

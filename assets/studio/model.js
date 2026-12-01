@@ -80,6 +80,7 @@ export function renderPage(page, token = '', standalone = false) {
   if(page.intro)wrap.append(tag('p',page.intro,'edition-intro'));
   for(const block of page.blocks.filter(block=>block.enabled!==false)){
     const article=tag('article');
+    article.dataset.studioBlock=block.id;
     article.dataset.layout=block.layout || '';
     article.dataset.motion=block.motion || '';
     article.dataset.trigger=block.trigger || page.trigger || '';
@@ -105,7 +106,10 @@ export function renderPage(page, token = '', standalone = false) {
   }
   return wrap;
 }
+const guideQuestions={selector:'.acc',names:['Question 1','Question 2','Question 3','Question 4','Question 5'],fields:{heading:'h3',description:'.acc-in p'}};
 export const catalogues={
+  contact:{'Ask PAVANP questions':guideQuestions},
+  seo:{'Ask PAVANP questions':guideQuestions},
   home:{
     'Featured projects':{selector:'.index-scene',names:['AquaFlow','Verdant','VYRA','NIGHTLINE'],fields:{heading:'.index-caption strong',description:'.index-caption span',url:':scope'}}
   },
