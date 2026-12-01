@@ -23,7 +23,7 @@ trigger.addEventListener('click',event=>{
 document.addEventListener('click',e=>{if(!menu.contains(e.target)&&!trigger.contains(e.target))close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden){close();trigger.focus()}});
 addEventListener('studio:route',close);
-new MutationObserver(()=>{if(document.body.classList.contains('menu-open')||document.querySelector('#callStage.on'))close()}).observe(document.body,{attributes:true,attributeFilter:['class'],childList:true});
+new MutationObserver(()=>{if(document.body.classList.contains('menu-open')||document.querySelector('#callStage.on'))close()}).observe(document.body,{attributes:true,attributeFilter:['class'],childList:true,subtree:true});
 // Keep keyboard focus inside the active call; incoming invitations stay non-modal.
 document.addEventListener('keydown',event=>{
  const stage=document.querySelector('#callStage.on');
