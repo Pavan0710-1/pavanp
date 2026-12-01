@@ -1,25 +1,5 @@
-/* Cohesive studio layer: proof near the hero, honest project states and durable-brief UI. */
-.hero-proof {
-  display:grid;
-  grid-template-columns:minmax(0,1fr) auto;
-  gap:.18rem 1rem;
-  width:min(100%,540px);
-  margin-top:clamp(24px,4vh,44px);
-  padding:14px 16px;
-  color:#fff7ef;
-  text-decoration:none;
-  border:1px solid color-mix(in srgb,var(--a),transparent 58%);
-  border-radius:4px;
-  background:linear-gradient(110deg,rgba(12,11,10,.82),rgba(12,11,10,.38));
-  backdrop-filter:blur(12px);
-  transition:border-color .2s,transform .2s,background .2s;
-}
-.hero-proof span,.hero-proof small { font:500 10px/1.4 var(--jm); letter-spacing:.1em; text-transform:uppercase }
-.hero-proof span { color:var(--a) }
-.hero-proof strong { font:500 clamp(1.05rem,2vw,1.45rem)/1.1 var(--sg); letter-spacing:-.035em }
-.hero-proof small { align-self:end; grid-row:1/3; grid-column:2; max-width:18ch; color:#fff7efb8; text-align:right }
-.hero-proof:hover { border-color:var(--a); background:rgba(12,11,10,.78); transform:translateY(-2px) }
-.hero-proof:focus-visible,.work-skip:focus-visible { outline:2px solid var(--a); outline-offset:4px }
+/* Cohesive studio layer: project states and durable-brief UI. */
+.work-skip:focus-visible { outline:2px solid var(--a); outline-offset:4px }
 
 .work-skip {
   position:absolute;
@@ -71,8 +51,6 @@ body:not([data-rk=home]) #welcome-note { display:none }
 
 @media(max-width:760px) {
   #welcome-note { display:none!important }
-  .hero-proof { grid-template-columns:1fr; padding:11px 12px; margin-top:20px }
-  .hero-proof small { grid-row:auto; grid-column:auto; max-width:none; text-align:left }
   .work-skip { right:16px; bottom:20px; max-width:calc(100% - 32px) }
   .show-visual.has-asset .preview-art { background:linear-gradient(90deg,rgba(3,5,8,.94),rgba(3,5,8,.45)) }
   .sales-draft-note { align-items:flex-start; flex-direction:column }
@@ -84,8 +62,4 @@ body:not([data-rk=home]) #welcome-note { display:none }
   #menu a { font-size:clamp(1.2rem,7vh,2rem); padding:5px 0 }
   .show-controls { position:static }
   .work-skip { bottom:12px }
-}
-
-@media(prefers-reduced-motion:reduce) {
-  .hero-proof { transition:none }
 }
