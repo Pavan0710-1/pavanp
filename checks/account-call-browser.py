@@ -51,6 +51,12 @@ async def main():
   await z.screenshot(path='/workspace/video-'+phase+'.png');await z.locator('[data-call-camera]').click()
   await a.locator('[data-call-end]').click();await z.locator('#callStage.on').wait_for(state='hidden')
   await a.locator('[data-call=audio]').click();await z.locator('[data-call-answer]').wait_for();await z.locator('[data-call-end]').click();await a.locator('#callStage.on').wait_for(state='hidden')
+  await a.evaluate("window.fixtureGetMedia=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);navigator.mediaDevices.getUserMedia=()=>Promise.reject(new DOMException('Fixture denial','NotAllowedError'))")
+  await a.locator('[data-call=audio]').click();await a.get_by_role('button',name='Try again',exact=True).wait_for()
+  assert 'permission was denied' in await a.locator('#callStage').inner_text()
+  await a.evaluate('navigator.mediaDevices.getUserMedia=window.fixtureGetMedia')
+  await a.get_by_role('button',name='Try again',exact=True).click();await a.locator('[data-call-end]').click()
+  assert await a.locator('#messageText').input_value()=='Draft stays here'
   print('PASS call UI, mute, camera, decline, hang-up, routes and draft preservation. Media mode: '+('fixture' if '--fixture-media' in sys.argv else 'WebRTC'),flush=True)
   await b.close()
 asyncio.run(main())
