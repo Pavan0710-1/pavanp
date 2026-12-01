@@ -1,3 +1,4 @@
+import {captureAnswer,intake,phrase,projectFor} from './intake.js';
 import {studies} from '../composer.js';
 // Index the published page elements at question time so catalogue edits are reflected.
 const publicRows = selector => [...document.querySelectorAll(selector)].filter(el => !el.closest('[hidden],[data-studio-hidden=true]'));
@@ -9,9 +10,9 @@ const contact = link('Contact Pavan','contact');
 const reply = (body,...actions) => ({body,actions});
 const tools = {contrast:'#cFg',palette:'#pM',type:'#tB',snippet:'#sT',synth:'#yW',wave:'.wave-controls input'};
 export function toolControl(id){return document.querySelector(tools[id] || '#no-guide-tool')}
-export function newContext(){return {notes:[],study:'',goal:'',service:'',topic:'',subject:'',route:''}}
+export function newContext(){return {notes:[],business:'',industryMatch:'',awaiting:false,excludedGoal:'',study:'',goal:'',service:'',topic:'',subject:'',route:''}}
 function remember(s,line){if(!s.notes.includes(line)&&s.notes.length<8)s.notes.push(line)}
-export function draft(s){return [s.service,s.goal,s.study && 'Design reference — '+s.study,...s.notes].filter(Boolean).join('\n')}
+export function draft(s){return [s.business && 'Business — '+s.business,s.service,s.goal && 'Goal — '+s.goal,s.excludedGoal && 'Outside the current scope — '+s.excludedGoal,s.study && 'Design reference — '+s.study,...s.notes].filter(Boolean).join('\n')}
 export function guideReply(question,s){
   const q=question.toLowerCase().replace(/plummer|plumer|plumbr/g,'plumber').replace(/landscpa/g,'landscap').replace(/prcing/g,'pricing').replace(/gmae/g,'game');
   const route=location.hash.slice(2);
@@ -23,25 +24,25 @@ export function guideReply(question,s){
   }).filter(p=>p.id);
   const current=projects.find(p=>'work/'+p.id===route);
   const prev=projects.find(p=>p.name===s.study);
-  const specific=projects.find(p=>q.includes(p.id)||q.includes(p.name.toLowerCase())||q.includes(p.industry.toLowerCase()));
+  const specific=projectFor(projects,q);
   const starts=publicRows('.service-starts article');
   const game=(id)=>{s.topic='game';s.subject=id;const name=id==='bug'?'Bug Storm':'Packet Run';return reply(name+(id==='bug'?' is an arcade game. Drag to move on a phone and it fires automatically.':' is a 3D runner. Steer with your finger and tap PING to dash.'),{label:'Open game',operation:'game',id},link('All games','games'))};
   if(/private|password|unpublished|chat history|my messages|customer records/.test(q))return reply('I can explain the public site. Private messages, enquiries and account records are only available through the appropriate signed-in screens.',link('Open account','account'));
   if(/saved|bookmark|favourite/.test(q))return reply('Open Account and choose Saved for pages and guides. Saved briefs are under Plans. Sign in first if prompted.',link('Open account','account'));
   if(/settings|reduced motion/.test(q))return reply('You can adjust motion, sound and display preferences in Settings.',link('Open settings','settings'));
-  if(/brief|use that|use this/.test(q)){if(current)s.study=current.name;return reply('Review your notes, then choose whether to add them to the planner.',review)}
+  if(/\b(?:my brief|the brief|build.*brief|use that|use this)\b/.test(q) && !/\b(?:actually|instead|change|switch|rather|replace)\b/.test(q)){if(current)s.study=current.name;return reply('Review your notes, then choose whether to add them to the planner.',review)}
   if(/mobile|phone|tablet/.test(q)){
     if(s.topic==='game')return game(s.subject);
     if(route==='lab'||s.topic==='tool'){
       const id=Object.hasOwn(tools,s.subject)?s.subject:(Object.keys(tools).find(key=>s.labFocus===key)||'wave');
       return reply(id==='wave'?'The wave instrument works with touch. Drag the Twist or Depth slider.':'The '+id+' tool has browser controls you can tap.',{label:'Open tool',operation:'tool',id},link('Explore games','games'));
     }
-    const p=current||prev;if(p)return reply('Open '+p.name+' and choose Phone above the preview to inspect the narrow layout.',link('View project','work/'+p.id),review);
+    const p=current||prev;if(p)return reply('Open '+p.name+' and choose Mobile above the preview to inspect the narrow layout.',link('View project','work/'+p.id),review);
   }
   if(/another|different one/.test(q)&&s.topic==='game')return game(s.subject==='bug'?'packet':'bug');
   if(/neon velocity|nightline|opencity/.test(q))return reply('This standalone browser game opens in its own view.',{label:'Open game',href:q.includes('neon')?'/neon-velocity/index.html':'/opencity/index.html'});
   if(/\b(play|playable|games?|packet run|bug storm)\b/.test(q))return game(q.includes('packet')?'packet':'bug');
-  const tool=Object.keys(tools).find(id=>q.includes(id));
+  const tool=Object.keys(tools).find(id=>phrase(q,id));
   if(tool||/tool/.test(q)){const id=tool||'contrast';s.topic='tool';s.subject=id;return reply(text(toolControl(id)?.closest('.tool')||document.createElement('div'),'h3')||'Wave instrument',{label:'Open tool',operation:'tool',id})}
   if(/how much|price|pricing|cost|packages?/.test(q)){
     const packages=publicRows('.packages .package');
@@ -59,21 +60,22 @@ export function guideReply(question,s){
     const href=ref.domain||studies[ref.id]?.demo;
     return reply(href?'Try the published '+ref.name+' concept.':'This project is a reconstructed study. You can inspect its layout on the project page.',href?{label:'Open demo',href}:link('View project','work/'+ref.id));
   }
-  const trade=/plumb|landscap|garden|restaurant|dining|automotive|detailing|real estate|property|more (enquir|inquir|quote)|quote requests|my business|i run|i own/.test(q);
+  const proposal=intake(question,q,s,projects);
+  if(proposal){
+    const actions=proposal.project?[link('View project','work/'+proposal.project.id)]:[];
+    return reply(proposal.body,...actions,services,review);
+  }
   let p=specific||(/this|like|design|example|decision/.test(q)?current:null);
   if(/another/.test(q)&&projects.length){
     if(!prev&&!current)return reply('Another project or a game?',link('Explore work','work'),link('Explore games','games'));
     p=projects[(projects.indexOf(prev||current)+1)%projects.length];
   }
-  if(!p && /show.*(work|project|example)|portfolio/.test(q))p=projects[0];
-  if(trade||p){
-    p ||= projects.find(item=>item.id===(/garden|landscap/.test(q)?'verdant':/restaurant|dining/.test(q)?'ember':/auto|detail/.test(q)?'apex':/estate|property/.test(q)?'estate':'aquaflow'));
-    if(p){
-      if(trade){remember(s,question);s.goal=/booking/.test(q)?'Take bookings':/showcase/.test(q)?'Showcase my work':'Get more quotes'}
-      s.study=p.name;s.topic='project';
-      return reply(p.name+' is clearly identified as a demonstration concept. '+p.decision,link('View project','work/'+p.id),review);
-    }
+  if(p){
+    s.study=p.name;s.topic='project';
+    return reply(p.name+' is a demonstration concept. '+p.decision,link('View project','work/'+p.id),review);
   }
+  if(/show.*(work|project|example)|portfolio/.test(q))return reply('Browse the published project studies by industry.',link('Explore work','work'),services);
+  if(captureAnswer(question,q,s))return reply('I’ve added that to the brief for you to review.',review,services);
   if(/budget|must.have|we need|i need|by (march|june|christmas)|https?:\/\//.test(q)||s.topic==='redesign'&&!q.includes('?')){remember(s,question);s.topic='brief';return reply('Added to your brief for review.',review)}
   if(/contact|email/.test(q))return reply('Use the enquiry form to review your request and send it to Pavan.',contact);
   const faq=publicRows('[data-p=contact] .acc,[data-p=seo] .acc').find(el=>q.includes(text(el,'h3').toLowerCase().replace(/\?$/,'')));
