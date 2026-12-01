@@ -45,7 +45,7 @@ function mountGuide() {
       return `A strong starting structure${business} is Home, Services, About, Work or Results, FAQs, and Contact. ${extra} The exact structure should follow the main action you want visitors to take.`;
     }
     if (includes(text,['price','pricing','cost','budget','how much','quote'])) {
-      return 'PAVANP does not publish a fixed price because scope, content, integrations, and animation can change the work substantially. Use the Project planner to record your pages, features, budget range, and requirements, then submit it for a tailored quote. No price shown by this guide is binding.';
+      return 'Use the website configurator to check whether published rates cover your choices. If you see Request a quote, send your brief for a tailored price. An indicative estimate is not a formal quotation.';
     }
     if (includes(text,['how long','timeline','launch','weeks','deadline'])) {
       return 'Timing depends on the number of pages, how ready your content is, and whether the site needs custom animation, 3D, booking, or commerce features. The process covers discovery, structure, design, build, optimisation, launch, and care. Share your target date in the enquiry so Pavan can confirm what is realistic.';
@@ -168,7 +168,7 @@ function mountGuide() {
     respond().finally(()=>{setBusy(false);if(dialog.open)input.focus()});
     async function respond(){
       try{
-        guide ||= await import('./navigation.js?v=ask-context-1');
+        guide ||= await import('./navigation.js?v=sales-1');
         state ||= guide.newContext();
         state.labFocus=labFocus;
         const response=guide.guideReply(question,state);

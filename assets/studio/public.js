@@ -1,7 +1,7 @@
 import {visualNodes,applyVisual} from './visual.js';
-import {request, renderPage, destination, native, tag, catalogues, safeLink} from './model.js';
+import {request, renderPage, destination, native, tag, catalogues, safeLink} from './model.js?v=sales-1';
 import {sectionTargets} from './builder.js';
-import {applySite} from './site.js';
+import {applySite} from './site.js?v=sales-1';
 const root=document.getElementById('edition-root');
 const slug=new URLSearchParams(location.search).get('p');
 function setSeo(page){

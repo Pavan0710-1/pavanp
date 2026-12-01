@@ -1,15 +1,16 @@
+import {industries,types,styles,features,faqs} from '../assets/sales-options.js';
 import {connectCanvas} from './canvas.js';
 import {sectionTargets} from '../assets/studio/builder.js';
-import {openInbox} from './inbox.js';
+import {openInbox} from './inbox.js?v=sales-1';
 import {openCrm} from './crm.js';
-import {catalogues, request, native, pageRecord, blockRecord, nativeTargets, kinds, tag, safeLink, signedMedia, destination} from '../assets/studio/model.js';
+import {catalogues, request, native, pageRecord, blockRecord, nativeTargets, kinds, tag, safeLink, signedMedia, destination} from '../assets/studio/model.js?v=sales-1';
 import {fitWidths, spacing, blockLayouts, effects, triggers, templates, pageSlug, slugPattern, uuidPattern, resolvePage} from '../assets/studio/builder.js';
 import {portfolioDefaults,portfolioRecord} from '../assets/portfolio-data.js';
 
 const byId = id => document.getElementById(id);
 const status = message => { byId('status').textContent = message; };
 let documentDraft, revision, selected, previewTimer, previewSequence = 0, fieldSequence = 0;
-let view = 'page', dirty = false, busy = false, builderReady = false, portfolioReady = false;
+let view = 'page', dirty = false, busy = false, builderReady = false, portfolioReady = false, salesReady = false;
 const current = () => documentDraft.pages.find(page => page.id === selected);
 
 const controls=new WeakMap();
@@ -65,12 +66,13 @@ function field(object,key,title,options={}){
   if (options.code) input.className = 'source';
   if (options.min != null) input.min = options.min;
   if (options.max != null) input.max = options.max;
+  if (options.maxLength != null) input.maxLength = options.maxLength;
   if(input.type === 'checkbox') input.checked = object[key] ?? options.initial ?? true;
   else input.value = object[key] ?? options.initial ?? '';
   if(!controls.has(object))controls.set(object,new Map());
   controls.get(object).set(key,input);
   input.oninput = () => {
-    object[key] = input.type === 'checkbox' ? input.checked : input.value;
+    object[key] = input.type === 'checkbox' ? input.checked : options.numeric ? (input.value === '' ? null : input.valueAsNumber) : input.value;
     mark();
     options.refresh?.();
   };
@@ -423,6 +425,42 @@ function siteEditor(editor){
     editor.append(card);
   });
   editor.append(action('Add navigation link',()=>{links.push({label:'',url:'',pageId:'',position:'both'});mark();draw();}));
+  const sales = site.sales ||= {};
+  if(!salesReady)editor.append(tag('p','Sales settings can be saved as a draft. Apply Supabase migration 008 before publishing them.','help'));
+  const pricing = sales.pricing ||= {enabled:false,base:{},styles:{},features:{}};
+  const prices = tag('details');
+  prices.append(tag('summary','Website configurator pricing'),tag('p','AUD. The base includes one page. Enter 0 for included items and leave unpriced items blank. Visitors see Request a quote until an enabled rate card covers their full scope.','help'));
+  const priceField = (object,key,label)=>{
+    const control=field(object,key,label,{type:'number',numeric:true,min:0,max:1000000});
+    control.querySelector('input').step='0.01';
+    return control;
+  };
+  prices.append(field(pricing,'enabled','Enable indicative estimates',{type:'checkbox'}),...types.map(key=>priceField(pricing.base,key,key)),priceField(pricing,'page','Additional page'));
+  for(const [title,items,group] of [['Design adjustments',styles,pricing.styles],['Optional features',features,pricing.features]]){
+    const section=tag('fieldset');section.append(tag('legend',title),...items.map(key=>priceField(group,key,key)));prices.append(section);
+  }
+
+  const recommendations = sales.recommendations ||= {};
+  const recommendationFields = tag('details');
+  recommendationFields.append(tag('summary','Industry recommendations'),tag('p','Choose a published demonstration for each industry. Use the Portfolio demonstrations section below to manage the project itself.','help'));
+  for(const [industry,[project]] of Object.entries(industries)){
+    const values=[['','No demonstration'],...(site.portfolio||portfolioDefaults).map(item=>[item.id,item.name])];
+    recommendationFields.append(field(recommendations,industry,industry,{values,initial:project}));
+  }
+  const questions = sales.faqs ||= faqs.map(([question,answer])=>({question,answer}));
+  const faqEditor = tag('details');
+  faqEditor.append(tag('summary','Sales FAQs'));
+  for(const question of questions)faqEditor.append(field(question,'question','Question'),field(question,'answer','Answer',{multiline:true}));
+  const labels = sales.labels ||= {};
+  const optionFields = tag('details');
+  optionFields.append(tag('summary','Configurator option labels'),tag('p','Rename customer-facing options while keeping saved briefs and pricing rules tied to their original values.','help'));
+  for(const [key,title,items] of [['industry','Industries',Object.keys(industries)],['type','Website types',types],['style','Design directions',styles],['feature','Features',features]]){
+    const group=tag('fieldset');group.append(tag('legend',title));
+    const values = labels[key] ||= {};
+    group.append(...items.map(item=>field(values,item,item,{initial:item,maxLength:80})));
+    optionFields.append(group);
+  }
+  editor.append(prices,recommendationFields,optionFields,faqEditor);
   const portfolio=(site.portfolio ||= structuredClone(portfolioDefaults));
   editor.append(tag('h3','Portfolio demonstrations'),tag('p','These projects appear on the homepage, Work page, project guide and enquiry journey. Upload screenshots in the Media library, then choose them here.','help'));
   if(!portfolioReady)editor.append(tag('p','Portfolio drafts can be prepared here. Apply Supabase migration 007 before publishing portfolio changes.','help'));
@@ -582,6 +620,10 @@ async function save(publish){
     if(project.enabled&&(!project.desktopMedia||!project.phoneMedia))throw Error('Choose desktop and mobile screenshots before making '+project.name+' visible.');
   }
   if(publish&&!portfolioReady&&JSON.stringify(content.site.portfolio||[])!==JSON.stringify(portfolioDefaults))throw Error('Apply Supabase migration 007 before publishing portfolio changes. Your draft has not been published.');
+  if(!salesReady){
+    const settings = content.site.sales;
+    if(publish && settings && (settings.pricing?.enabled || Object.values(settings.labels||{}).some(group=>Object.keys(group).length) || Object.keys(settings.recommendations||{}).length || settings.faqs?.some((item,i)=>item.question!==faqs[i]?.[0]||item.answer!==faqs[i]?.[1])))throw Error('Apply Supabase migration 008 before publishing sales settings.');
+  }
   if(!builderReady){ delete content.components;delete content.site;delete content.templates; }
   const next = await api('/rest/v1/rpc/studio_save',{method:'POST',body:JSON.stringify({expected:revision,content,publish_now:publish})});
   revision=next;
@@ -702,7 +744,7 @@ async function boot(){
   const [draft] = await api('/rest/v1/studio_draft?select=revision,document');
   revision=draft.revision;
   if(!revision && !draft.document.pages.length) draft.document.pages=Object.keys(native).map(route=>pageRecord(route[0].toUpperCase()+route.slice(1),route));
-  try { const version=await api('/rest/v1/rpc/studio_builder_version',{method:'POST',body:'{}'});builderReady=version>=2;portfolioReady=version>=3; }
+  try { const version=await api('/rest/v1/rpc/studio_builder_version',{method:'POST',body:'{}'});builderReady=version>=2;portfolioReady=version>=3;salesReady=version>=4; }
   catch (error) {
     if (error.status !== 404) throw error;
   }

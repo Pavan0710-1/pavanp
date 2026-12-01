@@ -67,5 +67,6 @@ export function applySite(settings = {}, pages) {
     nav.append(...foot);
     footer.before(nav);
   }
+  window.dispatchEvent(new CustomEvent('studio:sales-settings',{detail:settings.sales}));
   window.dispatchEvent(new Event('studio:site'));
 }

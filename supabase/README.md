@@ -85,3 +85,13 @@ In **Studio → Site settings → Portfolio demonstrations**, administrators can
 The database validates unique safe slugs, HTTPS links, field sizes and Media Library references. Only a signed-in member of `studio_admins` can save or publish. Uploaded portfolio screenshots remain in the private bucket and become readable through the existing signing endpoint only while an enabled published project references them. Static built-in screenshots stay under `/assets/studies/`.
 
 For a disposable database, load `tests/platform-fixture.sql`, apply migrations 001–007 in order, then run `tests/permissions.sql`, `tests/builder.sql`, `tests/sales.sql`, `tests/visual-media.sql`, `tests/website-isolation.sql` and `tests/portfolio.sql`. `portfolio.sql` verifies administrator enforcement, unsafe-input rejection, release sanitisation, registry upgrades and release-scoped screenshot access.
+
+## Website configurator and sales activity
+
+Apply `migrations/202612010008_sales_conversion.sql` after 001–007 in the existing project. It retains the Studio publish transaction and adds public sales settings and aggregate activity. Use the existing Supabase migration ledger to confirm prerequisites. When 004 is active, the existing enquiry trigger associates each stored request with a CRM lead.
+
+In **Studio → Site settings and navigation**, open **Website configurator pricing**. Turn estimates on only after approving the rates. Base rates cover one page. Enter the additional page rate, design adjustments and optional feature rates in AUD. Enter zero for included items and leave unpriced items blank. The configurator shows **Request a quote** when any selected component lacks an approved rate. Existing package copy and prices remain under **Services → Packages**. Treat estimates as indicative and check the scope before issuing a quote.
+
+Use **Industry recommendations**, **Configurator option labels**, and **Sales FAQs** in the same settings screen to update public sales content. Save the draft, preview the Plan or Services page, then publish. To roll back, load a version from history and publish it. **Project requests** shows the full brief, contact details, enquiry status, call preferences and follow-up date. Open its CRM link for the associated lead. **Sales activity** shows recorded actions and stored enquiries over the last 30 Sydney calendar days, with no personal details in the activity table. Activity counts represent actions and can include repeat visits.
+
+For a disposable database, apply 001–008 in order and run `tests/sales-conversion.sql` to check publishing, restoring, enquiry idempotency and access rules. The public preview, recommendations and guide run in the browser without a model provider.

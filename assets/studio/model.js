@@ -125,7 +125,7 @@ export const catalogues={
   services:{
     'Starting points':{selector:'.service-starts article',names:['New website','Website redesign','Ongoing website care'],fields:{heading:'h3',description:'p',button:'[data-service-path]',url:'[data-service-path]'}},
     Services:{selector:'.acc',names:['Website design','Custom development','Website redesign','SEO','Performance','Accessibility','Interactive and 3D','Launch and care'],fields:{heading:'h3',description:'.acc-in p'}},
-    Packages:{selector:'.package',names:['Starter website','Business website','Premium custom','Website care'],fields:{name:'.lab',heading:'h3',description:'p',deliverables:'.package-deliverables span',price:'strong',button:'a',url:'a'}}
+    Packages:{selector:'.package',names:['Starter website','Business website','Premium custom','Website care','Landing page','E-commerce','Custom development'],fields:{name:'.lab',heading:'h3',description:'p',deliverables:'.package-deliverables span',price:'strong',button:'a',url:'a'}}
   },
   work:{'Other projects':{selector:'.show-project:not([data-portfolio])',names:['VYRA','Nova','Orbit','Pulse','Ember','Lab','NIGHTLINE','Neon Velocity','Packet Run','Bug Storm'],fields:{heading:'.show-meta h3',description:'.show-meta p',demo:'.show-actions',button:'.show-actions a:last-child',url:'.show-actions a:last-child'}}},
   lab:{Tools:{selector:'.lab-grid .tool',names:['Search preview','Contrast checker','Type scale','Palette maker','Synth'],fields:{heading:'h3'}}}
