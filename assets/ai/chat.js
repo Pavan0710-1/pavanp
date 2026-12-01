@@ -168,7 +168,7 @@ function mountGuide() {
     respond().finally(()=>{setBusy(false);if(dialog.open)input.focus()});
     async function respond(){
       try{
-        guide ||= await import('./navigation.js');
+        guide ||= await import('./navigation.js?v=ask-context-1');
         state ||= guide.newContext();
         state.labFocus=labFocus;
         const response=guide.guideReply(question,state);

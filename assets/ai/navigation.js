@@ -1,4 +1,4 @@
-import {captureAnswer,intake,phrase,projectFor} from './intake.js';
+import {captureAnswer,intake,phrase,projectFor} from './intake.js?v=ask-context-1';
 import {studies} from '../composer.js';
 // Index the published page elements at question time so catalogue edits are reflected.
 const publicRows = selector => [...document.querySelectorAll(selector)].filter(el => !el.closest('[hidden],[data-studio-hidden=true]'));
