@@ -1,0 +1,52 @@
+[data-p=login],[data-p=signup],[data-p=reset],[data-p=account]{--a:#ffad78;--b:#ffad78;--line:#51453b;--mut:#bfb3a7}
+.au{max-width:1180px;margin:auto;padding:140px 5vw 90px;gap:6vw}
+.au-t{font-family:var(--sg);letter-spacing:-.065em;line-height:.98}
+.au .ac,.au>.brk{background:#1c1915;border:1px solid #51453b;border-radius:18px;padding:clamp(22px,4vw,48px);box-shadow:0 24px 65px #0004}
+.au .lede{max-width:32ch;font-size:1.1rem}.au .solid,[data-p=account] .solid{background:#ffad78;color:#27180d;border-color:#ffad78;border-radius:6px}
+.au .fld input:focus,[data-p=account] input:focus{outline:2px solid #ffad78;outline-offset:3px}
+.au .ms{min-height:1.5em;line-height:1.5}.au .alt{line-height:1.8}
+#account-popover{position:fixed;z-index:740;top:76px;right:var(--m);width:240px;max-width:calc(100vw - 24px);padding:9px;background:#221d18;border:1px solid #79604c;border-radius:12px;box-shadow:0 18px 60px #0008}
+#account-popover[hidden]{display:none}#account-popover a{display:block;padding:12px 14px;border-radius:6px;color:#fff0e3;font:500 15px var(--sg);text-decoration:none}
+#account-popover a:hover,#account-popover a:focus-visible{background:#443124;outline:2px solid #ffad78}
+.social .people,.social .chat{background:#171813;border-color:#554b3e;border-radius:12px;overflow:hidden}.chat-head{flex-wrap:wrap}.chat-actions{flex-wrap:wrap;padding:12px;gap:6px}.chat-actions button{min-height:40px}
+.bubble.me{background:#3c3327;border-color:#76634b}.message-box input{font-size:16px}.message-box{padding-bottom:max(12px,env(safe-area-inset-bottom))}
+#callStage{background:#080d0df5;padding:20px;overflow:auto}
+#callStage .call-panel{background:#171d1b;border:1px solid #596358;border-radius:22px;box-shadow:0 24px 70px #0008}
+#callStage h2{font-family:var(--sg);font-size:clamp(1.8rem,4vw,3.2rem);overflow-wrap:anywhere}
+#callStage .accent,#callStage .call-status{color:#ffc49b}
+#callStage .call-actions{position:sticky;bottom:0;justify-content:center;padding:16px;background:#171d1bf5;z-index:3;border-radius:14px}
+#callStage .call-actions button{min-height:48px;min-width:110px;border-radius:8px}
+#callStage .call-end{background:#9d3631;border-color:#d0746c;color:white}
+#callStage .call-idle{background:#243b32;border-color:#b6bf9e;color:#f3e7ce;box-shadow:0 0 0 calc(5px + var(--voice,0)*22px) #c5d9a923}
+#callStage .call-video-stage{display:grid;grid-template-columns:minmax(0,1fr) 140px;gap:12px;width:100%;align-items:start}
+#callStage video#remoteVideo{width:100%;height:min(57vh,550px);object-fit:contain;background:#080c0a}
+#callStage video.call-local{position:static;inset:auto;width:100%;height:auto;aspect-ratio:3/4;object-fit:cover;transform:scaleX(-1)}
+#callStage:has([data-call-answer]){background:transparent;pointer-events:none;align-items:flex-start;justify-content:flex-end}
+#callStage:has([data-call-answer]) .call-panel{pointer-events:auto;min-height:0;width:min(420px,100%);margin:75px 0 0 auto;padding:24px}
+#callStage:has([data-call-answer]) .call-idle{width:72px}
+#callStage:has([data-call-answer]) .call-video-stage{display:block}
+#callStage:has([data-call-answer]) :is([data-call-mic],[data-call-camera],.call-footnote){display:none}
+@media(max-width:700px){
+#acctBtn{display:flex!important;right:100px!important;top:11px!important;max-width:104px;height:44px!important}
+#acctBtn span{max-width:56px}nav.top{right:216px!important}#account-popover{top:64px;right:12px}
+.au{padding:120px 20px 40px;display:block}.au>.ac,.au>.brk{margin-top:28px}
+#callStage{padding:8px}.call-panel{min-height:calc(100dvh - 16px)!important}
+#callStage:has([data-call-answer]) .call-panel{min-height:0!important;margin-top:62px}
+#callStage .call-video-stage{grid-template-columns:minmax(0,1fr) 80px}
+#callStage .call-actions{gap:6px;padding:10px 4px max(10px,env(safe-area-inset-bottom))}
+#callStage .call-actions button{min-width:0;flex:1;font-size:12px;padding:10px}
+}
+@media(prefers-reduced-motion:reduce){#callStage .call-idle{box-shadow:none}}
+html[data-skin] body:is([data-rk=login],[data-rk=signup],[data-rk=reset],[data-rk=account]){--a:#ffad78;--b:#ffad78;--line:#51453b;--mut:#bfb3a7;background:#171713}
+html[data-skin] .au .ac{background:#1c1915;border-color:#51453b}
+html[data-skin] :is(.au,#acctBody,#callStage) .cta.solid{background:#ffad78;color:#27180d;border-color:#ffad78}
+html[data-skin] .au-t{font-size:clamp(3rem,6vw,6rem);line-height:1.02;text-transform:none}
+html[data-skin] #callStage .call-idle{animation:none}
+@media(max-height:500px){#callStage .call-panel{min-height:0!important;padding:12px}#callStage .call-idle{width:72px}#callStage h2{font-size:1.5rem;margin:8px}#callStage .call-footnote{display:none}}
+html[data-skin] :is(.au,#acctBody,#callStage) .cta:not(.solid):not(.call-end){background:#292720;border-color:#6a6252}
+#callStage button:focus-visible{outline:3px solid #ffad78;outline-offset:4px}
+.social input{background:#181b16;color:#fff0e3;border:1px solid #665e4c;padding:10px;min-width:0}
+#callStage .call-video-stage{height:auto;min-height:0;overflow:visible;background:#080c0a}
+#callStage video#remoteVideo{position:static;inset:auto;grid-column:1;grid-row:1;min-width:0}
+#callStage video#localVideo{grid-column:2;grid-row:1;min-width:0;max-height:180px}
+#callStage video[hidden]{display:none}
