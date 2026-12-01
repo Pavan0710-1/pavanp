@@ -1,4 +1,4 @@
-const studies = {
+export const studies = {
   aquaflow: {name:'AquaFlow Plumbing', tone:'aqua'},
   verdant: {name:'VERDANT Landscaping', tone:'verdant', demo:'https://pavan0710-1.github.io/outdoorlandscape/'},
   vyra: {name:'VYRA', tone:'vyra', demo:'https://pavan0710-1.github.io/VYRA/'}
