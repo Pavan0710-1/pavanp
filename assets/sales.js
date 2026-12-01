@@ -1,7 +1,7 @@
 import {request,safeLink,tag} from './studio/model.js';
 import {goals} from './composer.js';
 import {cleanPortfolio,portfolioDefaults} from './portfolio-data.js';
-import {installPortfolio} from './portfolio.js';
+import {installPortfolio} from './portfolio.js?v=ask-context-1';
 
 const form = document.getElementById('cform');
 const work = document.getElementById('workRest');
