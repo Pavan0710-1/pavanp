@@ -1,8 +1,51 @@
-<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Content studio · PAVANP</title><link rel="stylesheet" href="/assets/studio/edition.css"><link rel="stylesheet" href="./studio.css"></head><body>
-<header><a href="/">PAVANP.</a><span>Content studio</span><a href="/#/account">Account ↗</a></header>
-<main><h1>Content studio</h1><p id="status" role="status">Checking administrator access…</p><div id="login" hidden><a href="/#/login">Sign in with your PAVANP account ↗</a></div>
-<div id="console" hidden><div class="toolbar"><button id="save">Save draft</button><button id="preview">Preview</button><button id="publish">Publish site</button></div>
-<div class="workspace"><aside><h2>Pages</h2><div id="pages"></div><button id="newPage">Add page</button><details><summary>Site notice</summary><div id="notice"></div></details><h2>Media library</h2><input id="upload" type="file" aria-label="Upload media" accept="image/png,image/jpeg,image/webp,image/avif,video/mp4,video/webm,application/pdf"><div id="library"></div><h2>Published versions</h2><div id="history"></div><h2>Project requests</h2><button id="inbox">Open inbox</button></aside>
-<section id="editor" aria-label="Page editor"></section></div></div></main>
-<dialog id="review"><button id="close">Close</button><div id="proof"></div></dialog>
-<script type="module" src="./studio.js"></script></body></html>
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Content studio · PAVANP</title>
+<link rel="stylesheet" href="/assets/studio/edition.css">
+<link rel="stylesheet" href="./studio.css">
+</head>
+<body>
+<header class="studio-top"><a class="wordmark" href="/">PAVANP<span>.</span></a><span>Content Studio</span><a class="account-link" href="/#/account">Account</a></header>
+<main>
+<h1 class="sr">PAVANP Content Studio</h1>
+<div class="status-bar"><p id="status" role="status">Checking administrator access…</p><p id="builder-version"></p></div>
+<div id="login" hidden><a href="/#/login">Sign in with your PAVANP account ↗</a></div>
+<div id="console" hidden>
+  <div class="toolbar">
+    <div><strong id="selected-title">Pages</strong><a id="public-url" target="_blank" rel="noopener" hidden>Open public URL</a></div>
+    <div><button id="preview" type="button" aria-pressed="false">Full preview</button><button id="save" type="button">Save draft</button><button id="publish" type="button">Publish site</button></div>
+  </div>
+  <div class="workspace">
+    <aside class="studio-sidebar" aria-label="Studio navigation">
+      <section><h2>Pages</h2><div id="pages"></div><button id="newPage" type="button">+ Add page</button></section>
+      <section><h2>Site</h2><button id="site" type="button">Site settings and navigation</button><button id="components" type="button">Reusable sections</button><button id="inbox" type="button">Project requests</button></section>
+      <details><summary>Media library</summary><label class="upload">Upload media<input id="upload" type="file" accept="image/png,image/jpeg,image/webp,image/avif,video/mp4,video/webm,application/pdf"></label><div id="library"></div></details>
+      <details><summary>Published versions</summary><div id="history"></div></details>
+    </aside>
+    <section id="stage" aria-label="Page canvas">
+      <div class="device-bar" role="group" aria-label="Preview viewport">
+        <button type="button" data-viewport="desktop" aria-pressed="true">Desktop</button><button type="button" data-viewport="tablet" aria-pressed="false">Tablet</button><button type="button" data-viewport="phone" aria-pressed="false">Mobile</button>
+      </div>
+      <div class="canvas-scroll"><div id="proof"></div></div>
+      <div id="layers" aria-label="Page sections"></div>
+    </section>
+    <section id="editor" aria-label="Inspector"></section>
+  </div>
+</div>
+</main>
+<dialog id="page-dialog">
+  <form id="page-form">
+    <h2>Add a page</h2>
+    <label>Page name<input name="title" required maxlength="120"></label>
+    <label>Start from<select name="template"><option value="">Blank page</option></select></label>
+    <p class="help">New pages use a custom address under /edition/.</p>
+    <div class="actions"><button type="button" id="cancel-page">Cancel</button><button type="submit">Create page</button></div>
+  </form>
+</dialog>
+<script type="module" src="./studio.js"></script>
+</body>
+</html>

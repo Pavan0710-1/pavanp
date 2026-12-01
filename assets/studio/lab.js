@@ -37,26 +37,6 @@ planner.addEventListener('change',event=>{
   previewMotion=preview.animate([{clipPath:'inset(0 0 18% 0)',transform:'translateY(4px)'},{clipPath:'inset(0)',transform:'none'}],{duration:380,easing:'cubic-bezier(.16,1,.3,1)'});
 });
 
-const hero=document.querySelector('#hero .stick');
-const orbit=hero.querySelector('.orbital');
-const finePointer=matchMedia('(hover: hover) and (pointer: fine)');
-let orbitFrame=0;
-hero.addEventListener('pointermove',event=>{
-  if(!finePointer.matches || document.documentElement.classList.contains('pp-rm') || orbitFrame)return;
-  orbitFrame=requestAnimationFrame(()=>{
-    orbitFrame=0;
-    const bounds=hero.getBoundingClientRect();
-    const tilt=18*((event.clientY-bounds.top)/bounds.height-.5);
-    const turn=24*((event.clientX-bounds.left)/bounds.width-.5);
-    orbit.style.setProperty('--tilt',tilt.toFixed(1)+'deg');
-    orbit.style.setProperty('--turn',turn.toFixed(1)+'deg');
-  });
-});
-hero.addEventListener('pointerleave',()=>{
-  cancelAnimationFrame(orbitFrame);orbitFrame=0;
-  orbit.style.removeProperty('--tilt');orbit.style.removeProperty('--turn');
-});
-
 // The chapter rail doubles as a table of contents for the seven-stage process.
 const processPage=document.querySelector('.page[data-p="process"]');
 const chapters=[...processPage.querySelectorAll('.step')];

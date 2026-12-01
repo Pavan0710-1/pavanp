@@ -1,4 +1,6 @@
-import {request, renderPage, destination, native, tag} from './model.js';
+import {request, renderPage, destination, native, tag, catalogues, safeLink} from './model.js';
+import {sectionTargets} from './builder.js';
+import {applySite} from './site.js';
 const root=document.getElementById('edition-root');
 const slug=new URLSearchParams(location.search).get('p');
 function setSeo(page){
@@ -17,9 +19,22 @@ function setSeo(page){
   }
 }
 function directory(pages){
-  const nav=tag('nav',null,'edition-directory');nav.setAttribute('aria-label','Studio editions');
-  for(const page of pages.filter(p=>!p.route)){
-    const link=tag('a',page.title);link.href=destination(page);nav.append(link);
+  const nav=tag('nav',null,'edition-directory');
+  nav.setAttribute('aria-label','Studio editions');
+  const editions=pages.filter(page=>!page.route);
+  const groups={page:'Pages',article:'Articles',project:'Projects',service:'Services',play:'Games, tools and experiments'};
+  const grouped=editions.some(page=>Object.hasOwn(groups,page.category) && page.category!=='page');
+  for(const [type,title] of Object.entries(groups)){
+    const entries=editions.filter(page=>(Object.hasOwn(groups,page.category)?page.category:'page')===type);
+    if(!entries.length)continue;
+    const group=tag('div',null,'edition-group');
+    if(grouped)group.append(tag('strong',title));
+    for(const page of entries){
+      const link=tag('a',page.title);
+      link.href=destination(page);
+      group.append(link);
+    }
+    nav.append(group);
   }
   return nav;
 }
@@ -27,24 +42,36 @@ function applyNative(page,token){
   if(!Object.hasOwn(native,page.route))return;
   const region=document.querySelector('.page[data-p="'+page.route+'"]');
   if(!region)return;
-  const original=[...region.children].filter(node=>!node.classList.contains('chapter-rail'));
-  for(const section of page.sections||[]){
-    const node=original[section.index];
+  const original=[...region.children].filter(node=>!node.matches('.chapter-rail,.cinema-demo,.shader-lab'));
+  const entries=page.sections || [];
+  const legacy=entries.filter(section=>!section.target);
+  const reordered=legacy.some((section,index)=>section.index!==index);
+  for(const section of entries){
+    const target=section.target && sectionTargets[page.route]?.[section.target];
+    const node=section.target ? target && region.querySelector(target[1]) : original[section.index];
     if(!node)continue;
     node.hidden=section.enabled===false;
-    const heading=node.querySelector('h2,h3') || node.querySelector('#greet');
-    if(section.heading && heading){heading.textContent=section.heading;heading.setAttribute('aria-label',section.heading)}
-    const intro=node.querySelector('p');
-    if(section.body && intro)intro.textContent=section.body;
-    if(page.sections.some((s,i)=>s.index!==i))region.append(node);
+    const heading=node.querySelector('h2,h3');
+    if(section.heading && heading){
+      heading.textContent=section.heading;
+      heading.setAttribute('aria-label',section.heading);
+    }
+    const intro=node.querySelector('.hero-intro,.lede,p');
+    if(section.body && intro && section.target!=='selected-work')intro.textContent=section.body;
+    if(section.target==='selected-work' && section.body){
+      const intro=tag('p',section.body,'index-intro');
+      node.querySelector('.index-heading > div')?.append(intro);
+    }
+    if(reordered && !section.target)region.append(node);
   }
   if(/^#[a-f0-9]{6}$/i.test(page.accent))region.style.setProperty('--a',page.accent);
   if(page.typeface==='editorial')region.style.setProperty('--sg','Georgia, serif');
   if(page.typeface==='mono')region.style.setProperty('--sg','monospace');
   if(page.blocks.length||page.heading||page.intro)region.prepend(renderPage(page,token));
   applyCatalogue(region,page);
+  const jump=region.querySelector('.hero-scroll,a[href="#service-demo"]');
+  if(jump) jump.hidden=Boolean(region.querySelector(jump.hash)?.closest('[hidden]'));
 }
-import {catalogues,safeLink} from './model.js';
 function applyCatalogue(region,page){
   const config=catalogues[page.route];if(!config)return;
   for(const [group,items] of Object.entries(page.catalogue||{})){
@@ -54,7 +81,7 @@ function applyCatalogue(region,page){
       const node=nodes[item.index];if(!node)continue;
       node.dataset.studioHidden=String(item.enabled===false);node.hidden=item.enabled===false;
       for(const [key,selector] of Object.entries(schema.fields)){
-        const el=node.querySelector(selector),value=item[key];
+        const el=selector===':scope'?node:node.querySelector(selector),value=item[key];
         if(key==='demo'){
           const url=safeLink(value);
           if(url && /^https?:/.test(url)){
@@ -71,26 +98,70 @@ function applyCatalogue(region,page){
     }
   }
 }
+function renderEdition(page, pages, token) {
+  root.replaceChildren(page ? renderPage(page,token,true) : tag('h1',slug?'Edition unavailable':'Studio editions'),directory(pages));
+  if(!page){
+    if(slug){
+      const robots=document.createElement('meta');
+      robots.name='robots';
+      robots.content='noindex';
+      document.head.append(robots);
+    }
+    return;
+  }
+  const canonical=new URL(destination(page),'https://pavanp.me');
+  document.title=page.title+' · PAVANP';
+  setSeo(page);
+  const link=document.createElement('link');
+  link.rel='canonical';
+  link.href=canonical.href;
+  document.head.append(link);
+  const graph=document.createElement('script');
+  graph.type='application/ld+json';
+  const article = page.category==='article';
+  graph.textContent=JSON.stringify({'@context':'https://schema.org','@type':article?'Article':'WebPage',
+    url:canonical.href,name:document.title,description:page.description || undefined,
+    headline:article ? page.heading || page.title : undefined,
+    datePublished:article && /^\d{4}-\d{2}-\d{2}$/.test(page.date || '') ? page.date : undefined});
+  document.head.append(graph);
+}
+function pageIsReady(){
+  if (root || window.PPHost) return Promise.resolve();
+  return new Promise(resolve=>window.addEventListener('studio:route',resolve,{once:true}));
+}
 async function start(){
   if(new URLSearchParams(location.search).has('studio-preview') && parent!==window){
-    window.addEventListener('message',event=>{
+    async function receivePreview(event){
       if(event.origin!==location.origin||event.source!==parent||event.data?.type!=='studio-draft')return;
-      const page=event.data.page;
+      window.removeEventListener('message',receivePreview);
+      const {page,site,pages}=event.data;
       let token='';
       try{token=JSON.parse(localStorage.getItem('pp-session')||sessionStorage.getItem('pp-session')||'{}').access}catch{}
-      applyNative(page,token);setSeo(page);window.dispatchEvent(new Event('resize'));
-    },{once:true});return;
+      if (root) {
+        root.replaceChildren(page ? renderPage(page,token,true) : tag('h1','Studio preview'));
+        applySite(site,pages || []);
+        return;
+      }
+      await pageIsReady();
+      if (page) {applyNative(page,token);setSeo(page);}
+      applySite(site,pages || []);
+      window.dispatchEvent(new Event('resize'));
+    }
+    window.addEventListener('message',receivePreview);
+    return;
   }
   const [release]=await request('/rest/v1/studio_live?select=document,revision&limit=1');
   document.documentElement.dataset.studioIntake='ready';
   const pages=release?.document.pages||[];
   if(root){
-    const page=pages.find(p=>!p.route&&p.id===slug);
-    root.replaceChildren(page?renderPage(page):tag('h1',slug?'Edition unavailable':'Studio editions'),directory(pages));
-    if(page){document.title=page.title+' · PAVANP';setSeo(page)}
+    const page=pages.find(p=>!p.route&&(p.id===slug||p.slug===slug));
+    renderEdition(page,pages);
+    applySite(release?.document.site,pages);
     return;
   }
+  await pageIsReady();
   pages.forEach(page=>applyNative(page));
+  applySite(release?.document.site,pages);
   const notice=release?.document.notice;
   if(notice?.body && notice.enabled){
     const key='studio-notice:'+release.revision;

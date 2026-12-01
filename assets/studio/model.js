@@ -1,3 +1,4 @@
+import {isolatedCode, sectionTargets} from './builder.js';
 // This is Supabase's public browser key. Row policies control access to data.
 export const base = 'https://ttpyqevanhmndzmegaje.supabase.co';
 export const key = 'sb_publishable_LRH4aH2DDwPypjJdlKJUgQ_k_cCkpvW';
@@ -8,7 +9,11 @@ export async function request(path, options = {}, token = '') {
       'Content-Type':'application/json', ...options.headers}
   });
   const data = await response.json().catch(() => null);
-  if (!response.ok) throw new Error(data?.message || data?.error || 'Request failed ('+response.status+')');
+  if (!response.ok) {
+    const error = new Error(data?.message || data?.error || 'Request failed ('+response.status+')');
+    error.status = response.status;
+    throw error;
+  }
   return data;
 }
 export const native = {
@@ -34,8 +39,13 @@ export function pageRecord(title, route = '') {
 export function blockRecord(kind = 'Story') {
   return {id:crypto.randomUUID(),kind,title:'',body:'',label:'',url:'',price:'',media:'',alt:'',enabled:true};
 }
-export const kinds = ['Story','Project','Live demo','Service','Package','Game','Tool','Experiment','Announcement','Post','Notification'];
-export const destination = page => page.route ? '/#/'+(page.route==='home'?'':page.route) : '/edition/?p='+encodeURIComponent(page.id);
+export function nativeTargets(page) {
+  const original = (native[page.route] || []).map((name,index)=>({name,index,enabled:true}));
+  const additions = Object.entries(sectionTargets[page.route] || {}).map(([target,[name]])=>({target,name,enabled:true}));
+  return [...original,...additions];
+}
+export const kinds = ['Story','Project','Live demo','Service','Package','Game','Tool','Experiment','Announcement','Post','Notification','Custom code'];
+export const destination = page => page.route ? '/#/'+(page.route==='home'?'':page.route) : '/edition/?p='+encodeURIComponent(page.slug || page.id);
 export function safeLink(value) {
   if (!value) return '';
   try { const url=new URL(value, location.origin); return ['https:','mailto:','tel:'].includes(url.protocol) || (url.protocol==='http:' && url.origin===location.origin) ? url.href : ''; }
@@ -52,19 +62,33 @@ export async function signedMedia(path, token) {
   const result=await request('/storage/v1/object/sign/studio-library/'+path,{method:'POST',body:JSON.stringify({expiresIn:3600})},token);
   return base+'/storage/v1'+result.signedURL;
 }
-export function renderPage(page, token = '') {
+export function renderPage(page, token = '', standalone = false) {
   const wrap=tag('section',null,'edition-content');
   wrap.dataset.layout=page.layout;
   wrap.dataset.typeface=page.typeface;
   wrap.dataset.motion=page.motion;
+  wrap.dataset.spacing=page.spacing || '';
+  wrap.dataset.tone=page.tone || '';
+  wrap.dataset.trigger=page.trigger || '';
+  if (page.width && Number.isFinite(Number(page.width))) {
+    wrap.style.maxWidth=Math.min(1920,Math.max(420,Number(page.width)))+'px';
+  }
   wrap.style.setProperty('--intensity',String(Math.max(0,Math.min(2,Number(page.intensity)||0))));
   if(/^#[a-f0-9]{6}$/i.test(page.accent))wrap.style.setProperty('--edition-accent',page.accent);
-  wrap.append(tag('h2',page.heading || page.title));
+  wrap.append(tag(standalone?'h1':'h2',page.heading || page.title));
   if(page.intro)wrap.append(tag('p',page.intro,'edition-intro'));
   for(const block of page.blocks.filter(block=>block.enabled!==false)){
-    const article=tag('article');article.append(tag('small',block.kind),tag('h3',block.title));
+    const article=tag('article');
+    article.dataset.layout=block.layout || '';
+    article.dataset.motion=block.motion || '';
+    article.dataset.trigger=block.trigger || page.trigger || '';
+    if (block.padding !== '' && block.padding != null && Number.isFinite(Number(block.padding))) {
+      article.style.paddingBlock=Math.min(160,Math.max(0,Number(block.padding)))+'px';
+    }
+    article.append(tag('small',block.kind),tag(standalone?'h2':'h3',block.title));
     if(block.price)article.append(tag('strong',block.price));
     if(block.body)article.append(tag('p',block.body));
+    if(block.kind==='Custom code' && block.codeEnabled) article.append(isolatedCode(block));
     if(block.media){
       const media=tag(/\.(mp4|webm)$/.test(block.media)?'video':block.media.endsWith('.pdf')?'a':'img');
       if(media.tagName==='IMG'){media.alt=block.alt||'';media.loading='lazy'}
@@ -81,6 +105,18 @@ export function renderPage(page, token = '') {
   return wrap;
 }
 export const catalogues={
+  home:{
+    'Featured projects':{selector:'.index-scene',names:['AquaFlow','Verdant','VYRA','NIGHTLINE'],fields:{heading:'.index-caption strong',description:'.index-caption span',url:':scope'}}
+  },
+  games:{
+    'Game directory':{selector:'.tz > .brk',names:['Packet Run','Bug Storm','NIGHTLINE','Neon Velocity'],fields:{heading:'h3',description:'p',button:'.cta',url:'a.cta'}}
+  },
+  guides:{
+    'Website guides':{selector:'.gd',names:['Website cost','Choosing a designer','Custom or website builder','SEO basics','Website speed','Local SEO','Accessibility','Homepage essentials'],fields:{heading:'h3',description:'p'}}
+  },
+  features:{
+    'Live demonstrations':{selector:'.fgrid .fc',names:['Scroll-reactive music','3D hero worlds','NIGHTLINE','Neon Velocity','Cinematic transitions','Accounts and saved content','Accessibility settings','Music stations','Kinetic typography','Dark and light chapters','Adaptive performance','Per-page SEO','Command palette','Free web tools','Touch-friendly'],fields:{heading:'h3',description:'p'}}
+  },
   services:{
     Services:{selector:'.acc',names:['Website design','Custom development','Website redesign','SEO','Performance','Accessibility','Interactive and 3D','Launch and care'],fields:{heading:'h3',description:'.acc-in p'}},
     Packages:{selector:'.package',names:['Starter website','Business website','Premium custom','Website care'],fields:{name:'.lab',heading:'h3',description:'p',price:'strong',button:'a',url:'a'}}
