@@ -9,11 +9,16 @@ const appearance = [
   ['#edf2f5','#143448','system-ui'],['#181e22','#faf2e3','Georgia'],['#fbede2','#27271e','system-ui']
 ];
 const seen = new Set();
+let analyticsUnavailable = false;
 export function salesEvent(event, option='') {
+  if (analyticsUnavailable || new URLSearchParams(location.search).has('studio-preview')) return;
   const key = event+':'+option;
   if (seen.has(key)) return;
   seen.add(key);
-  request('/rest/v1/rpc/studio_sales_event',{method:'POST',signal:AbortSignal.timeout?.(4500),body:JSON.stringify({event_name:event,option_name:option})}).catch(()=>{});
+  request('/rest/v1/rpc/studio_sales_event',{method:'POST',signal:AbortSignal.timeout?.(4500),body:JSON.stringify({event_name:event,option_name:option})}).catch(error=>{
+    if (error.code === 'PGRST202' || error.status === 404) analyticsUnavailable = true;
+    else seen.delete(key);
+  });
 }
 
 export function installConfigurator(saved, hooks) {
@@ -267,6 +272,9 @@ export function installConfigurator(saved, hooks) {
   },chooseType(type){
     if (types.includes(type) && !state.type) {state.type=type;controls.type.value=type;render();}
   },refresh(study=''){inspiration=study;render();},reset(){
+    inspiration = '';
+    previewPage = 'Home';
+    viewport = 'desktop';
     Object.assign(state,defaults);
     for (const [key,field] of Object.entries(controls)) field.value=state[key];
     featureInputs.forEach(field=>field.checked=false);

@@ -1,0 +1,16 @@
+.lab-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.lab-grid .row2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.lab-grid .tool, .lab-grid .fi, .lab-grid .row2 > * { min-width: 0; }
+.lab-grid .pal button { padding-inline: 2px; }
+@media (max-width: 900px) {
+  .lab-grid, .lab-grid .row2 { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 390px) {
+  .lab-grid .tool { padding: 18px; }
+  .lab-grid .pal { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .lab-grid .tool .btns { flex-wrap: wrap; }
+}
+@media (max-width: 540px) {
+  .chapter-rail { flex-wrap: wrap; }
+  .chapter-rail button { padding: 10px; min-height: 44px; }
+}

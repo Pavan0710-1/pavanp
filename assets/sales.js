@@ -1,8 +1,8 @@
-import {installConfigurator,salesEvent} from './configurator.js?v=sales-1';
+import {installConfigurator,salesEvent} from './configurator.js?v=audit-1';
 import {request,safeLink,tag} from './studio/model.js';
 import {goals} from './composer.js';
 import {cleanPortfolio,portfolioDefaults} from './portfolio-data.js';
-import {installPortfolio} from './portfolio.js?v=ask-context-1';
+import {installPortfolio} from './portfolio.js?v=audit-1';
 
 const form = document.getElementById('cform');
 const work = document.getElementById('workRest');
@@ -189,6 +189,8 @@ if (form) {
   draftNote.innerHTML = '<span>Your unfinished brief is saved on this device.</span><button type="button">Clear draft</button>';
   form.insertBefore(draftNote,form.children[1]);
 
+  const clearDraft = draftNote.querySelector('button');
+
   function renderRequestType() {
     const call = kind.value === 'call';
     callFields.hidden = !call;
@@ -217,30 +219,38 @@ if (form) {
   byId('sales-detach').addEventListener('click', () => {
     clearAutoInterests();
     attachment = {};
+    showContext();
+    configurator.refresh();
     renderAttachment();
     email.hidden = true;
     persistDraft();
   });
 
-  draftNote.querySelector('button').addEventListener('click', () => {
-    try { localStorage.removeItem(draftKey); } catch {}
+  function resetDraft() {
+    clearTimeout(saveTimer);
     form.reset();
-    configurator.reset();
-    attempt = null;
     attachment = {};
+    attempt = null;
     autoInterests = [];
-    for(const field of document.querySelectorAll('.pl-grid input,.pl-grid select,.pl-grid textarea,#website-configurator #cfgPages input,#website-configurator #plOpts input,#website-configurator select[id],#website-configurator #plPages,#website-configurator #cfgRequirements')){
-      if(field.type==='checkbox')field.checked=field.defaultChecked;
-      else if(field.tagName==='SELECT')field.selectedIndex=0;
-      else field.value=field.defaultValue;
+    plannerTouched = false;
+    for (const id of Object.keys(plannerState().fields)) {
+      const input = byId(id);
+      input.value = input.tagName === 'SELECT' ? input.options[0].value : input.defaultValue;
     }
+    for (const input of document.querySelectorAll('#cfgPages input,#plOpts input')) {
+      input.checked = input.defaultChecked;
+    }
+    configurator.reset();
     showContext();
     byId('plPages').dispatchEvent(new Event('input'));
-    email.hidden=true;
-    plannerTouched = false;
+    email.hidden = true;
     renderRequestType();
     renderAttachment();
-    updateDraftNote();
+    writeDraft();
+  }
+
+  clearDraft.addEventListener('click', () => {
+    resetDraft();
     note.textContent = 'Saved draft cleared.';
   });
 
@@ -253,7 +263,7 @@ if (form) {
     }else if(click.matches('[data-build-study]')){
       attachment.study=click.closest('.study-sheet').querySelector('h2').textContent;
       if(!plannerTouched){
-        const preset=work.querySelector('[data-case="'+attachment.study+'"]');
+        const preset=[...work.querySelectorAll('[data-case]')].find(item=>item.dataset.case===attachment.study);
         if(preset){
           byId('cfgStyle').value=preset.dataset.caseStyle;
           byId('cfgPalette').value=preset.dataset.casePalette;
@@ -312,6 +322,8 @@ if (form) {
     persistDraft();
   });
 
+  const draftSnapshot = () => JSON.stringify([formState(),attachment,plannerState(),configurator.state]);
+
   function buildBrief(details, contact) {
     const lines = [
       ['Request',details.kind === 'call' ? 'Discovery call' : 'Project quote'],
@@ -369,7 +381,10 @@ if (form) {
     const signature = JSON.stringify([contact,details]);
     if (attempt?.signature !== signature) attempt = {signature,id:crypto.randomUUID()};
     writeDraft();
+    const snapshot = draftSnapshot();
+    const requestId = attempt.id;
     send.disabled = true;
+    clearDraft.disabled = true;
     email.hidden = true;
     note.textContent = 'Sending your request…';
     try {
@@ -377,7 +392,7 @@ if (form) {
       try {
         reference = await request('/rest/v1/rpc/studio_submit_project',{
           method:'POST',signal:AbortSignal.timeout?.(15000),
-          body:JSON.stringify({request_id:attempt.id,contact_text:contact,brief_text:brief,project:details})
+          body:JSON.stringify({request_id:requestId,contact_text:contact,brief_text:brief,project:details})
         });
       } catch (error) {
         if (error.code !== 'PGRST202') throw error;
@@ -386,15 +401,11 @@ if (form) {
       note.textContent = (details.kind === 'call'
         ? 'Call request received. Your time will be confirmed by email.'
         : 'Project enquiry received. I’ll reply by email.') + (reference ? ' Reference: ' + reference + '.' : '');
-      form.reset();
-      attachment = {};
-      autoInterests = [];
-      attempt = null;
-      plannerTouched = false;
-      try { localStorage.removeItem(draftKey); } catch {}
-      renderRequestType();
-      renderAttachment();
-      updateDraftNote();
+      if (snapshot === draftSnapshot()) resetDraft();
+      else {
+        attempt = null;
+        persistDraft();
+      }
     } catch (error) {
       const limited = error.code === 'PT429' || error.status === 429;
       note.textContent = limited ? 'Please wait a minute before sending another enquiry.' : 'I couldn’t confirm delivery. Retry here or open an email draft with your brief.';
@@ -404,6 +415,7 @@ if (form) {
       }
     } finally {
       send.disabled = false;
+      clearDraft.disabled = false;
     }
   });
   restoring = true;

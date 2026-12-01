@@ -199,7 +199,7 @@ async function start(){
   }
   const nav=directory(pages);
   if(nav.childElementCount)document.querySelector('footer').before(nav);
-  const update=()=>{const page=pages.find(p=>p.route===document.body.dataset.rk);if(page)setSeo(page)};
+  const update=()=>{if(/^#\/work\//.test(location.hash))return;const page=pages.find(p=>p.route===document.body.dataset.rk);if(page)setSeo(page)};
   window.addEventListener('studio:route',update);update();window.dispatchEvent(new Event('resize'));
 }
 start().catch(()=>{if(root)root.replaceChildren(tag('p','This edition is currently unavailable.'))});
