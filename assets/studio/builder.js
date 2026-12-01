@@ -16,6 +16,7 @@ export const sectionTargets = {
     'home-enquiry':['Project invitation','#homeRest > .big-cta']
   },
   work:{
+    'case-studies':['Design case studies','#sales-cases'],
     'gallery-title':['Project gallery introduction','.show-head'],
     'work-playground':['Design playground','.design-playground'],
     'work-enquiry':['Project invitation','.show-cta']

@@ -98,3 +98,10 @@ dialog input,dialog select { margin-bottom:8px }
  .studio-sidebar section{margin-bottom:0}
  .toolbar button,.device-bar button{min-height:40px}
 }
+#console[data-view=inbox] #stage { display:none }
+#console[data-view=inbox] #editor { grid-column:2/-1; padding:clamp(16px,4vw,44px) }
+#console[data-view=inbox] #editor > * { max-width:800px }
+#console[data-view=inbox] .inquiry { margin:12px 0 }
+.inquiry-brief { white-space:pre-wrap; overflow-wrap:anywhere; font:inherit; padding:12px; background:var(--ink) }
+.inquiry .actions { align-items:center }
+.inbox-filters { display:flex; gap:10px; align-items:end; margin-bottom:12px }

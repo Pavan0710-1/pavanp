@@ -1,3 +1,4 @@
+import {openInbox} from './inbox.js';
 import {catalogues, request, native, pageRecord, blockRecord, nativeTargets, kinds, tag, safeLink, signedMedia, destination} from '../assets/studio/model.js';
 import {fitWidths, spacing, blockLayouts, effects, triggers, templates, pageSlug, slugPattern, uuidPattern, resolvePage} from '../assets/studio/builder.js';
 
@@ -137,10 +138,13 @@ function listPages(){
     return button;
   }));
   const page = current();
-  byId('selected-title').textContent = page?.title || 'Pages';
+  const inbox = view==='inbox';
+  byId('selected-title').textContent = inbox ? 'Project requests' : page?.title || 'Pages';
   const link = byId('public-url');
-  link.hidden = !page;
+  link.hidden = inbox || !page;
   if(page) link.href = destination(page);
+  byId('preview').disabled = inbox || !page;
+  for(const id of ['save','publish']) byId(id).hidden = inbox;
 }
 
 function drawLayers(){
@@ -266,7 +270,7 @@ function pageEditor(editor,page){
     for(const [position,item] of list.entries()){
       const card = tag('fieldset');
       card.append(tag('legend',item.name),field(item,'enabled','Visible',{type:'checkbox'}));
-      for(const key of Object.keys(schema.fields)) card.append(field(item,key,'Override '+key,{multiline:key==='description'}));
+      for(const key of Object.keys(schema.fields)) card.append(field(item,key,'Override '+key,{multiline:['description','deliverables','approach'].includes(key)}));
       card.append(orderButtons(list,position));
       shelf.append(card);
     }
@@ -389,6 +393,7 @@ function componentEditor(editor){
 }
 
 function draw(){
+  byId('console').dataset.view=view;
   listPages();drawLibrary();drawLayers();
   const editor = byId('editor');
   editor.replaceChildren();
@@ -543,25 +548,10 @@ byId('upload').onchange = () => task(async()=>{
 });
 
 byId('inbox').onclick = () => task(async()=>{
-  const rows = await api('/rest/v1/studio_enquiries?select=*&order=created_at.desc&limit=100');
+  await openInbox(byId('editor'),api,task,status);
   view='inbox';
+  byId('console').dataset.view=view;
   listPages();
-  const editor = byId('editor');
-  editor.replaceChildren(tag('h2','Recent enquiries'));
-  if(!rows.length) editor.append(tag('p','No enquiries yet.'));
-  for(const row of rows){
-    const card = tag('article',null,'inquiry');
-    card.append(tag('strong',row.contact),tag('p',row.brief));
-    const label = tag('label','Request status'), select = tag('select');
-    for(const name of ['New','In progress','Closed']) select.add(new Option(name,name,false,name===row.status));
-    select.onchange = () => task(async()=>{
-      try {
-        await api('/rest/v1/studio_enquiries?id=eq.'+row.id,{method:'PATCH',body:JSON.stringify({status:select.value})});
-        row.status=select.value;status('Request updated');
-      } catch (error){select.value=row.status;throw error;}
-    });
-    label.append(select);card.append(label);editor.append(card);
-  }
 });
 
 window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue='';}});

@@ -151,7 +151,6 @@ async function start(){
     return;
   }
   const [release]=await request('/rest/v1/studio_live?select=document,revision&limit=1');
-  document.documentElement.dataset.studioIntake='ready';
   const pages=release?.document.pages||[];
   if(root){
     const page=pages.find(p=>!p.route&&(p.id===slug||p.slug===slug));
