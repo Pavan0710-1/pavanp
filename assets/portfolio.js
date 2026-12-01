@@ -70,8 +70,19 @@ function renderFeatured(){
 function study(){
   const page=work();if(!page)return;
   let detail=page.querySelector('.portfolio-study');if(!detail){detail=tag('section',null,'study-sheet portfolio-study');page.append(detail)}
-  const id=location.hash.split('/')[2],project=[...projects,...legacyStudies].find(item=>item.id===id&&item.enabled!==false),active=location.hash.startsWith('#/work/')&&Boolean(project);
+  const match = location.hash.match(/^#\/work\/([a-z0-9]+(?:-[a-z0-9]+)*)$/);
+  const project = match && [...projects,...legacyStudies.filter(item=>!projects.some(managed=>managed.id===item.id))].find(item=>item.id===match[1]&&item.enabled!==false);
+  const active = Boolean(match);
   page.classList.toggle('reading-study',active);detail.hidden=!active;if(!active){if(document.body.dataset.rk==='work')metadata();return}
+  if (!project) {
+    document.title = 'Project unavailable | PAVANP';
+    delete detail.dataset.study;
+    const heading = tag('h2','This project is unavailable');
+    heading.tabIndex = -1;
+    detail.replaceChildren(heading,tag('p','The project may have moved or been removed from the public portfolio.'),action('Browse all work','#/work'));
+    requestAnimationFrame(()=>heading.focus({preventScroll:true}));
+    return;
+  }
   metadata(project);
   detail.dataset.study=project.tone;detail.replaceChildren();
   detail.append(action('← All work','#/work'),tag('small','Demonstration website · '+project.industry));
