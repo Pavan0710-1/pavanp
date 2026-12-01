@@ -7,13 +7,15 @@
 <title>Content studio · PAVANP</title>
 <link rel="stylesheet" href="/assets/studio/edition.css">
 <link rel="stylesheet" href="./studio.css">
+<link rel="stylesheet" href="./websites.css">
 </head>
 <body>
-<header class="studio-top"><a class="wordmark" href="/">PAVANP<span>.</span></a><span>Studio workspace</span><button id="appearance" type="button">Light mode</button><a class="account-link" href="/#/account">Account</a></header>
+<header class="studio-top"><a class="wordmark" href="/">PAVANP<span>.</span></a><a href="?websites" id="directory-link">Websites</a><label id="site-switch-wrap" hidden>Current website <select id="site-switch"></select></label><button id="appearance" type="button">Light mode</button><a class="account-link" href="/#/account">Account</a></header>
 <main>
 <h1 class="sr">PAVANP Content Studio</h1>
 <div class="status-bar"><p id="status" role="status">Checking administrator access…</p><p id="builder-version"></p></div>
 <div id="login" hidden><a href="/#/login">Sign in with your PAVANP account ↗</a></div>
+<section id="web-directory" hidden aria-label="Website management"></section>
 <div id="console" hidden>
   <div class="toolbar">
     <div><button id="sidebar-toggle" aria-expanded="true">Navigation</button><span>Studio /</span><strong id="selected-title">Pages</strong><a id="public-url" target="_blank" rel="noopener" hidden>Open public URL</a></div>
@@ -22,7 +24,7 @@
   <div class="workspace">
     <aside class="studio-sidebar" aria-label="Studio navigation">
       <label>Find a page or control<input id="studio-search" type="search" placeholder="Search Studio"></label><div id="search-results"></div><section><h2>Pages</h2><div id="pages"></div><button id="newPage" type="button">+ Add page</button></section>
-      <section class="business-nav"><h2>Business</h2><button id="crm" type="button">CRM</button><button id="inbox" type="button">Project requests</button><button id="return-editor" type="button" hidden>Page editor</button></section>
+      <section class="business-nav"><h2>Business</h2><a href="?websites">Manage websites</a><button id="crm" type="button">CRM</button><button id="inbox" type="button">Project requests</button><button id="return-editor" type="button" hidden>Page editor</button></section>
       <section><h2>Site</h2><button id="site" type="button">Site settings and navigation</button><button id="components" type="button">Reusable sections</button></section>
       <details><summary>Media library</summary><label><input id="optimise" type="checkbox">Optimise image for web</label><label class="upload">Upload media<input id="upload" type="file" accept="image/png,image/jpeg,image/webp,image/avif,video/mp4,video/webm,application/pdf"></label><label>Find media<input type="search" id="media-search"></label><div id="library"></div></details>
       <details><summary>Published versions</summary><div id="history"></div></details>

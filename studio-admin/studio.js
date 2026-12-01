@@ -551,7 +551,7 @@ async function save(publish){
 }
 
 byId('save').onclick = () => task(()=>save(false));
-byId('publish').onclick = () => { if(confirm('Publish this draft to the website?')) task(()=>save(true)); };
+byId('publish').onclick = () => { if(confirm('Publish this draft to PAVANP at pavanp.me?')) task(()=>save(true)); };
 byId('site').onclick = () => openEditorView('site');
 byId('components').onclick = () => openEditorView('components');
 byId('newPage').onclick = () => {
@@ -651,7 +651,12 @@ window.addEventListener('hashchange',()=>{
 window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue='';}});
 async function boot(){
   if(!sessionToken()){byId('login').hidden=false;status('Sign in to open your studio.');return;}
-  if(await api('/rest/v1/rpc/studio_is_admin',{method:'POST',body:'{}'})!==true) throw Error('Administrator access is required.');
+  const admin=await api('/rest/v1/rpc/studio_is_admin',{method:'POST',body:'{}'})===true;
+  const query=new URLSearchParams(location.search);
+  if(!admin||query.has('websites')||query.has('website')){
+    const {directory}=await import('./websites.js');await directory(api,status,admin,query.get('website'));return;
+  }
+  import('./websites.js').then(m=>m.nativeSwitcher(api)).catch(()=>{});
   const [draft] = await api('/rest/v1/studio_draft?select=revision,document');
   revision=draft.revision;
   if(!revision && !draft.document.pages.length) draft.document.pages=Object.keys(native).map(route=>pageRecord(route[0].toUpperCase()+route.slice(1),route));
