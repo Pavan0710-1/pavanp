@@ -75,6 +75,14 @@ export function isolatedCode(block) {
     <style>html{color-scheme:dark}body{margin:0;padding:1rem;font:16px/1.5 system-ui;color:#f2eee4;background:#171513}*{box-sizing:border-box}</style>
     </head><body><main></main><script>
       const source = ${code};
+      if (${new URLSearchParams(location.search).has('studio-preview')}) {
+        window.addEventListener('error', event => {
+          const error = document.createElement('pre');
+          error.setAttribute('role','status');
+          error.textContent = 'Custom section error: ' + event.message;
+          document.body.append(error);
+        });
+      }
       const style = document.createElement('style');
       style.textContent = source.css;
       document.head.append(style);

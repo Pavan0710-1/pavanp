@@ -37,3 +37,11 @@ Sign in to PAVANP with the same verified account added to `studio_admins`, then 
 Open a customer record to keep private notes, log email, call or chat summaries, schedule reminders and export the record as JSON. The export includes private CRM information. To send a project update, link the customer’s confirmed PAVANP account by matching its verified email, then compose the update in the customer record. Customers receive it in **Account → Project updates**, with a read control. Edits to the contact email unlink the account. These are persistent in-account notifications. Regular PAVANP chat and email stay separate.
 
 For a dedicated test database, run `tests/platform-fixture.sql`, apply migrations 001–003 in order, then use `psql -v ON_ERROR_STOP=1 -f supabase/tests/crm.sql`. The CRM test seeds a pre-migration request and applies migration 004 itself. In a separate, empty test database, apply all four migrations and run `permissions.sql`, `builder.sql` and `sales.sql` to check the existing systems with CRM installed.
+
+## Editing the current website
+
+Sign in with the enrolled administrator account and open `/studio-admin/`. Choose a page in the navigation. Click content in the preview, or choose it from **Select website content**. The inspector shows its current copy, link, image description and design. Select a heading and double-click it to type on the canvas. Choose **Select section** for the section background and spacing.
+
+Draft changes save to the existing Supabase draft after a short pause. Check the status before leaving the editor. Use **Full preview** to follow links, then **Publish site** after reviewing the result. Under **Published versions**, restore a revision, inspect it and publish to roll back. **Content backup** exports the draft as JSON. Stored media files stay in Supabase.
+
+Apply `migrations/202612010005_studio_visual_media.sql` in the existing Supabase project to allow public visitors to load uploaded replacements assigned directly to built-in elements. The policy reads references from the published release. Authorised previews continue to use the administrator session.
