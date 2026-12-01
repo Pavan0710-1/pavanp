@@ -145,7 +145,7 @@ body:has(#callStage.call-stage.on) #ai-launch { display:none }
 @media (max-width:600px) {
   #ai-launch {
     right:max(12px,env(safe-area-inset-right));
-    bottom:max(14px,env(safe-area-inset-bottom));
+    bottom:max(64px,calc(54px + env(safe-area-inset-bottom)));
     min-height:44px;
     padding:0 14px;
     font-size:.74rem;

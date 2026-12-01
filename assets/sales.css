@@ -30,16 +30,3 @@
 .sales-case>div { max-width:65ch; padding:0 0 1rem }
 .sales-case p { margin-bottom:.65rem }
 .sales-case .cta { color:var(--ink); border-color:#43392f80; background:transparent }
-.sales-demo-dialog { width:min(90vw,850px); max-height:85dvh; margin:auto; background:#1c1612; color:#faf0e6; border:1px solid #c5a58566; border-radius:12px; padding:0; z-index:920 }
-.sales-demo-dialog::backdrop { background:#080605cc }
-.sales-demo-dialog header,.sales-demo-site nav { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; padding:.7rem 1rem }
-.sales-demo-dialog header .cta { margin:0; padding:.7em 1em }
-.sales-demo-site { background:#d3f1ea; color:#102e2e }
-.sales-demo-dialog[data-concept=verdant] .sales-demo-site { background:#e8e9c8; color:#26361d; font-family:Georgia,serif }
-.sales-demo-dialog[data-concept=vyra] .sales-demo-site { background:#eeb192; color:#301c38 }
-.sales-demo-site nav { justify-content:flex-start; border-bottom:1px solid currentColor }
-.sales-demo-site nav button[aria-pressed=true] { text-decoration:underline; text-underline-offset:.3em }
-.sales-demo-site section { padding:clamp(22px,7vw,75px); min-height:260px }
-.sales-demo-site h2 { font:inherit; font-weight:650; font-size:clamp(2rem,6.5vw,4.6rem); line-height:.94; letter-spacing:-.06em; margin-bottom:.35em }
-.sales-demo-site ul { margin:1rem 0 1rem 1.2rem }
-.sales-demo-site .cta { color:inherit; border-color:currentColor; background:transparent; margin-top:1rem; padding:.8em 1em }

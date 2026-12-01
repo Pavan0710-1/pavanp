@@ -14,7 +14,7 @@
     "name": "AquaFlow Plumbing",
     "category": "Demonstration",
     "industry": "Plumbing",
-    "domain": "https://pavan0710-1.github.io/plumbing/",
+    "domain": "https://plumbing.pavanp.me/",
     "repository": "https://github.com/Pavan0710-1/plumbing",
     "hosting": "GitHub Pages",
     "adapter": "registered"
@@ -34,7 +34,7 @@
     "name": "EMBER Restaurant",
     "category": "Demonstration",
     "industry": "Restaurant",
-    "domain": "https://pavan0710-1.github.io/ember/",
+    "domain": "https://ember.pavanp.me/",
     "repository": "https://github.com/Pavan0710-1/ember",
     "hosting": "GitHub Pages",
     "adapter": "registered"
@@ -52,11 +52,11 @@
   {
     "id": "60e85e17-74b6-56d0-a353-44dce6798e67",
     "name": "ESTATE Real Estate",
-    "category": "Development",
+    "category": "Demonstration",
     "industry": "Real estate",
-    "domain": "",
+    "domain": "https://estate.pavanp.me/",
     "repository": "https://github.com/Pavan0710-1/estate",
-    "hosting": "",
+    "hosting": "GitHub Pages",
     "adapter": "registered"
   },
   {

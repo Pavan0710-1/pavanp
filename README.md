@@ -36,6 +36,8 @@ The website features four distinct in-browser games and interactive 3D experienc
 
 ## 🛠️ Features & Interactive Tools
 
+- **Demonstration Portfolio (`#/work`):** Current desktop and mobile presentations for AquaFlow Plumbing, VERDANT Landscaping, EMBER Restaurant, APEX Auto and ESTATE Real Estate, clearly labelled as concepts and connected to the scope planner and enquiry form.
+- **PAVANP Studio (`/studio-admin/`):** Administrator-only editing for site content, media and portfolio demonstrations. Apply the Supabase migrations in `supabase/README.md` in order before using new Studio controls.
 - **Explore 3D Mode (`#/explore`):** A first-person fly-through 3D world with WASD / touch controls, searching for five hidden design signals.
 - **The Lab (`#/lab`):** Five free browser-based developer & designer utilities:
   1. *Google SERP Snippet Previewer* — Live visual search result simulator.

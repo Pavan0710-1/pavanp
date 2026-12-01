@@ -106,11 +106,11 @@ drop policy if exists website_released_media on storage.objects;
 create policy website_released_media on storage.objects for select to anon,authenticated using(bucket_id='website-media' and public.studio_asset_released(name));
 insert into public.studio_websites(id,name,category,industry,domain,repository,hosting,adapter) values
 ('00000000-0000-0000-0000-000000000001','PAVANP','Own','Design studio','https://pavanp.me','https://github.com/Pavan0710-1/pavanp','Cloudflare edge','native'),
-('739a37db-60d8-57e4-bdf1-1297293722d2','AquaFlow Plumbing','Demonstration','Plumbing','https://pavan0710-1.github.io/plumbing/','https://github.com/Pavan0710-1/plumbing','GitHub Pages','registered'),
+('739a37db-60d8-57e4-bdf1-1297293722d2','AquaFlow Plumbing','Demonstration','Plumbing','https://plumbing.pavanp.me/','https://github.com/Pavan0710-1/plumbing','GitHub Pages','registered'),
 ('d01d31b0-b517-5f00-8181-64157b3638cb','VERDANT Landscaping','Demonstration','Landscaping','https://landscaping.pavanp.me/','https://github.com/Pavan0710-1/landscaping','GitHub Pages','registered'),
-('10163d7c-dfe4-5ca7-8d09-403c3c223462','EMBER Restaurant','Demonstration','Restaurant','https://pavan0710-1.github.io/ember/','https://github.com/Pavan0710-1/ember','GitHub Pages','registered'),
+('10163d7c-dfe4-5ca7-8d09-403c3c223462','EMBER Restaurant','Demonstration','Restaurant','https://ember.pavanp.me/','https://github.com/Pavan0710-1/ember','GitHub Pages','registered'),
 ('88cc2818-1508-5a6f-962e-5bcb331f4ab8','APEX Auto','Demonstration','Automotive','https://apex.pavanp.me/','https://github.com/Pavan0710-1/apex','GitHub Pages','registered'),
-('60e85e17-74b6-56d0-a353-44dce6798e67','ESTATE Real Estate','Development','Real estate','','https://github.com/Pavan0710-1/estate','','registered'),
+('60e85e17-74b6-56d0-a353-44dce6798e67','ESTATE Real Estate','Demonstration','Real estate','https://estate.pavanp.me/','https://github.com/Pavan0710-1/estate','GitHub Pages','registered'),
 ('cfa5eda7-59fa-51b7-83a0-f3f93dd05043','Verdant Landscape Studio','Demonstration','Landscaping','https://pavan0710-1.github.io/outdoorlandscape/','https://github.com/Pavan0710-1/outdoorlandscape','GitHub Pages','registered'),
 ('99f95cbf-127b-5b3b-a949-384cc9c88f19','VYRA','Demonstration','Product','https://pavan0710-1.github.io/VYRA/','https://github.com/Pavan0710-1/VYRA','GitHub Pages','registered') on conflict(id) do nothing;
 commit;

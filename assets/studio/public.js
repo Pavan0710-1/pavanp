@@ -86,9 +86,16 @@ function applyNative(page,token){
 function applyCatalogue(region,page){
   const config=catalogues[page.route];if(!config)return;
   for(const [group,items] of Object.entries(page.catalogue||{})){
-    const schema=config[group];if(!schema)continue;
+    let schema=config[group],entries=items;
+    if(!schema&&page.route==='home'&&group==='Featured projects'){
+      schema=config['Other featured projects'];const item=items.find(entry=>entry.name==='NIGHTLINE')||items[3];entries=item?[{...item,index:0}]:[];
+    }
+    if(!schema&&page.route==='work'&&group==='Projects'){
+      schema=config['Other projects'];entries=schema.names.map((name,index)=>{const item=items.find(entry=>entry.name===name);return item&&{...item,index}}).filter(Boolean);
+    }
+    if(!schema)continue;
     const nodes=[...region.querySelectorAll(schema.selector)];
-    for(const item of items){
+    for(const item of entries){
       const node=nodes[item.index];if(!node)continue;
       node.dataset.studioHidden=String(item.enabled===false);node.hidden=item.enabled===false;
       for(const [key,selector] of Object.entries(schema.fields)){
@@ -105,7 +112,7 @@ function applyCatalogue(region,page){
         if(key==='url'){const href=safeLink(value);if(href)el.href=href}
         else el.textContent=value;
       }
-      if(items.some((entry,i)=>entry.index!==i))node.parentNode.append(node);
+      if(entries.some((entry,i)=>entry.index!==i))node.parentNode.append(node);
     }
   }
 }
@@ -151,12 +158,14 @@ async function start(){
       if (root) {
         root.replaceChildren(page ? renderPage(page,token,true) : tag('h1','Studio preview'));
         applySite(site,pages || []);
+        window.dispatchEvent(new CustomEvent('studio:portfolio',{detail:{projects:site?.portfolio}}));
         parent.postMessage({type:'studio-canvas-ready'},location.origin);
         return;
       }
       await pageIsReady();
       if (page) {applyNative(page,token);setSeo(page);}
       applySite(site,pages || []);
+      window.dispatchEvent(new CustomEvent('studio:portfolio',{detail:{projects:site?.portfolio}}));
       window.dispatchEvent(new Event('resize'));
       parent.postMessage({type:'studio-canvas-ready'},location.origin);
     }
@@ -174,6 +183,7 @@ async function start(){
   await pageIsReady();
   pages.forEach(page=>applyNative(page));
   applySite(release?.document.site,pages);
+  window.dispatchEvent(new CustomEvent('studio:portfolio',{detail:{projects:release?.document.site?.portfolio}}));
   const notice=release?.document.notice;
   if(notice?.body && notice.enabled){
     const key='studio-notice:'+release.revision;
