@@ -85,7 +85,7 @@ function applyCatalogue(region,page){
         if(key==='demo'){
           const url=safeLink(value);
           if(url && /^https?:/.test(url)){
-            const demo=tag('a','Launch demo ↗','show-link');demo.href=url;
+            const demo=tag('a','Launch demo ↗','show-link studio-demo-link');demo.href=url;
             node.querySelector('.show-actions').prepend(demo);
           }
           continue;

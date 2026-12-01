@@ -1,11 +1,116 @@
 import {request} from './studio/model.js';
+import {goals,installStudies} from './composer.js';
 
 const form = document.getElementById('cform');
 const work = document.getElementById('workRest');
 const byId = id => document.getElementById(id);
-let currentPlan, attachment = {}, attempt, autoInterests = [];
+const draftKey = 'pp-project-draft-v1';
+function readDraft() {
+  try {
+    const value = JSON.parse(localStorage.getItem(draftKey) || '{}');
+    return value && typeof value === 'object' ? value : {};
+  } catch { return {}; }
+}
+const savedDraft = readDraft();
+let currentPlan = savedDraft.plan, attachment = savedDraft.attachment || {}, attempt, autoInterests = [];
+let plannerTouched = Boolean(savedDraft.plannerTouched), restoring = false, saveTimer;
 
-window.addEventListener('sales:plan', event => { currentPlan = event.detail; });
+function plannerState() {
+  const fields = {};
+  for (const id of ['cfgGoal','plPages','cfgProjectType','cfgIndustry','cfgStyle','cfgPalette','cfgBudget','cfgWhen','cfgRequirements']) {
+    const input = byId(id);
+    if (input) fields[id] = input.value;
+  }
+  return {
+    fields,
+    options:[...document.querySelectorAll('#plOpts input:checked')].map(input=>input.dataset.i),
+    pages:[...document.querySelectorAll('#cfgPages input:checked')].map(input=>input.value)
+  };
+}
+
+function formState() {
+  if (!form) return {};
+  const values = {};
+  for (const name of ['kind','preferredDate','preferredWindow','timezone','name','email','business','website','budget','message']) {
+    if (form.elements[name]) values[name] = form.elements[name].value;
+  }
+  values.interests = [...form.querySelectorAll('.chips input:checked')].map(input=>input.id);
+  return values;
+}
+
+function meaningfulDraft() {
+  const values = formState();
+  return plannerTouched || Object.keys(attachment).length || Object.entries(values).some(([key,value]) => key !== 'kind' && key !== 'timezone' && key !== 'preferredWindow' && (Array.isArray(value) ? value.length : String(value || '').trim()));
+}
+
+function updateDraftNote() {
+  const note = byId('sales-draft-note');
+  if (note) note.hidden = !meaningfulDraft();
+}
+
+function writeDraft() {
+  if (restoring) return;
+  try {
+    if (meaningfulDraft()) localStorage.setItem(draftKey,JSON.stringify({plan:currentPlan,attachment,form:formState(),planner:plannerState(),plannerTouched}));
+    else localStorage.removeItem(draftKey);
+  } catch {}
+  updateDraftNote();
+}
+
+function persistDraft() {
+  if (restoring) return;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(writeDraft,120);
+}
+window.addEventListener('pagehide',writeDraft);
+
+window.addEventListener('sales:plan', event => {
+  currentPlan = {...event.detail, goal:byId('cfgGoal')?.value || ''};
+  if (plannerTouched) persistDraft();
+});
+
+function restorePlanner() {
+  const optionInputs = document.querySelectorAll('#plOpts input');
+  if (!optionInputs.length) return setTimeout(restorePlanner,80);
+  const planner = savedDraft.planner;
+  restoring = true;
+  if (planner) {
+    for (const [id,value] of Object.entries(planner.fields || {})) if (byId(id)) byId(id).value = value;
+    optionInputs.forEach(input => { input.checked = (planner.options || []).includes(input.dataset.i); });
+    document.querySelectorAll('#cfgPages input').forEach(input => { input.checked = (planner.pages || []).includes(input.value); });
+  }
+  byId('plPages').dispatchEvent(new Event('input',{bubbles:true}));
+  restoring = false;
+  const plannerPage = document.querySelector('.page[data-p="plan"]');
+  const touch = () => { plannerTouched = true; persistDraft(); };
+  plannerPage.addEventListener('input',touch);
+  plannerPage.addEventListener('change',touch);
+}
+const goalLabel=document.createElement('label');
+goalLabel.className='plan-goal';
+goalLabel.innerHTML='<span>What should your website do?</span><select class="fi" id="cfgGoal"><option value="">Choose a business goal</option>'+goals.map(goal=>'<option>'+goal+'</option>').join('')+'</select>';
+document.querySelector('.pl-grid > div').prepend(goalLabel);
+const contextLine=document.createElement('p');
+contextLine.className='plan-context';
+goalLabel.after(contextLine);
+function showContext(){
+  contextLine.textContent=[attachment.service,attachment.study].filter(Boolean).join(' · ');
+}
+function suggest(goal){
+  byId('cfgGoal').value=goal;
+  if(!plannerTouched){
+    const named=goal===goals[2]?['Home','Portfolio','Contact']:goal===goals[1]?['Services','Bookings','Contact']:['Home','Services','Contact'];
+    document.querySelectorAll('#cfgPages input').forEach(input=>{if(named.includes(input.value))input.checked=true});
+    const feature=document.querySelector('#plOpts input[data-i="'+(goal===goals[2]?'0':'2')+'"]');
+    if(feature)feature.checked=true;
+  }
+  plannerTouched=true;
+  showContext();
+  byId('plPages').dispatchEvent(new Event('input',{bubbles:true}));
+  persistDraft();
+}
+byId('cfgGoal').addEventListener('change',event=>suggest(event.target.value));
+restorePlanner();showContext();
 
 if (work) {
   const cases = document.createElement('section');
@@ -24,13 +129,14 @@ if (work) {
      <p class="case-design">An image-led layout, calm palette and dedicated project stories give visitors room to explore the work.</p>
      <a class="cta" href="#/plan" data-case="Verdant Landscaping" data-case-industry="Local business" data-case-style="Minimal" data-case-palette="Forest green">Start with this design ↗</a>
      <button type="button" class="cta" data-case-preview="verdant">Preview Verdant</button></div></details>
-    <details class="sales-case"><summary><b>VYRA</b><span>Creative studio identity</span></summary><div>
-     <p class="case-challenge">Give a creative studio space to show its personality while keeping work and contact easy to find.</p>
-     <p class="case-design">Large type establishes the voice. A tight project index and focused brief form carry interested visitors into an enquiry.</p>
+    <details class="sales-case"><summary><b>VYRA</b><span>Drink concept</span></summary><div>
+     <p class="case-challenge">Help visitors recognise a new drink and explore its flavours.</p>
+     <p class="case-design">The bottle sits beside an oversized headline on desktop. A restrained dark background keeps the lime packaging in focus as the visitor moves into the flavour collection.</p>
      <a class="cta" href="#/plan" data-case="VYRA" data-case-industry="Creative studio" data-case-style="Bold" data-case-palette="Electric violet">Start with this design ↗</a>
      <button type="button" class="cta" data-case-preview="vyra">Preview VYRA</button></div></details>
   </div>`;
   work.append(cases);
+  installStudies();
 }
 
 const caseDialog = document.createElement('dialog');
@@ -83,12 +189,21 @@ if (form) {
   const date = form.elements.preferredDate;
   const zone = form.elements.timezone;
   const attached = byId('sales-attached');
+  const review=document.createElement('details');
+  review.innerHTML='<summary>Review attached scope</summary><p style="white-space:pre-line"></p><a href="#/plan">Edit in planner →</a>';
+  attached.append(review);
   const email = byId('sales-email');
   const note = byId('cnote');
   const send = form.querySelector('button[type=submit]');
   Object.entries({name:120,email:320,business:200,website:1000,budget:400,message:3500}).forEach(([field,limit])=>{
     form.elements[field].maxLength = limit;
   });
+  const draftNote = document.createElement('aside');
+  draftNote.id = 'sales-draft-note';
+  draftNote.className = 'sales-draft-note';
+  draftNote.hidden = true;
+  draftNote.innerHTML = '<span>Your unfinished brief is saved on this device.</span><button type="button">Clear draft</button>';
+  form.insertBefore(draftNote,form.children[1]);
 
   function renderRequestType() {
     const call = kind.value === 'call';
@@ -99,15 +214,18 @@ if (form) {
   }
 
   function renderAttachment() {
-    const {plan,package:offering,study} = attachment;
-    const parts = [plan && plan.scope + ' · ' + plan.pageCount + ' pages',offering,study].filter(Boolean);
+    const {plan,package:offering,study,service} = attachment;
+    const parts = [plan?.goal,plan && plan.scope + ' · ' + plan.pageCount + ' pages',offering,service,study].filter(Boolean);
     attached.hidden = !parts.length;
     attached.querySelector('p').textContent = parts.length ? 'Attached to your enquiry: ' + parts.join(' / ') : '';
+    review.hidden=!plan;
+    if(plan)review.querySelector('p').textContent=[plan.projectType,plan.pages.join(', '),plan.features.join(', '),[plan.style,plan.palette].join(' · '),plan.budget,plan.timeframe,plan.requirements].filter(Boolean).join('\n');
   }
 
   kind.addEventListener('change', renderRequestType);
   zone.addEventListener('change', renderRequestType);
-  form.addEventListener('input', () => { email.hidden = true; });
+  form.addEventListener('input', () => { email.hidden = true; persistDraft(); });
+  form.addEventListener('change', persistDraft);
   function clearAutoInterests() {
     for (const id of autoInterests) byId(id).checked = false;
     autoInterests = [];
@@ -117,13 +235,51 @@ if (form) {
     attachment = {};
     renderAttachment();
     email.hidden = true;
+    persistDraft();
+  });
+
+  draftNote.querySelector('button').addEventListener('click', () => {
+    try { localStorage.removeItem(draftKey); } catch {}
+    form.reset();
+    attachment = {};
+    autoInterests = [];
+    for(const field of document.querySelectorAll('.pl-grid input,.pl-grid select,.pl-grid textarea')){
+      if(field.type==='checkbox')field.checked=field.defaultChecked;
+      else if(field.tagName==='SELECT')field.selectedIndex=0;
+      else field.value=field.defaultValue;
+    }
+    showContext();
+    byId('plPages').dispatchEvent(new Event('input'));
+    email.hidden=true;
+    plannerTouched = false;
+    renderRequestType();
+    renderAttachment();
+    updateDraftNote();
+    note.textContent = 'Saved draft cleared.';
   });
 
   document.addEventListener('click', event => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const click = event.target.closest('button,a');
     if (!click) return;
-    if (click.matches('#plSend,[data-send-plan]')) {
+    if(click.matches('[data-build-goal]')){
+      suggest(click.dataset.buildGoal);
+    }else if(click.matches('[data-build-study]')){
+      attachment.study=click.closest('.study-sheet').querySelector('h2').textContent;
+      if(!plannerTouched){
+        const preset=work.querySelector('[data-case="'+attachment.study+'"]');
+        if(preset){
+          byId('cfgStyle').value=preset.dataset.caseStyle;
+          byId('cfgPalette').value=preset.dataset.casePalette;
+        }
+      }
+      suggest(byId('cfgGoal').value || goals[click.dataset.buildStudy==='aquaflow'?0:2]);
+    }else if(click.matches('[data-service-path]')){
+      attachment.service=click.dataset.servicePath;
+      byId('cfgProjectType').value=attachment.service;
+      showContext();
+      byId('cfgProjectType').dispatchEvent(new Event('change'));
+    }else if (click.matches('#plSend,[data-send-plan]')) {
       if (!currentPlan) return;
       clearAutoInterests();
       attachment.plan = currentPlan;
@@ -132,11 +288,18 @@ if (form) {
     } else if (click.matches('[data-package]') && click.getAttribute('href') === '#/contact') {
       attachment.package = click.closest('.package').querySelector('.lab').textContent.replace(/^\d+\s*\/\s*/,'');
       kind.value = 'quote';
+    } else if (click.matches('[data-service]')) {
+      attachment.service = click.dataset.service;
+      kind.value = 'quote';
+    } else if (click.matches('[data-project][href="#/contact"]')) {
+      attachment.study = click.dataset.project;
+      kind.value = 'quote';
     } else if (click.matches('[data-book-request]')) {
       kind.value = 'call';
     } else if (click.matches('[data-case]')) {
       attachment.study = click.closest('details').querySelector('summary b').textContent;
-      for (const [id,field] of [['cfgIndustry','caseIndustry'],['cfgStyle','caseStyle'],['cfgPalette','casePalette']]) byId(id).value = click.dataset[field];
+      if(!plannerTouched)for (const [id,field] of [['cfgIndustry','caseIndustry'],['cfgStyle','caseStyle'],['cfgPalette','casePalette']]) byId(id).value = click.dataset[field];
+      suggest(byId('cfgGoal').value||goals[click.dataset.case==='AquaFlow Plumbing'?0:2]);
       byId('cfgStyle').dispatchEvent(new Event('change'));
     } else if (click.matches('[data-case-preview]')) {
       activePreview = click.dataset.casePreview;
@@ -149,19 +312,20 @@ if (form) {
     renderAttachment();
     renderRequestType();
     email.hidden = true;
+    persistDraft();
   });
 
   function buildBrief(details, contact) {
     const lines = [
       ['Request',details.kind === 'call' ? 'Discovery call' : 'Project quote'],
       ['Name',details.name],['Email',contact],['Business',details.business],['Existing website',details.website],
-      ['Package',details.package],['Design study',details.study],['Interests',details.interests.join(', ')],
+      ['Package',details.package],['Service',details.service],['Design study',details.study],['Interests',details.interests.join(', ')],
       ['Budget or timing note',details.budgetNote],
       ['Preferred call',details.booking && [details.booking.date,details.booking.window,details.booking.timezone].join(' · ')]
     ];
     if (details.plan) {
       const p = details.plan;
-      lines.push(['Suggested scope',p.scope],['Business type',p.industry],['Style',p.style],['Palette',p.palette],
+      lines.push(['Business goal',p.goal],['Suggested scope',p.scope],['Project type',p.projectType],['Business type',p.industry],['Style',p.style],['Palette',p.palette],
         ['Page count',p.pageCount],['Named pages',p.pages.join(', ')],['Features',p.features.join(', ')],
         ['Budget (AUD)',p.budget],['Timeframe',p.timeframe],['Requirements',p.requirements]);
     }
@@ -187,7 +351,7 @@ if (form) {
       note.textContent = 'Enter a website address starting with https:// or http://.';
       return;
     }
-    const {plan,package:offering,study} = attachment;
+    const {plan,package:offering,study,service} = attachment;
     const details = {
       kind:kind.value,name,message,website,business:get('business'),budgetNote:get('budget'),
       interests:[...form.querySelectorAll('.chips input:checked')].map(input=>input.value)
@@ -197,6 +361,7 @@ if (form) {
       details.plan = scope;
     }
     if (offering) details.package = offering;
+    if (service) details.service = service;
     if (study) details.study = study;
     if (details.kind === 'call') details.booking = {date:get('preferredDate'),window:get('preferredWindow'),timezone:get('timezone')};
     const brief = buildBrief(details,contact);
@@ -227,8 +392,11 @@ if (form) {
       attachment = {};
       autoInterests = [];
       attempt = null;
+      plannerTouched = false;
+      try { localStorage.removeItem(draftKey); } catch {}
       renderRequestType();
       renderAttachment();
+      updateDraftNote();
     } catch (error) {
       const limited = error.code === 'PT429' || error.status === 429;
       note.textContent = limited ? 'Please wait a minute before sending another enquiry.' : 'I couldn’t confirm delivery. Retry here or open an email draft with your brief.';
@@ -240,5 +408,14 @@ if (form) {
       send.disabled = false;
     }
   });
+  restoring = true;
+  for (const [name,value] of Object.entries(savedDraft.form || {})) {
+    if (name === 'interests') continue;
+    if (form.elements[name] && typeof value === 'string') form.elements[name].value = value;
+  }
+  for (const id of savedDraft.form?.interests || []) if (byId(id)) byId(id).checked = true;
+  restoring = false;
   renderRequestType();
+  renderAttachment();
+  updateDraftNote();
 }

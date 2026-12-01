@@ -29,4 +29,14 @@
       filter.scrollIntoView({block:'center', behavior:'instant'});
     }
   });
+
+  document.querySelector('.work-skip')?.addEventListener('click', () => {
+    const filter = document.querySelector('.show-filters button');
+    if (!filter) return;
+    filter.focus({preventScroll:true});
+    filter.scrollIntoView({
+      block:'start',
+      behavior:document.documentElement.classList.contains('pp-rm') || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+    });
+  });
 })();
