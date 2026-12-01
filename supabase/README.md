@@ -45,3 +45,33 @@ Sign in with the enrolled administrator account and open `/studio-admin/`. Choos
 Draft changes save to the existing Supabase draft after a short pause. Check the status before leaving the editor. Use **Full preview** to follow links, then **Publish site** after reviewing the result. Under **Published versions**, restore a revision, inspect it and publish to roll back. **Content backup** exports the draft as JSON. Stored media files stay in Supabase.
 
 Apply `migrations/202612010005_studio_visual_media.sql` in the existing Supabase project to allow public visitors to load uploaded replacements assigned directly to built-in elements. The policy reads references from the published release. Authorised previews continue to use the administrator session.
+
+## Managing multiple websites
+
+Sign in and choose **Websites** in Studio. PAVANP opens its original visual editor, CRM, media library and version history. The registry links to these existing records in place. No copying or rewriting of the production draft is necessary. External websites retain their repositories, hosting and designs.
+
+Apply `migrations/202612010006_studio_websites.sql` in the **existing** Supabase project's SQL Editor after migrations 001–005. It can be run again without resetting records. Before activation, administrators see the inspected website directory and the native editor. Opening an external record shows its connection state and the date of its availability check. GitHub deployment checks use public GitHub data on demand. A deployment to a preview environment does not verify a custom domain.
+
+Register a website, or choose **Use as starting point** on a demonstration. The new record starts disconnected with its own identifier. Only the industry, reusable section names, accent and typeface are carried over. Assign a CRM customer separately. To grant access, obtain the verified account UUID from Supabase Authentication → Users. Choose **reader** or **editor** on the site record. CRM association alone grants no access. The PAVANP native editor continues to require platform administrator privileges.
+
+### Connecting an independent website
+
+An owner-approved, one-time source integration is required on each independent site. The directory alone cannot edit an unrelated website. Use **Website settings** to record the permanent HTTPS homepage. Record its UUID from the Studio URL. On public pages, mark editable leaf elements with a globally unique `data-studio-key`, a friendly `data-studio-label` and optional `data-studio-group`. The default kind is plain text. Supported kinds are text, link, image, video, alt, colour, background, font, padding, hidden and description. Annotate individual menu prices, service areas or listing fields with stable keys. Leave account, checkout and private content outside this contract. Only supported edits are offered.
+
+Copy `assets/studio/sites/fields.js` to that site's static assets. Initialise it after the page is rendered:
+
+```js
+import {connectWebsite} from './fields.js';
+connectWebsite({site: 'YOUR-REGISTERED-SITE-UUID', pages: [location.pathname]});
+```
+
+Supply actual same-origin page URLs for navigation. Each page must initialise the adapter. Allow the PAVANP Studio origin in the site's frame-ancestors policy and allow Supabase in its connect-src policy. Only use hosting origins trusted to handle that site's draft content. No service-role or GitHub credential belongs in the integration. After deployment, open the registered website and choose **Verify installed adapter**. Studio checks the selected origin and site UUID before offering to connect it. Administrators may also activate a verified connection in Supabase:
+
+```sql
+update public.studio_websites set adapter='fields-v1'
+where id='YOUR-REGISTERED-SITE-UUID' and adapter='registered';
+```
+
+Open the site in Studio. Its preview reports the original field values and available pages. Click a marked element to edit it. **Publish** records a release for that UUID. Reload the independent site's URL to verify its public renderer. **Restore to draft** loads a historical release; publishing creates a new revision. **Export content** downloads a backup of the selected fields. New page structures and new field types require an adapter change in the independent repository.
+
+Per-site media uses the private `website-media` bucket, a UUID-prefixed path, a 20 MiB per-file limit and release-scoped read rules. Uploads, historical releases, database usage, storage and egress count towards the owner's actual Supabase plan. GitHub public API rate limits and the individual hosting plans also apply. No monitoring subscription, model API or paid provisioning is required. Certificate expiry, link crawling and performance reports require a separate data source; Studio labels these as unavailable.

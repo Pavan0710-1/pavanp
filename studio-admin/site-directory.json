@@ -1,0 +1,82 @@
+[
+  {
+    "id": "00000000-0000-0000-0000-000000000001",
+    "name": "PAVANP",
+    "category": "Own",
+    "industry": "Design studio",
+    "domain": "https://pavanp.me",
+    "repository": "https://github.com/Pavan0710-1/pavanp",
+    "hosting": "Cloudflare edge",
+    "adapter": "native"
+  },
+  {
+    "id": "739a37db-60d8-57e4-bdf1-1297293722d2",
+    "name": "AquaFlow Plumbing",
+    "category": "Demonstration",
+    "industry": "Plumbing",
+    "domain": "https://pavan0710-1.github.io/plumbing/",
+    "repository": "https://github.com/Pavan0710-1/plumbing",
+    "hosting": "GitHub Pages",
+    "adapter": "registered"
+  },
+  {
+    "id": "d01d31b0-b517-5f00-8181-64157b3638cb",
+    "name": "VERDANT Landscaping",
+    "category": "Demonstration",
+    "industry": "Landscaping",
+    "domain": "https://landscaping.pavanp.me/",
+    "repository": "https://github.com/Pavan0710-1/landscaping",
+    "hosting": "GitHub Pages",
+    "adapter": "registered"
+  },
+  {
+    "id": "10163d7c-dfe4-5ca7-8d09-403c3c223462",
+    "name": "EMBER Restaurant",
+    "category": "Demonstration",
+    "industry": "Restaurant",
+    "domain": "https://pavan0710-1.github.io/ember/",
+    "repository": "https://github.com/Pavan0710-1/ember",
+    "hosting": "GitHub Pages",
+    "adapter": "registered"
+  },
+  {
+    "id": "88cc2818-1508-5a6f-962e-5bcb331f4ab8",
+    "name": "APEX Auto",
+    "category": "Demonstration",
+    "industry": "Automotive",
+    "domain": "https://apex.pavanp.me/",
+    "repository": "https://github.com/Pavan0710-1/apex",
+    "hosting": "GitHub Pages",
+    "adapter": "registered"
+  },
+  {
+    "id": "60e85e17-74b6-56d0-a353-44dce6798e67",
+    "name": "ESTATE Real Estate",
+    "category": "Development",
+    "industry": "Real estate",
+    "domain": "",
+    "repository": "https://github.com/Pavan0710-1/estate",
+    "hosting": "",
+    "adapter": "registered"
+  },
+  {
+    "id": "cfa5eda7-59fa-51b7-83a0-f3f93dd05043",
+    "name": "Verdant Landscape Studio",
+    "category": "Demonstration",
+    "industry": "Landscaping",
+    "domain": "https://pavan0710-1.github.io/outdoorlandscape/",
+    "repository": "https://github.com/Pavan0710-1/outdoorlandscape",
+    "hosting": "GitHub Pages",
+    "adapter": "registered"
+  },
+  {
+    "id": "99f95cbf-127b-5b3b-a949-384cc9c88f19",
+    "name": "VYRA",
+    "category": "Demonstration",
+    "industry": "Product",
+    "domain": "https://pavan0710-1.github.io/VYRA/",
+    "repository": "https://github.com/Pavan0710-1/VYRA",
+    "hosting": "GitHub Pages",
+    "adapter": "registered"
+  }
+]
