@@ -15,7 +15,7 @@ function mountGuide() {
   const scroll = dialog.querySelector('.ai-scroll');
   const prompts = [...dialog.querySelectorAll('[data-ai-question]')];
   const context = {business:'', goal:''};
-  let guide, state;
+  let guide, state, lastHandoff;
   let replying = false;
 
   const includes = (text, words) => words.some(word => text.includes(word));
@@ -149,6 +149,7 @@ function mountGuide() {
   reset.onclick = () => {
     Object.assign(context, {business:'', goal:''});
     state=guide?.newContext();
+    lastHandoff=undefined;
     log.replaceChildren();
     dialog.classList.remove('has-conversation');
     status.textContent = 'Conversation cleared.';
@@ -203,10 +204,19 @@ function mountGuide() {
     button.onclick=()=>{
       const value=area.value.trim();if(!value){area.focus();return}
       const field=document.querySelector('#cfgRequirements');
-      const notes=field.value.split('\n\n').includes(value)?field.value:[field.value,value].filter(Boolean).join('\n\n');
+      const parts=field.value.split('\n\n');
+      const previous=lastHandoff ? parts.indexOf(lastHandoff.text) : -1;
+      if(previous>=0)parts.splice(previous,1,value);
+      else if(!parts.includes(value))parts.push(value);
+      const notes=parts.filter(Boolean).join('\n\n');
       if(notes.length>field.maxLength){status.textContent='Shorten the brief to fit alongside your existing requirements.';return}
       const goal=document.querySelector('#cfgGoal');
-      if(!goal.value && state.goal){goal.value=state.goal;goal.dispatchEvent(new Event('change',{bubbles:true}))}
+      const reviewedGoal=value.match(/^Goal — (.+)$/m)?.[1];
+      if([...goal.options].some(option=>option.value===reviewedGoal) && (!goal.value || previous>=0 && goal.value===lastHandoff.goal)){
+        goal.value=reviewedGoal;
+        goal.dispatchEvent(new Event('change',{bubbles:true}));
+      }
+      lastHandoff={text:value,goal:goal.value===reviewedGoal?reviewedGoal:undefined};
       field.value=notes;field.dispatchEvent(new Event('input',{bubbles:true}));
       dialog.close();location.hash='/plan';setTimeout(()=>field.focus(),100);
     };

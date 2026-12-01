@@ -89,7 +89,7 @@ function study(){
   scrollTo(0,0);requestAnimationFrame(()=>title.focus({preventScroll:true}));
 }
 function render(next){
-  projects=cleanPortfolio(next);window.PPPortfolio=projects.map(project=>({...project}));
+  projects=cleanPortfolio(next);window.PPPortfolio=[...projects,...legacyStudies.filter(legacy=>!projects.some(project=>project.id===legacy.id))].map(project=>({...project}));
   let graph=document.querySelector('#portfolio-jsonld');if(!graph){graph=document.createElement('script');graph.id='portfolio-jsonld';graph.type='application/ld+json';document.head.append(graph)}
   graph.textContent=JSON.stringify({'@context':'https://schema.org','@type':'ItemList',name:'PAVANP demonstration websites',itemListElement:projects.filter(item=>item.enabled!==false).map((project,index)=>({'@type':'ListItem',position:index+1,item:{'@type':'CreativeWork',name:project.name,description:project.overview,genre:project.industry,url:project.domain||'https://pavanp.me/#/work/'+project.id}}))});
   renderGrid();renderFeatured();study();
