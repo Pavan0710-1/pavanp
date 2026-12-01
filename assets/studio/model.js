@@ -119,6 +119,7 @@ export const catalogues={
     'Live demonstrations':{selector:'.fgrid .fc',names:['Scroll-reactive music','3D hero worlds','NIGHTLINE','Neon Velocity','Cinematic transitions','Accounts and saved content','Accessibility settings','Music stations','Kinetic typography','Dark and light chapters','Adaptive performance','Per-page SEO','Command palette','Free web tools','Touch-friendly'],fields:{heading:'h3',description:'p'}}
   },
   services:{
+    'Starting points':{selector:'.service-starts article',names:['New website','Website redesign','Ongoing website care'],fields:{heading:'h3',description:'p',button:'[data-service-path]',url:'[data-service-path]'}},
     Services:{selector:'.acc',names:['Website design','Custom development','Website redesign','SEO','Performance','Accessibility','Interactive and 3D','Launch and care'],fields:{heading:'h3',description:'.acc-in p'}},
     Packages:{selector:'.package',names:['Starter website','Business website','Premium custom','Website care'],fields:{name:'.lab',heading:'h3',description:'p',deliverables:'.package-deliverables span',price:'strong',button:'a',url:'a'}}
   },
