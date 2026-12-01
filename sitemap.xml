@@ -79,6 +79,9 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://pavanp.me/edition/</loc>
+  </url>
+  <url>
     <loc>https://pavanp.me/opencity/index.html</loc>
     <lastmod>2026-11-22</lastmod>
     <changefreq>weekly</changefreq>

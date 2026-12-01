@@ -420,39 +420,20 @@ body.menu-open #welcome-note{display:none}
 @media(prefers-reduced-motion:reduce){#menu{transition:none!important}}
 </style>
 <style id="studio-composition">
-#hero .bw { left:var(--m); right:auto; width:58%; --t5:clamp(5rem,13vw,17rem); top:44% }
-#hero .bw-in { align-items:flex-start }
-#hero .hud.tl { top:14% }
-#hero .hud.bl { bottom:10%; max-width:480px }
-#hero .hud.bl p { font-size:clamp(1rem,1.45vw,1.26rem) }
-.orbital { position:absolute; width:min(44vw,60vh); aspect-ratio:1; right:7%; top:50%; transform:translateY(-50%) rotate(-23deg); pointer-events:none; color:var(--b) }
-.orbital i { position:absolute; inset:0; border:1px solid currentColor; border-radius:50%; transform:scaleX(var(--arc)); opacity:.64 }
-.orbital::after { content:""; position:absolute; inset:38% -12%; border:1px solid var(--fg); border-radius:50%; transform:rotate(-20deg); opacity:.65 }
-@media(prefers-reduced-motion:no-preference) {
-  html:not(.pp-rm) .orbital { animation:orbit-turn 16s ease-in-out infinite alternate }
-  @keyframes orbit-turn { to { transform:translateY(-50%) rotate(17deg) } }
-}
+
 .service-paths { display:flex; flex-wrap:wrap; gap:12px; margin-top:24px }
 .show-visual[data-format="mobile"] .preview-window { width:min(49%,245px); height:82%; border-radius:20px }
 .playground-inner a { align-self:flex-start; color:#080909; background:var(--demo); padding:8px 16px; border-radius:24px; font:500 12px var(--jm); text-decoration:none }
 nav.top .links a { font-size:12px; opacity:1 }
 @media(max-width:760px) {
-  #hero { height:175svh }
-  #hero .bw { top:41%; width:82%; --t5:clamp(4.4rem,19vw,8rem) }
-  #hero .hud.tl { top:16% }
-  #hero .hud.bl { bottom:12%; max-width:90%; right:var(--m) }
-  .orbital { right:-12%; width:56vw; top:40%; opacity:.52 }
   .show-controls { position:static }
   .ph { min-height:62svh }
 }
-@media(max-height:550px) and (orientation:landscape) {
-  #hero .bw { top:52%; --t5:17vh }
-  #hero .hud.bl { left:52%; bottom:14%; right:5% }
-  .orbital { opacity:.23 }
-}
+
 </style>
 <link rel="stylesheet" href="/assets/project-desk.css">
 <link rel="stylesheet" href="/assets/studio/edition.css">
+<link rel="stylesheet" href="/assets/cinematic.css">
 </head>
 <body class="lock" data-rk="home">
 <a class="skip" id="skip" href="#main">Skip to content</a>
@@ -468,7 +449,7 @@ nav.top .links a { font-size:12px; opacity:1 }
 <div id="daily-art" aria-hidden="true"><i></i><i></i><i></i></div>
 <div id="cmd" role="dialog" aria-label="Command palette" aria-modal="true"><div id="cmdBox"><input id="cmdIn" placeholder="Search pages, guides and actions…" aria-label="Command" autocomplete="off"><ul id="cmdList"></ul></div></div>
 <header>
-<div class="studio-header"><nav class="top" aria-label="Main"><a class="logo" href="#/" aria-label="Pavan Patel, home">PAVANP<span>.</span></a><div class="links"><a href="#/" data-r="home">Home</a><a href="#/work" data-r="work">Work</a><a href="#/services" data-r="services">Services</a><a href="#/about" data-r="about">Studio</a><a href="#/lab" data-r="lab">Lab</a><a class="nav-start" href="#/contact" data-r="contact">Start a project ↗</a><span class="clk" id="clk"></span></div></nav>
+<div class="studio-header" data-studio-header><nav class="top" aria-label="Main"><a class="logo" href="#/" aria-label="Pavan Patel, home">PAVANP<span>.</span></a><div class="links" data-studio-navigation><a href="#/" data-r="home">Home</a><a href="#/work" data-r="work">Work</a><a href="#/services" data-r="services">Services</a><a href="#/about" data-r="about">Studio</a><a href="#/lab" data-r="lab">Lab</a><a class="nav-start" href="#/contact" data-r="contact">Start a project ↗</a><span class="clk" id="clk"></span></div></nav>
 <button id="menuBtn" aria-expanded="false" aria-controls="menu">Menu</button><a id="acctBtn" href="#/login">Log in</a></div>
 <div id="menu" aria-hidden="true" aria-modal="true" role="dialog" aria-label="Site menu"><div class="menu-top"><span class="lab accent">PAVANP / NAVIGATION</span><button type="button" id="menuClose">Close ×</button></div><div class="mg" id="mg"></div><div class="menu-bottom"><a id="menuAccount" href="#/login">ACCOUNT ↗</a><a href="/opencity/index.html">NIGHTLINE ↗</a><a href="/neon-velocity/index.html">NEON VELOCITY ↗</a><a href="#/settings">SETTINGS ↗</a><a href="#/guides">GUIDES ↗</a><a href="#/games">GAMES ↗</a><a href="#/plan">PROJECT PLANNER ↗</a></div></div></header>
 <div class="rail" id="rail" aria-hidden="true"></div>
@@ -487,11 +468,23 @@ nav.top .links a { font-size:12px; opacity:1 }
  <div class="gov" id="bover"><h2>System crashed</h2><div id="bst"></div><div class="btns"><button class="cta solid" id="bre">Retry</button><button class="cta" id="bq3">Exit</button></div></div><div id="bj" aria-label="Movement joystick"><i></i></div></div>
 <main id="main" tabindex="-1"><h1 id="h1" class="sr">Pavan Patel: Web Designer and Developer in Sydney</h1><nav id="bc2" class="bc" aria-label="Breadcrumb"></nav>
 <div class="page on" data-p="home">
- <section id="hero" aria-label="Introduction"><div class="stick"><div class="orbital" aria-hidden="true"><i style="--arc:0.09"></i><i style="--arc:0.22"></i><i style="--arc:0.37"></i><i style="--arc:0.51"></i><i style="--arc:0.65"></i><i style="--arc:0.77"></i><i style="--arc:0.87"></i><i style="--arc:0.95"></i><i style="--arc:1"></i></div><div class="bw" aria-hidden="true"><div class="bw-in top" id="bwT"><span>Pavan</span><span class="l2">Patel</span></div><div class="bw-in bot" id="bwB"><span>Pavan</span><span class="l2">Patel</span></div></div>
-  <div class="hud tl" id="hTL"><div class="lab accent" id="greet">Sydney, Australia — Open to projects</div><div class="role"><span class="mut">I'm a</span><b id="role" style="font-weight:500">Web Designer</b><i class="caret"></i></div></div>
-  <div class="hud bl" id="hBL"><p class="mut">I design and build distinctive websites for Australian businesses, from the first sketch to launch.</p><div class="hero-actions"><a class="cta solid" href="#/work">Explore my work ↘</a><a class="cta" href="#/contact">Start a project ↗</a></div></div>
-  <div class="hud br" id="hBR"><div class="scl"><span class="lab mut">Scroll</span><i></i></div></div></div></section>
- <section id="manifesto" aria-label="Manifesto"><div class="stick"><div class="lp" id="lp"><div class="lp-top lab"><span>01 — Manifesto</span><span id="mfp">000</span></div>
+ <section id="hero" aria-label="Introduction">
+  <div class="hero-frame">
+   <picture class="hero-image" aria-hidden="true">
+    <source media="(max-width: 640px)" srcset="/assets/hero-mobile.webp">
+    <img src="/assets/hero.webp" alt="" width="1600" height="900" fetchpriority="high">
+   </picture>
+   <div class="hero-light" aria-hidden="true"></div>
+   <div class="hero-copy">
+    <p class="hero-kicker"><span></span><span data-studio-copy="hero-kicker">Independent web design · Sydney, AU</span></p>
+    <h2>Make your<br><em>mark online.</em></h2>
+    <p class="hero-intro">Distinctive websites for businesses with something to say. Designed, built and optimised by Pavan Patel.</p>
+    <div class="hero-actions"><a class="cta solid" href="#/contact">Start a project <span class="hero-arrow" aria-hidden="true"></span></a><a class="cta" href="#/work">Explore the work <span aria-hidden="true">↓</span></a></div>
+   </div>
+   <a href="#studio-index" class="hero-scroll" aria-label="Scroll to selected work"><span aria-hidden="true">↓</span></a>
+  </div>
+ </section>
+ <section id="manifesto" aria-label="Manifesto"><div class="stick"><div class="lp" id="lp"><div class="lp-top lab"><span>Design philosophy</span></div>
   <p class="mf" id="mf">I design and build websites that feel less like pages and more like places. Fast to load, easy to find on Google and hard to forget.</p>
   <div class="lp-m" aria-hidden="true"><div><span>Design</span><span>Code</span><span>SEO</span><span>Motion</span><span>3D</span><span>Sound</span><span>Design</span><span>Code</span><span>SEO</span><span>Motion</span><span>3D</span><span>Sound</span></div></div></div></div></section>
  <div id="homeRest"></div></div>
@@ -504,11 +497,11 @@ nav.top .links a { font-size:12px; opacity:1 }
 <div id="pages"></div>
 <div class="page" data-p="explore" data-needs-gl><div id="xui"><div id="xh"><span class="mut">Signals</span> <b id="xs">0 / 5</b><br><span class="mut">Nearest</span> <b id="xn">—</b></div><div id="disc" role="status" aria-live="polite"></div><div id="xhint">WASD / arrows fly · drag to look · click to pulse · shift boost · space / C up &amp; down · esc exit</div></div><div id="joy" aria-label="Movement joystick"><i></i></div></div>
 <section class="nextp"><a id="nextA" href="#/services"><span class="lab mut">Next page</span><b id="nextT">Services →</b></a></section></main>
-<footer><div><div class="fb">Pavan<br>Patel.</div><p class="mut" style="margin-top:20px;max-width:34ch">Web design, development and SEO from Sydney. Fast, immersive, findable.</p></div>
-<div><h2>Build</h2><a href="#/services">Services</a><a href="#/process">Process</a><a href="#/seo">SEO</a><a href="#/plan">Scope planner</a><a href="#/features">Features</a></div>
-<div><h2>Learn</h2><a href="#/guides">Guides</a><a href="#/insights">Insights</a><a href="#/lab">The Lab</a><a href="#/work">Work</a><a href="#/about">About</a></div>
-<div><h2>Play</h2><a href="#/games" data-r="games">Games</a><a href="/opencity/index.html">NIGHTLINE</a><a href="/neon-velocity/index.html">Neon Velocity</a><a href="#/explore" data-needs-gl>3D world</a><a href="#/settings">Settings</a></div>
-<div><h2>Account</h2><a href="#/login">Log in</a><a href="#/signup">Sign up</a><a href="#/account">My account</a><a href="#/contact">Contact</a><a href="#/privacy">Privacy</a></div>
+<footer data-studio-footer><div><div class="fb">Pavan<br>Patel.</div><p class="mut" style="margin-top:20px;max-width:34ch">Web design, development and SEO from Sydney. Fast, immersive, findable.</p></div>
+<div data-studio-footer-group><h2>Build</h2><a href="#/services">Services</a><a href="#/process">Process</a><a href="#/seo">SEO</a><a href="#/plan">Scope planner</a><a href="#/features">Features</a></div>
+<div data-studio-footer-group><h2>Learn</h2><a href="#/guides">Guides</a><a href="#/insights">Insights</a><a href="#/lab">The Lab</a><a href="#/work">Work</a><a href="#/about">About</a></div>
+<div data-studio-footer-group><h2>Play</h2><a href="#/games" data-r="games">Games</a><a href="/opencity/index.html">NIGHTLINE</a><a href="/neon-velocity/index.html">Neon Velocity</a><a href="#/explore" data-needs-gl>3D world</a><a href="#/settings">Settings</a></div>
+<div data-studio-footer-group><h2>Account</h2><a href="#/login">Log in</a><a href="#/signup">Sign up</a><a href="#/account">My account</a><a href="#/contact">Contact</a><a href="#/privacy">Privacy</a></div>
 <div class="cp"><span>© 2026 Pavan Patel · Web designer in Sydney</span><span>Sydney <b id="clk2">--:--:--</b></span><span>Ctrl K search · T next design</span></div></footer>
 
 <script>
@@ -696,7 +689,17 @@ signup:()=>`<section class="au"><div><div class="lab accent">Join</div><h2 class
 reset:()=>`<section class="au"><div><div class="lab accent">Locked out?</div><h2 class="au-t">Reset.</h2><p class="lede">Reset your password safely.</p><p class="au-b" data-badge></p></div><div class="ac brk"><form id="fResL" hidden novalidate><p class="mut">Enter your email, your recovery code and a new password.</p>${fld('rEm','email','email','Email','email')}${fld('rCd','code','text','Recovery code','off')}${fld('rPw','password','password','New password','new-password',eye('rPw'))}<button class="cta solid" type="submit">Reset password →</button><p class="ms" id="mResL" role="alert"></p></form><form id="fResC" hidden novalidate><p class="mut">We will email you a link to choose a new password.</p>${fld('cEm','email','email','Email','email')}<button class="cta solid" type="submit">Send reset link →</button><p class="ms" id="mResC" role="alert"></p></form><form id="fResN" hidden novalidate><p class="mut">Choose a new password.</p>${fld('nPw','password','password','New password','new-password',eye('nPw'))}<button class="cta solid" type="submit">Save new password →</button><p class="ms" id="mResN" role="alert"></p></form><p class="alt"><a href="#/login">Back to log in</a></p></div></section>`,
 account:()=>`<section class="ph"><div class="lab accent">Your account</div><h2 class="ph-t" id="acHi">Account.</h2><p class="lede" id="acSub"></p></section><section class="sec veil"><div id="acctBody"></div></section>`,
 settings:()=>`<section class="ph"><div class="lab accent">Settings</div><h2 class="ph-t">Settings.</h2><p class="lede">Make the site work for you. Changes apply instantly and are remembered.</p></section><section class="sec veil"><div class="setg" id="setBody"></div></section>`};
-const HOME=()=>SEC(H('02 — What I do','Design, code and visibility.')+`<div class="rows">${[['services','Web design &amp; build','Custom, hand-coded websites with a point of view, built mobile-first.'],['seo','SEO &amp; performance','Technical foundations, structured data and Core Web Vitals.'],['guides','Website guides','Plain-English advice on cost, choosing a designer, speed and local SEO.'],['opencity','NIGHTLINE','Swing, drive and explore a cinematic open-world browser city.'],['lab','Free web tools','Snippet previewer, contrast checker, type scale, palette maker and a synth.'],['plan','Scope planner','Describe your project, see the kind of build, send me the plan.'],['features','Signature features','Accounts, accessibility settings, music stations, 3D worlds and more.'],['process','A clear process','Seven steps from first conversation to launch.']].map((x,i)=>`<a class="row rv" href="${x[0]==='opencity'?'/opencity/index.html':'#/'+x[0]}"><span class="rn">0${i+1}</span><h3>${x[1]}</h3><p>${x[2]}</p><span class="go">→</span><i class="rl"></i></a>`).join('')}</div>`)
+const STUDIO_INDEX=`<section class="studio-index" id="studio-index" aria-labelledby="studio-index-heading">
+  <div class="index-heading"><div><p class="cinema-label">Portfolio</p><h2 id="studio-index-heading">Selected work<span>.</span></h2></div><a href="#/work">All work <span aria-hidden="true">↗</span></a></div>
+  <div class="index-scenes" tabindex="0" aria-label="Selected projects, scroll horizontally">
+   <a class="index-scene index-aqua" href="#/work" data-feature-study="aqua"><div class="index-art" aria-hidden="true"><span>Aqua<br>Flow.</span><i></i></div><div class="index-caption"><strong>AquaFlow Plumbing</strong><span>Business website concept ↗</span></div></a>
+   <a class="index-scene index-verdant" href="#/work" data-feature-study="verdant"><div class="index-art" aria-hidden="true"><span>VERDANT</span><i></i></div><div class="index-caption"><strong>Verdant Landscaping</strong><span>Editorial website concept ↗</span></div></a>
+   <a class="index-scene index-vyra" href="#/work" data-feature-study="vyra"><div class="index-art" aria-hidden="true"><span>VYRA</span><i></i></div><div class="index-caption"><strong>VYRA</strong><span>Creative website concept ↗</span></div></a>
+   <a class="index-scene index-night" href="/opencity/index.html"><div class="index-art" aria-hidden="true"><span>NIGHT<br>LINE</span><i></i></div><div class="index-caption"><strong>NIGHTLINE</strong><span>Playable 3D city ↗</span></div></a>
+  </div>
+  <div class="index-controls"><button type="button" data-index-step="-1" aria-label="Previous project">←</button><button type="button" data-index-step="1" aria-label="Next project">→</button></div>
+ </section>`;
+const HOME=()=>STUDIO_INDEX+SEC(H('02 — What I do','Design, code and visibility.')+`<div class="rows">${[['services','Web design &amp; build','Custom, hand-coded websites with a point of view, built mobile-first.'],['seo','SEO &amp; performance','Technical foundations, structured data and Core Web Vitals.'],['guides','Website guides','Plain-English advice on cost, choosing a designer, speed and local SEO.'],['opencity','NIGHTLINE','Swing, drive and explore a cinematic open-world browser city.'],['lab','Free web tools','Snippet previewer, contrast checker, type scale, palette maker and a synth.'],['plan','Scope planner','Describe your project, see the kind of build, send me the plan.'],['features','Signature features','Accounts, accessibility settings, music stations, 3D worlds and more.'],['process','A clear process','Seven steps from first conversation to launch.']].map((x,i)=>`<a class="row rv" href="${x[0]==='opencity'?'/opencity/index.html':'#/'+x[0]}"><span class="rn">0${i+1}</span><h3>${x[1]}</h3><p>${x[2]}</p><span class="go">→</span><i class="rl"></i></a>`).join('')}</div>`)
  +`<div class="strip rv"><div><b><span class="num" data-to="8">0</span></b><span class="lab mut">Core services</span></div><div><b><span class="num" data-to="20">0</span></b><span class="lab mut">Pages</span></div><div><b><span class="num" data-to="4">0</span></b><span class="lab mut">Playable games</span></div><div><b><span class="num" data-to="8">0</span></b><span class="lab mut">Guides</span></div></div>`
  +TWO('03 — Sydney web design','Web design in Sydney, explained plainly.',`<div class="prose"><p class="big rv">Looking for a web designer in Sydney? You probably want three things: a site that looks right, loads fast and can be found by customers.</p><p class="rv">I design and build custom websites from scratch, with search visibility, speed and accessibility planned in from the first conversation: clean semantic code, a clear page structure, honest SEO foundations and a design that matches how your business works.</p><p class="rv">Not sure where to start? Read the <a href="#/guides" style="color:var(--b)">guides</a>, try the <a href="#/plan" style="color:var(--b)">scope planner</a>, or <a href="#/contact" style="color:var(--b)">get in touch</a>.</p></div>`)
  +TWO('04 — Principles','How I think.',PRS([['Speed is design','A beautiful site that loads slowly is a bad site.'],['Clarity beats cleverness','Visitors should know what you do and what to do next within seconds.'],['Built to be found','Structure, titles, schema and speed are designed in from day one.'],['Accessible by default','Keyboard friendly, readable contrast, and motion and sound that respect choices.'],['You own the result','Plain HTML, CSS and JavaScript on hosting you control.']]))
@@ -756,8 +759,9 @@ setInterval(refreshDailyTheme,60000);
 function apply(user){refreshDailyTheme();const h=document.documentElement,c=h.classList;h.style.fontSize=ST.font===100?'':ST.font+'%';
  [['hc','pp-hc'],['lh','pp-lh'],['ls','pp-ls'],['leg','pp-leg'],['ul','pp-ul'],['focus','pp-focus'],['cur','pp-cur'],['fx','pp-fx']].forEach(([k,cl])=>c.toggle(cl,!!ST[k]));
  if(ST.leg&&!$('#legfont')){const l=document.createElement('link');l.id='legfont';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap';document.head.appendChild(l)}
- RM=ST.rm===null?SYS_RM:!!ST.rm;c.toggle('pp-rm',RM);NOGL=!!ST.nogl;document.body.classList.toggle('pp-nogl',NOGL);setTheme(ST.theme);
+ RM=h.dataset.studioMotion==='off'||(ST.rm===null?SYS_RM:!!ST.rm);c.toggle('pp-rm',RM);NOGL=!!ST.nogl||h.dataset.studioWebgl==='off';document.body.classList.toggle('pp-nogl',NOGL);setTheme(ST.theme);
  MUS.on=!!ST.music;MUS.vol=clamp(ST.vol,0,1);au.volume=MUS.vol;E.want=ST.station;if(user){if(MUS.on)musStart();else musApply()}updSnd();const v=$('#vol');if(v)v.value=MUS.vol;paintStations();if($('#setBody')&&$('#setBody').dataset.b)syncSet()}
+window.addEventListener('studio:site',()=>apply(false));
 function patch(o,user){Object.assign(ST,o);persist();apply(user)}
 
 /* ================= AUTH ================= */
@@ -1145,7 +1149,7 @@ document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target
     finally{delete f.dataset.sending;btn.disabled=false}return;
   }
   msg(note,'Opening your email app…',true);FX.pulse=1;FX.flash=1;location.href=`mailto:${MAIL}?subject=${encodeURIComponent('Website enquiry from '+n)}&body=${encodeURIComponent(body)}`}});
-let magneticFrame=0,magneticTarget=null;addEventListener('pointermove',e=>{const mg=FINE&&e.target.closest&&e.target.closest('.hero-actions .cta,.show-cta .cta');if(!mg){if(magneticTarget){magneticTarget.style.transform='';magneticTarget=null}return}magneticTarget=mg;if(magneticFrame)return;magneticFrame=requestAnimationFrame(()=>{magneticFrame=0;if(!magneticTarget)return;const r=magneticTarget.getBoundingClientRect(),x=(e.clientX-r.left-r.width/2)*.12,y=(e.clientY-r.top-r.height/2)*.12;magneticTarget.style.transform=`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`})},{passive:true});
+let magneticFrame=0,magneticTarget=null;addEventListener('pointermove',e=>{const mg=FINE&&e.target.closest&&e.target.closest('.hero-actions .cta,.show-cta .cta');if(!mg||RM){if(magneticTarget){magneticTarget.style.transform='';magneticTarget=null}return}magneticTarget=mg;if(magneticFrame)return;magneticFrame=requestAnimationFrame(()=>{magneticFrame=0;if(!magneticTarget)return;const r=magneticTarget.getBoundingClientRect(),x=(e.clientX-r.left-r.width/2)*.12,y=(e.clientY-r.top-r.height/2)*.12;magneticTarget.style.transform=`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`})},{passive:true});
 addEventListener('pointerout',e=>{const mg=e.target.closest&&e.target.closest('.hero-actions .cta,.show-cta .cta');if(mg&&!mg.contains(e.relatedTarget)){mg.style.transform='';if(magneticTarget===mg)magneticTarget=null}});
 on('#skip','click',e=>{e.preventDefault();$('#main').focus()});on('#toTop','click',()=>scrollTo({top:0,behavior:RM?'auto':'smooth'}));
 async function demoTr(){if(busy)return;busy=true;lock('tr',true);
@@ -1153,12 +1157,9 @@ async function demoTr(){if(busy)return;busy=true;lock('tr',true);
 
 /* ---------- Text effects, reveals, layout ---------- */
 function scr(el,txt){if(!el)return;clearInterval(el._i);let f=0;el._i=setInterval(()=>{let o='';for(let i=0;i<txt.length;i++)o+=i<f/2?txt[i]:(txt[i]===' '?' ':CHARS[Math.random()*CHARS.length|0]);el.textContent=o;if(++f>txt.length*2){clearInterval(el._i);el.textContent=txt}},30)}
-const roles=['Web Designer','Creative Developer','SEO Strategist','Sound Tinkerer','Game Maker'];let ri=0;setInterval(()=>{if(RM||RK!=='home')return;ri=(ri+1)%roles.length;scr($('#role'),roles[ri])},2800);
-safe(()=>{const h=+new Date().toLocaleString('en-AU',{timeZone:'Australia/Sydney',hour:'numeric',hourCycle:'h23'}),g=h<5?'Late night':h<12?'Good morning':h<17?'Good afternoon':'Good evening';$('#greet').textContent=g+' from Sydney — open to projects'},'greet');
 function count(el){if(el.dataset.done)return;el.dataset.done=1;const to=+el.dataset.to,dec=+el.dataset.dec||0,t0=performance.now();(function f(t){const p=Math.min((t-t0)/1700,1);el.textContent=(to*(1-Math.pow(1-p,4))).toFixed(dec);if(p<1)requestAnimationFrame(f)})(t0)}
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting||LK.has('pre')||LK.has('tr'))return;e.target.classList.add('in');io.unobserve(e.target);$$('.num',e.target).forEach(count)}),{threshold:0,rootMargin:'0px 0px -10% 0px'});
 function armReveals(){$$('.page.on .split,.page.on .rv').forEach(e=>{e.classList.remove('in');io.unobserve(e);io.observe(e)});$$('.page.on .num').forEach(n=>{n.dataset.done='';n.textContent='0'})}
-let MW=[];safe(()=>{const f=$('#mf');MW=f.textContent.trim().split(/\s+/).map(w=>{const s=document.createElement('span');s.className='mw'+(/^(places|Google|forget)/.test(w)?' hl':'');s.textContent=w+' ';return s});f.textContent='';MW.forEach(s=>f.appendChild(s))},'mf');
 const L={vh:innerHeight,docH:0},si=id=>{const e=$(id);if(!e)return null;const r=e.getBoundingClientRect();return{t:r.top+scrollY,h:r.height}};
 function measure(){L.vh=innerHeight;L.docH=document.documentElement.scrollHeight;L.hero=RK==='home'?si('#hero'):null;L.man=RK==='home'?si('#manifesto'):null;L.work=RK==='work'?si('#work'):null}
 const prog=s=>clamp((SC.sy-s.t)/Math.max(1,s.h-L.vh),0,1);addEventListener('resize',()=>{measure();G&&G.resize();GAME.resize();BS.resize()});
@@ -1361,12 +1362,18 @@ const BS=(()=>{const cv=$('#bc'),cx=cv.getContext('2d');let W=0,H=0,run=false,pa
  return{start,quit,step,resize:()=>{if(run)size()},get run(){return run},get inten(){return run&&!paused&&!over?clamp(.5+en.length/200,.5,1):0}}})();
 
 /* ================= ROUTER ================= */
-const shut=$('#shut'),shutT=$('#shutT'),mainEl=$('#main');addEventListener('hashchange',()=>{if(!PATHS)go(routeNow())});addEventListener('popstate',()=>{if(PATHS)go(routeNow())});
+const shut=$('#shut'),shutT=$('#shutT'),mainEl=$('#main');addEventListener('hashchange',()=>{if(!PATHS&&(!location.hash||location.hash.startsWith('#/')))go(routeNow())});addEventListener('popstate',()=>{if(PATHS)go(routeNow())});
 function showPage(k){RK=k;$$('.page').forEach(p=>p.classList.toggle('on',p.dataset.p===k));document.body.dataset.rk=k;seoUpdate(k);window.dispatchEvent(new Event('studio:route'));$$('header a[data-r]').forEach(a=>{if(a.dataset.r===k)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
  scrollTo(0,0);SC.y=SC.sy=0;EX.active=k==='explore';wIdx=-1;if(k!=='explore'){EX.keys={};EX.drag=false}PD=$$('.page.on .big-mq');armReveals();measure();if(G)safe(()=>G.setRoute(k),'route');musRoute();applyPlan();
  if(k==='login'||k==='signup'||k==='reset')prepAuth(k);if(k==='login'&&OAUTH_ERROR){const status=$('.page.on [data-google-status]');if(status)msg(status,OAUTH_ERROR);OAUTH_ERROR=null}if(k==='account')renderAccount();if(k==='settings')renderSet();if(k==='process')safe(bindSteps,'steps');saveUpd();if(!document.body.classList.contains('menu-open'))mainEl.focus({preventScroll:true})}
 async function go(k){if(busy){pending=k;return}if(k===RK)return;busy=true;lock('tr',true);
  if(RM){try{showPage(k)}finally{busy=false;lock('tr',false)}return}
+ if(document.startViewTransition && !document.hidden){
+  try{const transition=document.startViewTransition(()=>showPage(k));await transition.finished}
+  catch(error){if(k!==RK)showPage(k);console.warn('Page transition:',error.message)}
+  finally{busy=false;lock('tr',false);armReveals()}
+  if(pending!==null){const next=pending;pending=null;if(next!==RK)go(next)}return
+ }
  try{scr(shutT,ROUTES[k].n);whoosh();[392,523,659].forEach((f,i)=>setTimeout(()=>tone(f,.35,'sine',.07,1.01),i*90));if(!RM){TR.target=1;addRipple(.5,.5,1.6)}shut.className='in';await sleep(RM?240:600);showPage(k);await sleep(80);TR.target=0;if(!RM)addRipple(.5,.5,1.2);shut.className='out';await sleep(RM?240:600)}catch(e){console.error(e);showPage(k)}
  shut.className='';lock('tr',false);busy=false;armReveals();if(pending!==null){const p=pending;pending=null;if(p!==RK)go(p)}}
 
@@ -1488,7 +1495,7 @@ function initGL(){const V3=THREE.Vector3,rnd2=Math.random,mob=LOW,canvas=$('#gl'
  resize();return api}
 
 /* ================= MAIN LOOP ================= */
-const EL={bwT:$('#bwT'),bwB:$('#bwB'),hTL:$('#hTL'),hBL:$('#hBL'),hBR:$('#hBR'),lp:$('#lp'),mfp:$('#mfp'),bar:$('#bar'),cd:$('#cd'),cr:$('#cr'),hudr:$('#hudr'),toTop:$('#toTop'),xn:$('#xn')};
+const EL={bar:$('#bar'),cd:$('#cd'),cr:$('#cr'),hudr:$('#hudr'),toTop:$('#toTop'),xn:$('#xn')};
 let last=performance.now(),frame=0,fpsAcc=0,fps=60;
 function tick(now){requestAnimationFrame(tick);try{
  const dt=Math.min((now-last)/1000,.1);last=now;const t=now/1000;frame++;fpsAcc+=dt;if(frame%30===0){fps=Math.round(30/fpsAcc);fpsAcc=0}
@@ -1497,10 +1504,8 @@ function tick(now){requestAnimationFrame(tick);try{
  if(BS.run)BS.step(dt);
  if(FINE){EL.cd.style.transform=`translate(${m.cx}px,${m.cy}px)`;EL.cr.style.transform=`translate(${m.rx}px,${m.ry}px)`}
  const pp=clamp(SC.sy/Math.max(1,L.docH-L.vh),0,1);EL.bar.style.transform=`scaleX(${pp})`;EL.toTop.classList.toggle('show',SC.y>L.vh*1.2&&RK!=='explore');
- let hp=0,mp=0,hr=0,wp=0,ep=0,lpR=0;
- if(RK==='home'&&L.hero&&L.man){hp=prog(L.hero);mp=prog(L.man);const after=L.man.t+L.man.h-L.vh;hr=clamp((SC.sy-after)/Math.max(1,L.docH-L.vh-after),0,1);const e=sm(0,1,hp);
-  EL.bwT.style.transform=`translate3d(0,${(-e*62).toFixed(2)}vh,0) scale(${1+e*.1})`;EL.bwB.style.transform=`translate3d(0,${(e*62).toFixed(2)}vh,0) scale(${1+e*.1})`;EL.bwT.parentElement.style.opacity=1-sm(.7,.95,hp);const hf=1-sm(0,.22,hp);EL.hTL.style.opacity=hf;EL.hBL.style.opacity=hf;EL.hBR.style.opacity=hf;
-  lpR=Math.max(0,75*sm(0,.22,mp)-75*sm(.82,1,mp));EL.lp.style.clipPath=`circle(${lpR.toFixed(2)}% at 50% 50%)`;const manifestoScore=clamp(sm(.2,.78,mp)*100,0,100);EL.mfp.textContent=String(Math.round(manifestoScore)).padStart(3,'0');if(mp>0&&mp<1){const k=sm(.2,.78,mp)*MW.length;MW.forEach((w,i)=>{w.style.opacity=(.16+.84*clamp(k-i,0,1)).toFixed(3)})}}
+ let hp=0,mp=0,hr=0,wp=0,ep=0;
+ if(RK==='home'&&L.hero&&L.man){hp=prog(L.hero);mp=prog(L.man);const after=L.man.t+L.man.h-L.vh;hr=clamp((SC.sy-after)/Math.max(1,L.docH-L.vh-after),0,1)}
  if(RK==='work'&&L.work){wp=prog(L.work);const after=L.work.t+L.work.h-L.vh;ep=clamp((SC.sy-after)/Math.max(1,L.docH-L.vh-after),0,1);if(wp>=.08&&wp<1)workUI(wp);else if(wp<.08){if(wIdx<0)workUI(.08);wki.style.opacity=1}else wki.style.opacity=0}
  if(!RM&&!PP.touch&&PD.length){const sk=clamp(SC.vel*-.004,-8,8).toFixed(2);for(let i=0;i<PD.length;i++)PD[i].style.transform=`skewX(${sk}deg)`}
  MUS.pp=pp;const vn=clamp(Math.abs(SC.vel)/2500,0,1);MUS.inten=damp(MUS.inten,clamp(.14+vn*.8+Math.max(GAME.inten,BS.inten)*.5+(RK==='explore'?.15:0),0,1),2,dt);
@@ -1508,7 +1513,7 @@ function tick(now){requestAnimationFrame(tick);try{
  if(MUS.on&&MUS.ctx&&MUS.ctx.state==='running'&&frame%8===0){const c=MUS.ctx.currentTime;MUS.dF.frequency.setTargetAtTime(180+MUS.inten*600+pp*400,c,.3);MUS.pF.frequency.setTargetAtTime(500+pp*900+MUS.inten*900,c,.4);MUS.sh.gain.setTargetAtTime(Math.min(Math.abs(SC.vel)*.00004,.12),c,.3)}
  if(RK==='explore'&&G&&frame%10===0){const n=G.nearest;EL.xn.textContent=EX.found>=5?'All found':n?Math.round(n)+' m':'—'}
  if(frame%20===0){EL.hudr.textContent=`PP/OS · ${ROUTES[RK].n} · ${fps} FPS${G?' · Q '+(['HIGH','MED','LOW'][G.quality()]):''}`;const fp=$('#fperf');if(fp&&RK==='features')fp.textContent=G?`${fps} fps · quality ${['high','medium','low'][G.quality()]}`:'3D off · static fallback'}
- if(G){G.covered=(RK!=='work'&&RK!=='explore')||(RK==='home'&&lpR>71)||GAME.run||BS.run||NOGL;if(!G.covered){G.update(t,dt,{hp,mp,hr,wp,ep,pp});G.render(dt)}}}catch(err){if(!tick.err){tick.err=1;console.error('[pp] frame error',err)}}}
+ if(G){G.covered=(RK!=='work'&&RK!=='explore')||GAME.run||BS.run||NOGL;if(!G.covered){G.update(t,dt,{hp,mp,hr,wp,ep,pp});G.render(dt)}}}catch(err){if(!tick.err){tick.err=1;console.error('[pp] frame error',err)}}}
 requestAnimationFrame(tick);addEventListener('pagehide',()=>{G&&safe(()=>G.dispose(),'dispose')});
 
 /* ================= BOOT ================= */
@@ -1519,10 +1524,10 @@ requestAnimationFrame(tick);addEventListener('pagehide',()=>{G&&safe(()=>G.dispo
   await sleep(60);
   safe(initWidgets,'widgets');safe(bindSteps,'steps');apply(false);navUpd();
   safe(()=>showPage(routeNow()),'showPage');
-  if(SAVE||ST.nogl){document.body.classList.add('nogl')}
+  if(SAVE||NOGL){document.body.classList.add('nogl')}
   else{
    const startGL=()=>loadThree().then(()=>{
-    if(G)return;
+    if(G||NOGL)return;
     G=initGL();G.setRoute(RK);G.fonts();G.warm();
     if(routeNow()==='explore' && RK!=='explore')go('explore');
    }).catch(e=>{console.warn('3D disabled:',e);document.body.classList.add('nogl');G=null});
@@ -1539,12 +1544,7 @@ requestAnimationFrame(tick);addEventListener('pagehide',()=>{G&&safe(()=>G.dispo
 })();
 </script>
   <script>
-(()=>{const hero = document.querySelector('#hero');
-if ('IntersectionObserver' in window) {
-  new IntersectionObserver(([entry]) => {
-    hero.querySelector('.orbital').style.animationPlayState = entry.isIntersecting ? 'running' : 'paused';
-  }).observe(hero);
-}
+(()=>{
 const work=document.getElementById('workRest');if(!work)return;work.addEventListener('click',e=>{const f=e.target.closest('[data-filter]');if(f){work.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b===f)));work.querySelectorAll('.show-project').forEach(p=>p.hidden=p.dataset.studioHidden==='true'||(f.dataset.filter!=='all'&&p.dataset.category!==f.dataset.filter));return}const d=e.target.closest('[data-device]');if(d){work.querySelectorAll('[data-device]').forEach(b=>b.setAttribute('aria-pressed',String(b===d)));work.querySelectorAll('.show-visual').forEach(visual => visual.dataset.format = d.dataset.device);work.querySelector('[data-device-stage]')?.classList.toggle('mobile',d.dataset.device==='mobile');return}const p=e.target.closest('button[data-palette]');if(p){work.querySelectorAll('button[data-palette]').forEach(b=>b.setAttribute('aria-pressed',String(b===p)));const stage=work.querySelector('[data-device-stage]');if(stage)stage.dataset.palette=p.dataset.palette;return}const style=e.target.closest('[data-style]');if(style){const card=style.closest('.show-project');const study = work.querySelector('.design-playground');
   const stage = study.querySelector('[data-device-stage]');
   const title = card.querySelector('h3').textContent;
@@ -1592,6 +1592,8 @@ const fillProject=()=>{if(location.hash!=='#/contact')return;let project='';try{
   </script>
 <script src="/assets/project-desk.js" defer></script>
 <script type="module" src="/assets/studio/lab.js"></script>
+<script type="module" src="/assets/cinematic.js"></script>
+<script type="module" src="/assets/studio/shader-lab.js"></script>
 <script type="module" src="/assets/studio/public.js"></script>
 </body>
 </html>

@@ -11,3 +11,11 @@ The editor supports native page section overrides and independent editions. The 
 The public site uses its existing mailto handoff until it can read the CMS release endpoint. Once activated, the form stores requests in the administrator inbox.
 
 For a disposable PostgreSQL test database, run tests/platform-fixture.sql, the migration, then tests/permissions.sql using psql with ON_ERROR_STOP=1. The fixture stands in for Supabase roles and schemas and belongs only in a fresh test database.
+
+## Visual builder upgrade
+
+After the base Studio migration, apply `migrations/202612010002_studio_builder.sql` to the same project. It retains administrator enrollment, the current draft, enquiry history, prior releases and stored media. The dashboard detects the schema version. Existing publishing remains available before the upgrade.
+
+New editions have shareable URLs such as `/edition/?p=project-journal`. Existing edition IDs continue to work. Site navigation can link to enabled pages. Custom-code sections are opt-in and execute in an opaque sandboxed iframe with a restrictive content security policy. Use inline CSS, JavaScript and embedded data media. Avoid entering credentials or private material in content intended for publication.
+
+To test both migrations, run the platform fixture, apply both migration files in order, and run `tests/permissions.sql` and `tests/builder.sql` with `ON_ERROR_STOP=1` against a disposable database.
