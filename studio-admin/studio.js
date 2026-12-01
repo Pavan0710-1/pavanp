@@ -1,4 +1,5 @@
 import {openInbox} from './inbox.js';
+import {openCrm} from './crm.js';
 import {catalogues, request, native, pageRecord, blockRecord, nativeTargets, kinds, tag, safeLink, signedMedia, destination} from '../assets/studio/model.js';
 import {fitWidths, spacing, blockLayouts, effects, triggers, templates, pageSlug, slugPattern, uuidPattern, resolvePage} from '../assets/studio/builder.js';
 
@@ -133,18 +134,21 @@ function duplicate(page){
 
 function listPages(){
   byId('pages').replaceChildren(...documentDraft.pages.map(page=>{
-    const button = action(page.title || 'Untitled',()=>{selected=page.id;view='page';draw();});
+    const button = action(page.title || 'Untitled',()=>{selected=page.id;openEditorView('page');});
     button.setAttribute('aria-current',String(view==='page' && selected===page.id));
     return button;
   }));
   const page = current();
-  const inbox = view==='inbox';
-  byId('selected-title').textContent = inbox ? 'Project requests' : page?.title || 'Pages';
+  const business = ['inbox','crm'].includes(view);
+  byId('inbox').setAttribute('aria-current',String(view==='inbox'));
+  byId('crm').setAttribute('aria-current',String(view==='crm'));
+  byId('return-editor').hidden = !business;
+  byId('selected-title').textContent = view==='crm' ? 'CRM' : view==='inbox' ? 'Project requests' : page?.title || 'Pages';
   const link = byId('public-url');
-  link.hidden = inbox || !page;
+  link.hidden = business || !page;
   if(page) link.href = destination(page);
-  byId('preview').disabled = inbox || !page;
-  for(const id of ['save','publish']) byId(id).hidden = inbox;
+  byId('preview').disabled = business || !page;
+  for(const id of ['save','publish']) byId(id).hidden = business;
 }
 
 function drawLayers(){
@@ -492,8 +496,8 @@ async function save(publish){
 
 byId('save').onclick = () => task(()=>save(false));
 byId('publish').onclick = () => { if(confirm('Publish this draft to the website?')) task(()=>save(true)); };
-byId('site').onclick = () => { view='site';draw(); };
-byId('components').onclick = () => { view='components';draw(); };
+byId('site').onclick = () => openEditorView('site');
+byId('components').onclick = () => openEditorView('components');
 byId('newPage').onclick = () => {
   const form = byId('page-form');
   form.reset();
@@ -529,9 +533,9 @@ byId('page-form').onsubmit = event => {
     }
   }
   documentDraft.pages.push(page);
-  selected=page.id;view='page';
+  selected=page.id;
   byId('page-dialog').close();
-  mark();draw();
+  mark();openEditorView('page');
 };
 
 byId('upload').onchange = () => task(async()=>{
@@ -547,11 +551,36 @@ byId('upload').onchange = () => task(async()=>{
   await save(false);
 });
 
-byId('inbox').onclick = () => task(async()=>{
-  await openInbox(byId('editor'),api,task,status);
-  view='inbox';
+async function openBusiness(next, id) {
+  if(next==='inbox') await openInbox(byId('editor'),api,task,status,id);
+  else await openCrm(byId('editor'),api,task,status,{enquiryId:id});
+  view=next;
   byId('console').dataset.view=view;
   listPages();
+}
+function businessRoute() {
+  const [key,id] = location.hash.slice(1).split('=');
+  if(key==='crm' && !id) return ['crm'];
+  if(key==='requests' && !id) return ['inbox'];
+  if(['request','customer-for'].includes(key) && uuidPattern.test(id || '')) return [key==='request'?'inbox':'crm',id];
+  return null;
+}
+function businessNavigation(hash, next) {
+  if(location.hash!==hash) window.history.pushState(null,'',hash);
+  return task(()=>openBusiness(next));
+}
+byId('inbox').onclick = () => businessNavigation('#requests','inbox');
+byId('crm').onclick = () => businessNavigation('#crm','crm');
+function openEditorView(next) {
+  if(businessRoute()) window.history.pushState(null,'',location.pathname+location.search);
+  view=next;draw();
+}
+byId('return-editor').onclick = () => openEditorView('page');
+window.addEventListener('hashchange',()=>{
+  const route = businessRoute();
+  if(byId('console').hidden) return;
+  if(route) task(()=>openBusiness(...route));
+  else if(['crm','inbox'].includes(view)) openEditorView('page');
 });
 
 window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue='';}});
@@ -571,5 +600,7 @@ async function boot(){
   byId('console').hidden=false;
   status('Draft revision '+revision);
   byId('builder-version').textContent = builderReady ? 'Builder ready' : 'Advanced builder needs the Studio Builder migration';
+  const route = businessRoute();
+  if(route) await task(()=>openBusiness(...route));
 }
 boot().catch(error=>status('Studio unavailable. '+error.message));

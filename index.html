@@ -381,18 +381,6 @@ body[data-rk=work] .bc{display:none}body[data-rk=work] #work .wk-info{bottom:cal
 @media(max-width:700px){.chat-head{flex-direction:column;align-items:stretch}.chat-head h3{padding:12px 16px 8px}.chat-actions{width:100%;box-sizing:border-box;padding:0 12px 12px;flex-wrap:wrap;gap:6px}.chat-actions button{flex:1 1 calc(33.333% - 6px);min-width:0;padding:8px 5px;font-size:9px;white-space:nowrap}}
 @media(prefers-reduced-motion:reduce){#menu,#menu a{transition:none!important;transform:none!important}}
 </style>
-<style id="welcome-note-style">
-#welcome-note{position:fixed;right:24px;bottom:24px;z-index:680;width:min(390px,calc(100vw - 32px));padding:20px 48px 20px 20px;background:rgba(12,14,13,.96);border:1px solid rgba(215,255,63,.42);box-shadow:0 18px 60px #0009;backdrop-filter:blur(16px);color:var(--fg);animation:welcome-in .45s cubic-bezier(.2,.8,.2,1) both}
-#welcome-note[hidden]{display:none}
-#welcome-note .welcome-kicker{display:block;margin-bottom:9px;color:var(--a);font:10px var(--jm);letter-spacing:.14em;text-transform:uppercase}
-#welcome-note p{margin:0 0 14px;color:var(--mut);font-size:14px;line-height:1.5}
-#welcome-note a{color:var(--fg);font:10px var(--jm);letter-spacing:.08em;text-decoration:none;text-transform:uppercase;border-bottom:1px solid var(--a);padding-bottom:4px}
-#welcome-note-close{position:absolute;top:10px;right:10px;width:32px;height:32px;border:1px solid var(--line);border-radius:50%;color:var(--fg);font-size:18px}
-#welcome-note a:focus-visible,#welcome-note-close:focus-visible{outline:2px solid var(--a);outline-offset:3px}
-@keyframes welcome-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
-@media(max-width:600px){#welcome-note{right:16px;bottom:16px}}
-@media(prefers-reduced-motion:reduce){#welcome-note{animation:none}}
-</style>
 <style id="navigation-layout-refresh">
 /* Keep the fixed account and menu controls outside the shared route bar. */
 nav.top{top:18px;left:var(--m);right:calc(var(--m) + 250px);height:52px;padding:0 20px;gap:24px;mix-blend-mode:normal}
@@ -414,7 +402,6 @@ nav.top .links .nav-start:hover{border-color:var(--a);background:rgba(255,61,46,
 #menu .menu-top,#menu .mg,#menu .menu-bottom{max-width:1080px}
 #menu .menu-top{padding-top:0;margin-bottom:clamp(12px,2vh,24px)}
 #menu a:focus-visible{opacity:1;outline:2px solid var(--a);outline-offset:4px}
-body.menu-open #welcome-note{display:none}
 @media(max-width:1150px){nav.top{right:calc(var(--m) + 250px)}nav.top .links{display:none!important}}
 @media(max-width:700px){nav.top{top:calc(10px + env(safe-area-inset-top));left:12px;right:calc(12px + 92px);height:46px;padding:0 14px}nav.top .links{display:none!important}#acctBtn{display:none!important}#menuBtn{top:calc(11px + env(safe-area-inset-top));right:12px;height:44px;min-width:76px}#menu{justify-content:flex-start;padding:calc(76px + env(safe-area-inset-top)) 20px 24px}#menu .menu-top{padding-top:8px;margin-bottom:14px;flex-direction:column;gap:7px}#menu .mg{grid-template-columns:1fr;gap:0}#menu a{font-size:clamp(2rem,9vw,3.4rem);padding:10px 0}#menu .menu-bottom{gap:8px 14px;margin-top:20px}}
 @media(prefers-reduced-motion:reduce){#menu{transition:none!important}}
@@ -444,12 +431,6 @@ nav.top .links a { font-size:12px; opacity:1 }
 <div id="pre"><div class="h t"></div><div class="h b"></div><div class="c"><div class="n">000</div><div class="t" id="pst">Initialising</div></div><div class="l"></div></div>
 <div id="shut" aria-hidden="true"><i class="s" style="--i:0"></i><i class="s" style="--i:1"></i><i class="s" style="--i:2"></i><i class="s" style="--i:3"></i><i class="s" style="--i:4"></i><i class="s" style="--i:5"></i><i class="s" style="--i:6"></i><i class="s" style="--i:7"></i></div><div id="shutT" aria-hidden="true"></div>
 <canvas id="gl" aria-hidden="true"></canvas><div class="grain"></div><div class="scan"></div><div id="bar"></div><div id="cd"></div><div id="cr"></div><div id="toast" role="status" aria-live="polite"></div>
-<aside id="welcome-note" role="status" aria-label="Welcome">
- <button id="welcome-note-close" type="button" aria-label="Dismiss welcome message">×</button>
- <span class="welcome-kicker">Welcome to PAVANP.</span>
- <p>Independent digital design and development. Explore selected work, services and creative experiments.</p>
- <a href="#/work">Explore the work ↗</a>
-</aside>
 <div id="daily-art" aria-hidden="true"><i></i><i></i><i></i></div>
 <div id="cmd" role="dialog" aria-label="Command palette" aria-modal="true"><div id="cmdBox"><input id="cmdIn" placeholder="Search pages, guides and actions…" aria-label="Command" autocomplete="off"><ul id="cmdList"></ul></div></div>
 <header>
@@ -969,14 +950,16 @@ async function acceptIncomingCall(){const stage=$('#callStage');let offer=null;t
 function endCall(send=true){clearTimeout(callReconnectTimer);callReconnectTimer=null;setCallBackgroundMuted(false);if(send&&callPeer)CF('/rest/v1/pp_messages',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({sender_id:A.user.id,recipient_id:callPeer,kind:'call_end',body:{callId:callSessionId}})},A.tok).catch(()=>{});if(callPc)callPc.close();if(callStream)callStream.getTracks().forEach(t=>t.stop());callPc=null;callStream=null;callPeer=null;pendingIce=[];callSessionId=null;window.__callRemoteStream=null;const stage=$('#callStage');if(stage)stage.className='call-stage'}
 function renderAccount(){const h=$('#acctBody');if(!h)return;if(!A.user){$('#acHi').textContent='Account.';$('#acSub').textContent='Log in to see your saved items.';h.innerHTML=`<div class="ac brk" style="max-width:560px"><h3>You are not logged in</h3><p class="mut">Log in or create a free account to save pages, keep notes and keep your settings.</p><p><a class="cta solid" href="#/login">Log in</a><a class="cta" href="#/signup">Sign up</a></p></div>`;return}
  const d=A.data;$('#acHi').textContent='Hi, '+A.user.name.split(' ')[0]+'.';$('#acSub').textContent=A.user.email+' · '+(A.user.cloud?'Cloud account':'Local account on this device');
- const tabs=[['saved','Saved ('+d.saved.length+')'],['notes','Notes ('+d.notes.length+')'],['plans','Plans ('+d.plans.length+')'],['people','People'],['profile','Profile'],['data','Data']];let b='';
+ const tabs=[['saved','Saved ('+d.saved.length+')'],['notes','Notes ('+d.notes.length+')'],['plans','Plans ('+d.plans.length+')'],['people','People'],...(A.user.cloud?[['project-updates','Project updates']]:[]),['profile','Profile'],['data','Data']];let b='';
  if(tab==='saved')b=d.saved.length?`<ul class="list">${d.saved.map((s,i)=>`<li class="sl"><span><b>${esc(s.title)}</b><small>${esc(s.type)} · ${dt(s.ts)}</small></span><a class="cta" href="${esc(s.href)}">Open</a><button class="cta" data-ds="${i}">Remove</button></li>`).join('')}</ul>`:'<p class="mut">Nothing saved yet. Use "Save page" or the save buttons on guides.</p>';
  if(tab==='notes'){const n=d.notes.find(x=>x.id===noteId);b=`<div class="nt"><div class="nl"><button class="cta solid" data-nn>New note</button>${d.notes.map(x=>`<button class="ni${n&&x.id===n.id?' on':''}" data-nid="${x.id}"><b>${esc(x.title||'Untitled')}</b><small>${dt(x.ts)}</small></button>`).join('')}</div><div class="ne">${n?`<input class="fi" id="nTitle" value="${esc(n.title)}" placeholder="Title" aria-label="Note title"><textarea class="fi" id="nBody" rows="12" aria-label="Note text">${esc(n.body)}</textarea><div><span class="rd" id="nSt">Saved</span> <button class="cta" data-dn>Delete note</button></div>`:'<p class="mut">Select or create a note. Notes save automatically.</p>'}</div></div>`}
  if(tab==='plans')b=d.plans.length?`<ul class="list">${d.plans.map((p,i)=>`<li class="sl"><span><pre>${esc(p.text)}</pre><small>${dt(p.ts)}</small></span><button class="cta" data-cp="${i}">Copy</button><button class="cta" data-dp="${i}">Delete</button></li>`).join('')}</ul>`:'<p class="mut">No saved plans. Build one on the <a href="#/plan" style="color:var(--b)">Plan page</a>.</p>';
  if(tab==='people')b=socialMarkup();
+ if(tab==='project-updates'&&A.user.cloud)b='<section class="ac" id="projectUpdates" aria-label="Project updates"><p class="mut" role="status">Loading project updates…</p></section>';
  if(tab==='profile')b=`<a class="cta" href="/studio-admin/">Content studio ↗</a><div class="ac" style="max-width:640px"><h3>Your profile ID</h3><p class="mut">Share this ID so people can add you directly.</p><div class="message-box" style="border:1px solid var(--line);border-radius:12px"><input id="ownProfileId" value="${esc(A.user.id)}" readonly aria-label="Your profile ID"><button class="cta solid" type="button" data-copy-profile>Copy</button></div></div><div class="two" style="gap:5vh;margin-top:4vh"><form class="ac" id="fName"><h3>Name</h3>${fld('pN','name','text','Display name','name')}<button class="cta solid" type="submit">Save name</button><p class="ms" id="mName"></p></form><form class="ac" id="fPass"><h3>Password</h3>${A.user.cloud?'':fld('pC','current','password','Current password','current-password')}${fld('pP','password','password','New password','new-password')}<button class="cta solid" type="submit">Change password</button><p class="ms" id="mPass"></p></form></div>${isOwner()&&LEGACY_ANNOUNCEMENTS?'<form class="ac" id="fAnnouncement" style="margin-top:4vh"><h3>Website announcement</h3><input class="fi" id="announcementTitle" maxlength="100" placeholder="Title" aria-label="Announcement title"><textarea class="fi" id="announcementBody" rows="4" maxlength="1000" placeholder="Message for every visitor" aria-label="Announcement"></textarea><button class="cta solid" type="submit">Publish to everyone</button><p class="ms" id="mAnnouncement"></p></form>':''}<p style="margin-top:4vh"><button class="cta" data-lo>Log out</button><a class="cta" href="#/settings">Settings</a></p>`;
  if(tab==='data')b=`<div class="ac" style="max-width:640px"><h3>Your data</h3><p class="mut">Download everything saved in your account, restore it, or delete the account.</p><p><button class="cta" data-ex>Export JSON</button><label class="cta">Import JSON<input type="file" id="imp" accept="application/json" hidden></label></p><div class="fld"><input id="delC" placeholder=" " aria-label="Type DELETE"><label for="delC">Type DELETE to enable</label><i class="ln"></i></div><button class="cta" data-del style="border-color:#ff3d2e;color:#ff7a6e">Delete my account</button><p class="ms" id="mDel"></p></div>`;
  h.innerHTML=`<div class="stt"><div><b>${d.saved.length}</b><span class="lab mut">Saved</span></div><div><b>${d.notes.length}</b><span class="lab mut">Notes</span></div><div><b>${d.plans.length}</b><span class="lab mut">Plans</span></div></div><div class="tabs" role="tablist" aria-label="Account sections">${tabs.map(t=>`<button type="button" role="tab" aria-selected="${tab===t[0]}" aria-controls="accountPanel" data-tab="${t[0]}" class="${tab===t[0]?'on':''}">${t[1]}</button>`).join('')}</div><div id="accountPanel" role="tabpanel" tabindex="0">${b}</div>`;if(tab==='profile'){const n=$('#pN');if(n)n.value=A.user.name}
+ if(tab==='project-updates'&&A.user.cloud){const panel=$('#projectUpdates'),token=A.tok;import('/assets/studio/account-updates.js').then(({showProjectUpdates})=>{if(panel?.isConnected&&A.tok===token)showProjectUpdates(panel,token)}).catch(()=>{if(panel?.isConnected)panel.textContent='Could not load project updates.'})}
  if(tab==='people'){socialPeopleLoad().then(async()=>{if(socialPeer)await socialMessagesLoad();renderSocialChat(true);startSocialPoll()})}}
 
 /* ================= MUSIC ENGINE (adaptive + stations + your tracks) ================= */
@@ -1588,9 +1571,6 @@ const fillProject=()=>{if(location.hash!=='#/contact')return;let project='';try{
 })();
   </script>
   <script src="/assets/commands.js" defer></script>
-  <script>
-(()=>{const note=document.getElementById('welcome-note'),close=document.getElementById('welcome-note-close');if(!note||!close)return;try{if(sessionStorage.getItem('pp-welcome-dismissed')==='1')note.hidden=true}catch(_){}close.addEventListener('click',()=>{note.hidden=true;try{sessionStorage.setItem('pp-welcome-dismissed','1')}catch(_){}})})();
-  </script>
 <script src="/assets/project-desk.js" defer></script>
 <script type="module" src="/assets/studio/lab.js"></script>
 <script type="module" src="/assets/cinematic.js"></script>

@@ -27,3 +27,13 @@ Apply `migrations/202612010003_studio_sales.sql` after the first two migrations.
 Open **Studio → Project requests** to review briefs, propose a call time in an email draft, record the agreed time, and set follow-up dates and statuses. The email link opens your mail app. Send the reply there and use **Mark contacted** to record the contact. A customer’s preferred date and time window are a request. The owner confirms the actual time by email.
 
 The public site and inbox use the same Supabase project, without a ChatGPT or calendar-service dependency. Run `tests/sales.sql` after all three migrations in the disposable fixture database.
+
+## Studio CRM
+
+Apply `migrations/202612010004_studio_crm.sql` once in the same Supabase project after migrations 001–003. The migration runs in a transaction, converts past Project requests into leads and copies their initial pipeline stage from the current request status. Future enquiries create leads through a database trigger. Existing request records, briefs, private notes and administrator permissions stay in place. Request status tracks enquiry handling, while CRM pipeline status tracks the sales relationship. Changes to the request, call confirmation and contact are recorded in the CRM timeline. Request follow-ups are shown in both views and can be completed or reopened in CRM.
+
+Sign in to PAVANP with the same verified account added to `studio_admins`, then open `/studio-admin/#crm` or choose **Business → CRM** in Studio. The **Project requests** inbox also links each request to its customer. In **Pipeline settings** you can rename, reorder, add and archive statuses. The intake status is always active. Move a lead to a status of type **Paying client** to count that customer as a client. Follow-ups are shown on the dashboard in Sydney time.
+
+Open a customer record to keep private notes, log email, call or chat summaries, schedule reminders and export the record as JSON. The export includes private CRM information. To send a project update, link the customer’s confirmed PAVANP account by matching its verified email, then compose the update in the customer record. Customers receive it in **Account → Project updates**, with a read control. Edits to the contact email unlink the account. These are persistent in-account notifications. Regular PAVANP chat and email stay separate.
+
+For a dedicated test database, run `tests/platform-fixture.sql`, apply migrations 001–003 in order, then use `psql -v ON_ERROR_STOP=1 -f supabase/tests/crm.sql`. The CRM test seeds a pre-migration request and applies migration 004 itself. In a separate, empty test database, apply all four migrations and run `permissions.sql`, `builder.sql` and `sales.sql` to check the existing systems with CRM installed.

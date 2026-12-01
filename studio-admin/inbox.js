@@ -71,6 +71,11 @@ function cardFor(row, api, task, status, redraw) {
 
   const actions = tag('div',null,'actions');
   actions.append(button('Save changes',()=>save(false)));
+  if(modern) {
+    const customer = tag('a','Open CRM customer');
+    customer.href = '#customer-for='+encodeURIComponent(row.id);
+    actions.append(customer);
+  }
   if(modern) actions.append(button('Mark contacted',()=>save(true)));
   if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.contact)) {
     const reply = tag('a','Open email reply');
@@ -91,7 +96,7 @@ function cardFor(row, api, task, status, redraw) {
   return card;
 }
 
-export async function openInbox(editor,api,task,status) {
+export async function openInbox(editor,api,task,status,requestId) {
   const filters = tag('div',null,'inbox-filters');
   const state = tag('select');
   state.add(new Option('All statuses',''));
@@ -107,18 +112,20 @@ export async function openInbox(editor,api,task,status) {
       return card;
     }));
     if(!rows.length) list.append(tag('p','No enquiries match this view.'));
+    if(requestId) return;
     next.disabled = rows.length<=25;
     previous.disabled = offset===0;
   }
   async function load(from) {
     const query = new URLSearchParams({select:'*',order:'created_at.desc,id.desc',limit:'26',offset:String(from)});
-    if(state.value) query.set('status','eq.'+state.value);
+    if(requestId) query.set('id','eq.'+requestId);
+    else if(state.value) query.set('status','eq.'+state.value);
     rows = await api('/rest/v1/studio_enquiries?'+query);
     offset = from;
-    redraw();
+    redraw(requestId);
   }
   state.onchange = () => task(()=>load(0));
   filters.append(field('Filter by status',state),button('Refresh',()=>task(()=>load(0))));
   await load(0);
-  editor.replaceChildren(tag('h2','Project enquiries'),tag('p','Confirm call times by email, then record the agreed time and mark the enquiry as booked.','help'),filters,list,previous,next);
+  editor.replaceChildren(tag('h2','Project enquiries'),tag('p','Confirm call times by email, then record the agreed time and mark the enquiry as booked.','help'),...(requestId?[list]:[filters,list,previous,next]));
 }
