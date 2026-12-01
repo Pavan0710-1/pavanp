@@ -32,11 +32,10 @@ body:has(#callStage.call-stage.on) #ai-launch { display:none }
 #project-ai #ai-status { color:#c6cfbc; font-size:.82rem; margin:9px 0 }
 #project-ai textarea { display:block; width:100%; min-height:62px; resize:vertical; margin:3px 0 8px; padding:8px; border:1px solid #657566; border-radius:7px; background:#090e0a; color:inherit; font:inherit }
 #project-ai #ai-log { list-style:none; margin:12px 0; padding:0; display:grid; gap:8px }
-#project-ai .ai-message,#project-ai #ai-draft { padding:10px 12px; border:1px solid #344236; border-radius:10px; background:#18221a }
+#project-ai .ai-message { padding:10px 12px; border:1px solid #344236; border-radius:10px; background:#18221a }
 #project-ai .ai-message[data-role=user] { background:#283321 }
 #project-ai .ai-message :is(b,p) { margin:0 }
 #project-ai .ai-message b { color:#d6e8c4; font-size:.78rem }
-#project-ai #ai-draft { color:#e3ecd9 }
 @media (max-width:600px) {
   #project-ai { inset:auto 8px max(8px, env(safe-area-inset-bottom)); width:calc(100% - 16px); max-height:calc(100dvh - 16px) }
   #project-ai textarea { font-size:16px }

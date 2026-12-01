@@ -110,8 +110,6 @@ Open **`http://localhost:8080`** in your browser.
 - **Email:** [hello@pavanp.me](mailto:hello@pavanp.me)
 - **Location:** Sydney, New South Wales, Australia
 
-## Project AI chat
+## Project guide
 
-Choose **Ask AI → Download and start AI** to get help planning a website. The static site loads a single-thread WebAssembly runtime on demand and downloads the public SmolLM2 360M Instruct model (about 300 MB) from Hugging Face. It needs a modern browser with WebAssembly SIMD and browser storage, plus enough free memory for the model. The browser can reuse cached weights for later sessions. Downloads request model files only; prompts and replies stay in the current tab. The assistant has no access to customer records or account data and cannot send enquiries or book calls.
-
-The model and its Apache 2.0 licence are published at [Hugging Face](https://huggingface.co/HuggingFaceTB/SmolLM2-360M-Instruct-GGUF). The vendored browser runtime is [@wllama/wllama 2.3.7](https://www.npmjs.com/package/@wllama/wllama/v/2.3.7). Its JavaScript and single-thread WASM come from that npm release, with the source-map reference dropped. Licence notices are in `assets/ai/vendor/`.
+Choose **Ask PAVANP** for instant guidance about pages, features, SEO, bookings, ecommerce, interactive design, and the project process. The guide uses a focused knowledge base shipped with the static site, needs no model download or external API, and keeps each conversation in the current tab. It cannot access customer records, send enquiries, book calls, or confirm project-specific prices and dates.
