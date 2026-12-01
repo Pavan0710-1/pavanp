@@ -37,7 +37,7 @@ function act(text,fn,status){
 }
 function noteList(values){const dl=tag('dl');for(const [key,value] of values){dl.append(tag('dt',key),tag('dd',value||'Unavailable'))}return dl}
 function integration(site){return {native:'PAVANP visual editor',registered:'Registered · adapter required','fields-v1':'Field adapter configured'}[site.adapter]}
-const deploymentDates={pavanp:'2026-12-01',plumbing:'2026-12-01',landscaping:'2026-12-01',apex:'2026-12-01',ember:'2026-12-01',outdoorlandscape:'2026-11-27',VYRA:'2026-11-21'};
+const deploymentDates={pavanp:'2026-12-01',plumbing:'2026-12-01',landscaping:'2026-12-01',apex:'2026-12-01',ember:'2026-12-01',estate:'2026-12-01',outdoorlandscape:'2026-11-27',VYRA:'2026-11-21'};
 export async function directory(api,status,admin,id){
   let database=true,sites;
   const inventory=await known();

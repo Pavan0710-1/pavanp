@@ -1,0 +1,21 @@
+.portfolio-visual{min-height:clamp(340px,52vw,720px);padding:clamp(18px,4vw,52px);background:linear-gradient(145deg,#151719,#050607)}
+.portfolio-frame{width:min(92%,980px);position:relative;aspect-ratio:3/2;transform:rotateY(-5deg) rotateX(2deg);transition:transform .6s var(--ease);filter:drop-shadow(0 34px 55px #0009)}
+.portfolio-visual:hover .portfolio-frame{transform:none}
+.portfolio-shot{display:block;object-fit:cover;object-position:top;border:1px solid #ffffff35;background:#111}
+.portfolio-shot-desktop{width:88%;height:88%}
+.portfolio-shot-phone{position:absolute;right:0;bottom:0;width:22%;height:72%;border-radius:clamp(8px,1.5vw,20px);box-shadow:0 18px 40px #000b}
+.portfolio-visual[data-format=mobile] .portfolio-frame{width:min(42%,390px);aspect-ratio:390/844;transform:none}.portfolio-visual[data-format=mobile] .portfolio-shot-desktop{display:none}.portfolio-visual[data-format=mobile] .portfolio-shot-phone{position:static;width:100%;height:100%;border-radius:22px}
+.portfolio-project .preview-label{padding:7px 10px;background:#090b0bbf;backdrop-filter:blur(8px)}
+.portfolio-feature{padding:0;overflow:hidden;background:#101314}
+.portfolio-feature>img{display:block;width:100%;height:100%;object-fit:cover;object-position:top;transition:transform .7s var(--ease)}
+.portfolio-feature:hover>img{transform:scale(1.035)}
+.portfolio-feature .index-caption{position:absolute;inset:auto 0 0;padding:28px 18px 16px;background:linear-gradient(transparent,#050706ed);color:white}
+.portfolio-study .need{max-width:64ch;margin:0 0 clamp(30px,5vw,70px);font-size:clamp(1.05rem,2vw,1.35rem)}
+.portfolio-study>h2:focus{outline:none}
+.portfolio-study .study-screen{background:#111;box-shadow:0 28px 70px #0003}
+.portfolio-study .study-screen img{aspect-ratio:3/2;object-fit:cover;object-position:top;margin:0}
+.portfolio-study .study-screen[data-size=phone]{max-width:390px}.portfolio-study .study-screen[data-size=phone] img{aspect-ratio:390/844}
+.portfolio-study aside h3:not(:first-child){margin-top:1.8rem}.portfolio-study aside ul{padding-left:1.1rem;margin:.65rem 0 1.2rem}.portfolio-study aside li{margin:.45rem 0}
+.portfolio-primary,.portfolio-secondary{display:block;width:fit-content;margin-top:10px;padding:12px 16px;text-decoration:none}
+.portfolio-primary{background:#252923;color:white}.portfolio-secondary{border:1px solid currentColor}
+@media(max-width:760px){.portfolio-frame{width:100%;transform:none}.portfolio-shot-desktop{width:86%;height:82%}.portfolio-shot-phone{width:27%;height:75%}.portfolio-visual{min-height:350px}.portfolio-feature .index-caption{padding-top:40px}}

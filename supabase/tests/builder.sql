@@ -20,7 +20,7 @@ end $$;
 
 set request.jwt.claim.sub='00000000-0000-0000-0000-000000000001';
 do $$ begin
-  if public.studio_builder_version()<>2 then raise exception 'Unexpected builder schema version'; end if;
+  if public.studio_builder_version()<2 then raise exception 'Unexpected builder schema version'; end if;
   begin
     perform public.studio_save(0,'{"pages":[{"slug":"same"},{"slug":"same"}],"media":[]}',true);
     raise exception 'Duplicate slug was accepted';

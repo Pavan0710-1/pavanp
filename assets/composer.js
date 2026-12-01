@@ -1,8 +1,9 @@
-export const studies = {
-  aquaflow: {name:'AquaFlow Plumbing', tone:'aqua'},
-  verdant: {name:'VERDANT Landscaping', tone:'verdant', demo:'https://pavan0710-1.github.io/outdoorlandscape/'},
-  vyra: {name:'VYRA', tone:'vyra', demo:'https://pavan0710-1.github.io/VYRA/'}
-};
+import {cleanPortfolio,portfolioDefaults} from './portfolio-data.js';
+import {signedMedia} from './studio/model.js';
+let portfolio=portfolioDefaults;
+export const studies = {};
+function setPortfolio(value){portfolio=cleanPortfolio(value).filter(project=>project.enabled!==false);for(const key of Object.keys(studies))delete studies[key];for(const project of portfolio)studies[project.id]={name:project.name,tone:project.tone,demo:project.domain}}
+setPortfolio(portfolioDefaults);
 export const goals = ['Get more quotes','Take bookings','Showcase my work'];
 const choices = goals.map((goal,i)=>`<button type="button" data-goal="${i}" aria-pressed="${i===0}">${goal}</button>`).join('');
 const studio = document.querySelector('.composer-demo');
@@ -19,10 +20,19 @@ function compose(index){
   studio.querySelector('[data-open-study]').href='#/work/'+slug;
   studio.querySelector('[data-open-study]').dataset.buildGoal=goals[index];
   sample.innerHTML=gallery
-    ? '<strong>Selected work.</strong><figure><img src="/assets/studies/verdant-desktop.webp" alt="VERDANT website with a layered landscape illustration"><figcaption>VERDANT Landscaping</figcaption></figure><button type="button" data-next>Next project →</button>'
+    ? '<strong>Selected work.</strong><figure><img src="/assets/studies/landscaping-desktop.webp" alt="VERDANT landscape website homepage"><figcaption>VERDANT Landscaping</figcaption></figure><button type="button" data-next>Next project →</button>'
     : booking
     ? '<small>AQUAFLOW / SAMPLE APPOINTMENT</small><strong>Book a visit.</strong><label>Choose a service<select><option>Drain inspection</option><option>Hot water service</option></select></label><fieldset><legend>Example times</legend><button type="button" data-time>9:00 am</button><button type="button" data-time>2:30 pm</button></fieldset><output>Choose a time to preview your booking.</output>'
     : '<small>AquaFlow Plumbing</small><strong>Plumbing help,<br>when you need it.</strong><label>What needs attention?<select><option>Blocked drain</option><option>Hot water</option><option>Leak detection</option></select></label><button type="button" data-quote>Request a quote →</button><output></output>';
+  if(gallery)showGallery(portfolio.find(project=>project.id==='verdant')||portfolio[0]);
+}
+function showGallery(project){
+  const image=sample.querySelector('img'),caption=sample.querySelector('figcaption'),link=studio.querySelector('[data-open-study]');if(!image||!caption||!link)return;
+  if(!project){image.removeAttribute('src');image.alt='';caption.textContent='No published demonstrations';link.href='#/work';return}
+  image.alt=project.name+' website preview';caption.textContent=project.name;link.href='#/work/'+project.id;
+  if(!project.desktopMedia)image.removeAttribute('src');
+  else if(project.desktopMedia.startsWith('/')||/^https:\/\//.test(project.desktopMedia))image.src=project.desktopMedia;
+  else signedMedia(project.desktopMedia).then(url=>image.src=url).catch(()=>image.removeAttribute('src'));
 }
 studio.addEventListener('click',event=>{
   const button=event.target.closest('button');
@@ -30,11 +40,8 @@ studio.addEventListener('click',event=>{
   if(button.hasAttribute('data-goal'))return compose(Number(button.dataset.goal));
   if(button.hasAttribute('data-next')){
     const image=sample.querySelector('img');
-    const slug=image.src.includes('verdant')?'vyra':'verdant';
-    image.src='/assets/studies/'+slug+'-desktop.webp';
-    image.alt=studies[slug].name+' website preview';
-    sample.querySelector('figcaption').textContent=studies[slug].name;
-    studio.querySelector('[data-open-study]').href='#/work/'+slug;
+    const current=portfolio.findIndex(project=>project.desktopMedia&&image.src.includes(project.desktopMedia.split('/').pop()));
+    showGallery(portfolio[(current+1)%portfolio.length]);
   }else if(button.hasAttribute('data-quote')){
     button.hidden=true;
     const path=document.createElement('div');
@@ -49,6 +56,7 @@ studio.addEventListener('click',event=>{
 });
 sample.addEventListener('change',()=>{sample.querySelector('output').textContent=''});
 compose(0);
+addEventListener('studio:portfolio',event=>{setPortfolio(event.detail?.projects);if(studio.dataset.mode==='gallery')showGallery(portfolio[0])});
 
 const paths=document.createElement('div');
 paths.className='service-starts';
@@ -72,68 +80,3 @@ labNav.setAttribute('aria-label','Workshop entrances');
 labNav.innerHTML='<button type="button" data-target=".wave-controls input">Shape a wave ↓</button><button type="button" data-target="#sT">Try a tool ↓</button><a href="#/games">Play a game →</a>';
 document.querySelector('[data-p=lab] .lede').after(labNav);
 labNav.onclick=event=>{const target=event.target.dataset.target;if(target)document.querySelector(target)?.focus()};
-
-export function installStudies(){
-  const work=document.querySelector('.page[data-p=work]');
-  const cases=[...work.querySelectorAll('.sales-case')];
-  const detail=document.createElement('section');
-  detail.className='study-sheet';
-  work.append(detail);
-  const ids=Object.keys(studies);
-  for(const [i,id] of ids.entries()){
-    const href='#/work/'+id;
-    document.querySelector('.index-'+studies[id].tone).href=href;
-    const gallery=work.querySelector('.show-visual.'+studies[id].tone).closest('article');
-    gallery.dataset.studyId=id;
-    const link=document.createElement('a');
-    link.href=href;link.className='show-link';link.textContent='Inspect the study ↗';
-    gallery.querySelector('[data-style]').replaceWith(link);
-    cases[i].querySelector('[data-case-preview]').replaceWith(link.cloneNode(true));
-  }
-  const desk=work.querySelector('.desk-cover');
-  const deskLink=document.createElement('a');
-  deskLink.textContent='Read the study ↗';deskLink.href='#/work/aquaflow';
-  work.querySelector('.desk-caption').append(deskLink);
-  new MutationObserver(()=>{deskLink.href='#/work/'+(desk.dataset.study==='aqua'?'aquaflow':desk.dataset.study)}).observe(desk,{attributes:true,attributeFilter:['data-study']});
-  function render(){
-    const id=location.hash.split('/')[2],study=studies[id];
-    const active=location.hash.startsWith('#/work/')&&ids.includes(id);
-    work.classList.toggle('reading-study',active);
-    detail.hidden=!active;
-    if(!active)return;
-    const source=cases[ids.indexOf(id)];
-    detail.dataset.study=id;
-    detail.innerHTML=`<a href="#/work">← All work</a><small>Website concept</small><h2 tabindex="-1"></h2><p class="need"></p><div class="study-layout"><div class="study-board">
-      <div class="study-devices" role="group" aria-label="Preview size"><button aria-pressed="true" data-size="desktop">Desktop</button><button aria-pressed="false" data-size="phone">Phone</button></div><div class="study-screen"></div></div>
-      <aside><h3>Design decision</h3><p class="decision"></p><a data-build-study="${id}" href="#/plan">Build my brief from this →</a></aside></div>`;
-    detail.querySelector('h2').textContent=source.querySelector('summary b').textContent;
-    detail.querySelector('.need').textContent=source.querySelector('.case-challenge').textContent;
-    detail.querySelector('.decision').textContent=source.querySelector('.case-design').textContent;
-    const screen=detail.querySelector('.study-screen');
-    if(study.demo){
-      screen.innerHTML=`<img src="/assets/studies/${id}-desktop.webp" alt="${study.name} desktop screenshot">`;
-    }else{
-      screen.innerHTML='<div class="aqua-sheet"><small>Reconstructed design study</small><strong>Water, handled with <i>quiet precision.</i></strong><p>Blocked drains · Hot water · Leak detection</p><span>Request a callback →</span></div>';
-    }
-    const override=work.querySelector('[data-study-id="'+id+'"] .studio-demo-link');
-    if(override || study.demo){
-      const launch=document.createElement('a');
-      launch.href=override?.href || study.demo;launch.textContent='Open working demo ↗';screen.append(launch);
-    }
-    const original=source.querySelector('[data-case]');
-    const cta=detail.querySelector('[data-build-study]');
-    if(original.href!==new URL('#/plan',location.href).href)cta.href=original.href;
-    if(original.textContent!=='Start with this design ↗')cta.textContent=original.textContent;
-    scrollTo(0,0);
-    requestAnimationFrame(()=>detail.querySelector('h2')?.focus({preventScroll:true}));
-  }
-  detail.addEventListener('click',event=>{
-    const device=event.target.closest('[data-size]');
-    if(!device)return;
-    detail.querySelectorAll('[data-size]').forEach(b=>b.setAttribute('aria-pressed',String(b===device)));
-    detail.querySelector('.study-screen').dataset.size=device.dataset.size;
-    const img=detail.querySelector('img');
-    if(img){img.src='/assets/studies/'+detail.dataset.study+'-'+device.dataset.size+'.webp';img.alt=studies[detail.dataset.study].name+' '+device.dataset.size+' screenshot'}
-  });
-  addEventListener('hashchange',render);addEventListener('studio:route',render);addEventListener('studio:site',render);render();
-}

@@ -1,5 +1,7 @@
-import {request} from './studio/model.js';
-import {goals,installStudies} from './composer.js';
+import {request,safeLink,tag} from './studio/model.js';
+import {goals} from './composer.js';
+import {cleanPortfolio,portfolioDefaults} from './portfolio-data.js';
+import {installPortfolio} from './portfolio.js';
 
 const form = document.getElementById('cform');
 const work = document.getElementById('workRest');
@@ -113,66 +115,35 @@ byId('cfgGoal').addEventListener('change',event=>suggest(event.target.value));
 restorePlanner();showContext();
 
 if (work) {
+  // Put the current business portfolio before the preserved experimental Work
+  // introduction so visitors reach the live demonstrations immediately.
+  work.closest('.page')?.prepend(work);
   const cases = document.createElement('section');
   cases.id = 'sales-cases';
   cases.className = 'sales-cases';
-  cases.innerHTML = `<p class="cinema-label">Design case studies</p><h2>Three briefs. Three approaches.</h2>
-  <p>These concept studies show design decisions you can try in the portfolio or adapt in the configurator.</p>
-  <div class="sales-cases-list">
-    <details class="sales-case"><summary><b>AquaFlow Plumbing</b><span>Service-led design</span></summary><div>
-     <p class="case-challenge">Help a homeowner find the right service and request a callback quickly.</p>
-     <p class="case-design">A short service index, prominent enquiry action and simple language give urgent visitors a clear next step.</p>
-     <a class="cta" href="#/plan" data-case="AquaFlow Plumbing" data-case-industry="Local business" data-case-style="Modern" data-case-palette="Ocean blue">Start with this design ↗</a>
-     <button type="button" class="cta" data-case-preview="aqua">Preview AquaFlow</button></div></details>
-    <details class="sales-case"><summary><b>Verdant Landscaping</b><span>Editorial portfolio</span></summary><div>
-     <p class="case-challenge">Show the quality of outdoor projects and guide visitors towards a design enquiry.</p>
-     <p class="case-design">An image-led layout, calm palette and dedicated project stories give visitors room to explore the work.</p>
-     <a class="cta" href="#/plan" data-case="Verdant Landscaping" data-case-industry="Local business" data-case-style="Minimal" data-case-palette="Forest green">Start with this design ↗</a>
-     <button type="button" class="cta" data-case-preview="verdant">Preview Verdant</button></div></details>
-    <details class="sales-case"><summary><b>VYRA</b><span>Drink concept</span></summary><div>
-     <p class="case-challenge">Help visitors recognise a new drink and explore its flavours.</p>
-     <p class="case-design">The bottle sits beside an oversized headline on desktop. A restrained dark background keeps the lime packaging in focus as the visitor moves into the flavour collection.</p>
-     <a class="cta" href="#/plan" data-case="VYRA" data-case-industry="Creative studio" data-case-style="Bold" data-case-palette="Electric violet">Start with this design ↗</a>
-     <button type="button" class="cta" data-case-preview="vyra">Preview VYRA</button></div></details>
-  </div>`;
+  const label=tag('p','Demonstration case studies','cinema-label'),heading=tag('h2'),intro=tag('p'),list=tag('div',null,'sales-cases-list');
+  intro.textContent='These are concept websites, not paid customer projects. Explore the live builds, inspect the design choices or carry one into your own project brief.';
+  cases.append(label,heading,intro,list);
+  function renderCases(value){
+    const projects=cleanPortfolio(value).filter(project=>project.enabled!==false);
+    heading.textContent=projects.length+' demonstrations. '+projects.length+' distinct approaches.';
+    list.replaceChildren();
+    for(const project of projects){
+      const details=tag('details',null,'sales-case'),summary=tag('summary'),body=tag('div');
+      summary.append(tag('b',project.name),tag('span',project.industry));
+      body.append(tag('p',project.overview,'case-challenge'),tag('p',project.design,'case-design'));
+      const inspect=tag('a','Inspect the project ↗','cta');inspect.href='#/work/'+project.id;
+      const plan=tag('a','Start with this direction ↗','cta');plan.href='#/plan';Object.assign(plan.dataset,{case:project.name,caseIndustry:project.businessType,caseStyle:project.style,casePalette:project.palette});
+      body.append(inspect,plan);
+      const live=safeLink(project.domain);if(live){const launch=tag('a','View live website ↗','cta');launch.href=live;launch.target='_blank';launch.rel='noopener';body.append(launch)}
+      details.append(summary,body);list.append(details);
+    }
+  }
+  renderCases(portfolioDefaults);
+  addEventListener('studio:portfolio',event=>renderCases(event.detail?.projects));
   work.append(cases);
-  installStudies();
+  installPortfolio(portfolioDefaults);
 }
-
-const caseDialog = document.createElement('dialog');
-caseDialog.className = 'sales-demo-dialog';
-caseDialog.setAttribute('aria-labelledby','sales-demo-title');
-caseDialog.innerHTML = `<header><p>Interactive website concept</p><button type="button" class="cta" data-demo-close>Close preview</button></header>
-  <div class="sales-demo-site"><nav aria-label="Concept pages"><button type="button" data-demo-page="home" aria-pressed="true">Home</button><button type="button" data-demo-page="details" aria-pressed="false">Explore the offer</button></nav>
-  <section><h2 id="sales-demo-title"></h2><p></p><ul hidden></ul><button type="button" class="cta" data-demo-page="details">Explore the offer</button><a class="cta" href="#/contact" data-case-enquiry>Enquire about this style ↗</a></section></div>`;
-document.body.append(caseDialog);
-const sampleSites = {
-  aqua:{brand:'AquaFlow Plumbing',headline:'Get it flowing again.',intro:'Find a service and request a callback from a clean, mobile-first home page.',details:['Urgent plumbing','Blocked drains','Maintenance and repairs']},
-  verdant:{brand:'Verdant Landscaping',headline:'Make room to grow.',intro:'An editorial portfolio for gardens, outdoor rooms and landscape design.',details:['Garden design','Outdoor living','Planting plans']},
-  vyra:{brand:'VYRA',headline:'Build a bolder identity.',intro:'A creative studio concept that leads with a distinct brand voice and a clear project enquiry path.',details:['Brand direction','Digital experiences','Campaign design']}
-};
-let activePreview;
-function renderSample(page) {
-  const sample = sampleSites[activePreview];
-  const details = page==='details';
-  caseDialog.dataset.concept = activePreview;
-  caseDialog.querySelector('h2').textContent = details ? sample.brand + ' · What we do' : sample.headline;
-  caseDialog.querySelector('section p').textContent = details ? 'A sample offer page with clear choices and one enquiry path.' : sample.intro;
-  const list = caseDialog.querySelector('ul');
-  list.hidden = !details;
-  list.replaceChildren(...sample.details.map(text=>{
-    const item = document.createElement('li');
-    item.textContent = text;
-    return item;
-  }));
-  caseDialog.querySelector('section button').hidden = details;
-  for (const button of caseDialog.querySelectorAll('nav button')) button.setAttribute('aria-pressed',String(button.dataset.demoPage===page));
-}
-caseDialog.addEventListener('click',event=>{
-  const button = event.target.closest('button');
-  if(button?.matches('[data-demo-close]')) caseDialog.close();
-  if(button?.matches('[data-demo-page]')) renderSample(button.dataset.demoPage);
-});
 
 for (const button of document.querySelectorAll('[data-sales-viewport]')) {
   button.addEventListener('click', () => {
@@ -297,17 +268,10 @@ if (form) {
     } else if (click.matches('[data-book-request]')) {
       kind.value = 'call';
     } else if (click.matches('[data-case]')) {
-      attachment.study = click.closest('details').querySelector('summary b').textContent;
+      attachment.study = click.dataset.case;
       if(!plannerTouched)for (const [id,field] of [['cfgIndustry','caseIndustry'],['cfgStyle','caseStyle'],['cfgPalette','casePalette']]) byId(id).value = click.dataset[field];
-      suggest(byId('cfgGoal').value||goals[click.dataset.case==='AquaFlow Plumbing'?0:2]);
+      suggest(byId('cfgGoal').value||goals[click.dataset.caseIndustry==='Hospitality'?1:click.dataset.caseIndustry==='Local business'?0:2]);
       byId('cfgStyle').dispatchEvent(new Event('change'));
-    } else if (click.matches('[data-case-preview]')) {
-      activePreview = click.dataset.casePreview;
-      renderSample('home');
-      caseDialog.showModal();
-    } else if (click.matches('[data-case-enquiry]')) {
-      attachment.study = sampleSites[activePreview].brand;
-      caseDialog.close();
     } else return;
     renderAttachment();
     renderRequestType();

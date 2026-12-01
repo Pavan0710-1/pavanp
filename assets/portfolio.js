@@ -1,0 +1,100 @@
+import {cleanPortfolio,portfolioDefaults} from './portfolio-data.js';
+import {signedMedia,tag,safeLink} from './studio/model.js';
+
+let projects=cleanPortfolio(portfolioDefaults),installed=false;
+const legacyStudies=[{
+  id:'vyra',name:'VYRA',industry:'Product',businessType:'Creative studio',tone:'vyra',style:'Bold',palette:'Electric violet',enabled:true,
+  domain:'https://pavan0710-1.github.io/VYRA/',desktopMedia:'/assets/studies/vyra-desktop.webp',phoneMedia:'/assets/studies/vyra-phone.webp',
+  overview:'A drinks concept that pairs bright packaging with a flavour-led product story.',
+  design:'The bottle sits beside oversized type on desktop while a restrained dark background keeps the vivid packaging and flavour collection in focus.',
+  features:'Flavour collection\nProduct storytelling\nResponsive campaign layout',technology:'Semantic HTML\nResponsive CSS\nProgressive JavaScript'
+}];
+const work=()=>document.querySelector('.page[data-p=work]');
+const lines=value=>String(value||'').split(/\n+/).map(item=>item.trim()).filter(Boolean).slice(0,20);
+function media(img,path){
+  if(!path)return;
+  if(path.startsWith('/')||/^https:\/\//.test(path)){img.src=path;return}
+  signedMedia(path).then(url=>img.src=url).catch(()=>{img.alt+=' (image unavailable)'});
+}
+function action(label,href,cls='show-link'){
+  const node=tag('a',label,cls);node.href=href;return node;
+}
+function metadata(project){
+  const title=project?project.name+' Website Concept | Pavan Patel':'Website Design Concepts for Five Industries | Pavan Patel';
+  const description=project?project.overview.slice(0,160):'Explore live website demonstrations for plumbing, landscaping, restaurants, automotive detailing and real estate, plus interactive games and creative experiments.';
+  document.title=title;for(const selector of ['meta[name="description"]','meta[property="og:description"]','meta[name="twitter:description"]'])document.querySelector(selector)?.setAttribute('content',description);
+  for(const selector of ['meta[property="og:title"]','meta[name="twitter:title"]'])document.querySelector(selector)?.setAttribute('content',title);
+}
+function projectCard(project){
+  const article=tag('article',null,'show-project portfolio-project');
+  article.dataset.category='portfolio';article.dataset.industry=project.industry.toLowerCase();article.dataset.portfolio=project.id;
+  const visual=tag('div',null,'show-visual portfolio-visual '+project.tone);visual.dataset.tilt='';
+  const frame=tag('div',null,'portfolio-frame');
+  const desktop=tag('img',null,'portfolio-shot portfolio-shot-desktop');desktop.alt=project.name+' desktop homepage';desktop.loading='lazy';desktop.width=1440;desktop.height=960;media(desktop,project.desktopMedia);
+  const phone=tag('img',null,'portfolio-shot portfolio-shot-phone');phone.alt=project.name+' mobile homepage';phone.loading='lazy';phone.width=390;phone.height=844;media(phone,project.phoneMedia);
+  frame.append(desktop,phone);visual.append(frame,tag('span','DEMONSTRATION WEBSITE · CONCEPT','preview-label'));
+  const meta=tag('div',null,'show-meta'),copy=tag('div');copy.append(tag('span',project.industry+' · Website concept','lab accent'),tag('h3',project.name),tag('p',project.overview));
+  const controls=tag('div',null,'show-actions');controls.append(action('Inspect project ↗','#/work/'+project.id));
+  const live=safeLink(project.domain);if(live){const link=action('View live website ↗',live);link.target='_blank';link.rel='noopener';controls.append(link)}
+  const similar=action('Request a similar website ↗','#/contact');similar.dataset.project=project.name;controls.append(similar);meta.append(copy,controls);article.append(visual,meta);return article;
+}
+function renderGrid(){
+  const grid=work()?.querySelector('.show-grid');if(!grid)return;
+  grid.querySelectorAll('[data-portfolio]').forEach(node=>node.remove());
+  const legacy=new Set(portfolioDefaults.map(item=>item.name));
+  grid.querySelectorAll('.show-project').forEach(node=>{if(legacy.has(node.querySelector('.show-meta h3')?.textContent))node.remove()});
+  const before=grid.firstChild;
+  for(const project of projects.filter(item=>item.enabled!==false))grid.insertBefore(projectCard(project),before);
+  const vyra=[...grid.querySelectorAll('.show-project:not([data-portfolio])')].find(node=>node.querySelector('h3')?.textContent.trim()==='VYRA');
+  const explore=vyra?.querySelector('[data-style]');if(explore){const inspect=action('Inspect project ↗','#/work/vyra');explore.replaceWith(inspect)}
+  const filters=work().querySelector('.show-filters');
+  if(filters){
+    filters.querySelectorAll('[data-portfolio-filter]').forEach(node=>node.remove());
+    const anchor=filters.querySelector('[data-filter=creative]');
+    for(const industry of [...new Set(projects.filter(item=>item.enabled!==false).map(item=>item.industry))]){
+      const button=tag('button',industry);button.type='button';button.dataset.filter='industry:'+industry.toLowerCase();button.dataset.portfolioFilter='';button.setAttribute('aria-pressed','false');filters.insertBefore(button,anchor);
+    }
+  }
+}
+function renderFeatured(){
+  const rail=document.querySelector('#studio-index .index-scenes');if(!rail)return;
+  rail.querySelectorAll('[data-portfolio-feature]').forEach(node=>node.remove());
+  const before=rail.firstChild;
+  for(const project of projects.filter(item=>item.enabled!==false&&item.featured).slice(0,6)){
+    const link=action('', '#/work/'+project.id,'index-scene portfolio-feature');link.dataset.portfolioFeature=project.id;
+    const image=tag('img');image.alt='';image.loading='lazy';image.width=720;image.height=480;media(image,project.desktopMedia);
+    const caption=tag('div',null,'index-caption');caption.append(tag('strong',project.name),tag('span',project.industry+' website concept ↗'));link.append(image,caption);rail.insertBefore(link,before);
+  }
+  rail.querySelectorAll('.index-scene:not([data-portfolio-feature])').forEach(node=>{if(node.matches('.index-aqua,.index-verdant,.index-vyra'))node.remove()});
+}
+function study(){
+  const page=work();if(!page)return;
+  let detail=page.querySelector('.portfolio-study');if(!detail){detail=tag('section',null,'study-sheet portfolio-study');page.append(detail)}
+  const id=location.hash.split('/')[2],project=[...projects,...legacyStudies].find(item=>item.id===id&&item.enabled!==false),active=location.hash.startsWith('#/work/')&&Boolean(project);
+  page.classList.toggle('reading-study',active);detail.hidden=!active;if(!active){if(document.body.dataset.rk==='work')metadata();return}
+  metadata(project);
+  detail.dataset.study=project.tone;detail.replaceChildren();
+  detail.append(action('← All work','#/work'),tag('small','Demonstration website · '+project.industry));
+  const title=tag('h2',project.name);title.tabIndex=-1;detail.append(title,tag('p',project.overview,'need'));
+  const layout=tag('div',null,'study-layout'),board=tag('div',null,'study-board'),devices=tag('div',null,'study-devices');devices.setAttribute('role','group');devices.setAttribute('aria-label','Preview size');
+  for(const [size,label] of [['desktop','Desktop'],['phone','Mobile']]){const button=tag('button',label);button.type='button';button.dataset.size=size;button.setAttribute('aria-pressed',String(size==='desktop'));devices.append(button)}
+  const screen=tag('div',null,'study-screen'),image=tag('img');image.alt=project.name+' desktop screenshot';image.width=1440;image.height=960;media(image,project.desktopMedia);screen.append(image);board.append(devices,screen);
+  const aside=tag('aside');aside.append(tag('h3','Design direction'),tag('p',project.design));
+  for(const [heading,value] of [['Key functionality',project.features],['Technology',project.technology]]){aside.append(tag('h3',heading));const list=tag('ul');for(const item of lines(value))list.append(tag('li',item));aside.append(list)}
+  const live=safeLink(project.domain);if(live){const launch=action('View live website ↗',live,'portfolio-primary');launch.target='_blank';launch.rel='noopener';aside.append(launch)}
+  const brief=action('Request a similar website ↗','#/plan','portfolio-secondary');Object.assign(brief.dataset,{case:project.name,caseIndustry:project.businessType,caseStyle:project.style,casePalette:project.palette});aside.append(brief);
+  const enquire=action('Start a project enquiry ↗','#/contact','portfolio-secondary');enquire.dataset.project=project.name;aside.append(enquire);
+  layout.append(board,aside);detail.append(layout);
+  devices.onclick=event=>{const button=event.target.closest('[data-size]');if(!button)return;devices.querySelectorAll('button').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));screen.dataset.size=button.dataset.size;image.alt=project.name+' '+button.dataset.size+' screenshot';media(image,button.dataset.size==='phone'?project.phoneMedia:project.desktopMedia)};
+  scrollTo(0,0);requestAnimationFrame(()=>title.focus({preventScroll:true}));
+}
+function render(next){
+  projects=cleanPortfolio(next);window.PPPortfolio=projects.map(project=>({...project}));
+  let graph=document.querySelector('#portfolio-jsonld');if(!graph){graph=document.createElement('script');graph.id='portfolio-jsonld';graph.type='application/ld+json';document.head.append(graph)}
+  graph.textContent=JSON.stringify({'@context':'https://schema.org','@type':'ItemList',name:'PAVANP demonstration websites',itemListElement:projects.filter(item=>item.enabled!==false).map((project,index)=>({'@type':'ListItem',position:index+1,item:{'@type':'CreativeWork',name:project.name,description:project.overview,genre:project.industry,url:project.domain||'https://pavanp.me/#/work/'+project.id}}))});
+  renderGrid();renderFeatured();study();
+}
+export function installPortfolio(next=portfolioDefaults){
+  if(!installed){installed=true;addEventListener('hashchange',study);addEventListener('studio:route',study);addEventListener('studio:portfolio',event=>render(event.detail?.projects));}
+  render(next);
+}

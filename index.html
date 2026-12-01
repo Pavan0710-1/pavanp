@@ -424,6 +424,7 @@ nav.top .links a { font-size:12px; opacity:1 }
 <link rel="stylesheet" href="/assets/sales.css">
 <link rel="stylesheet" href="/assets/cohesive.css">
 <link rel="stylesheet" href="/assets/composer.css">
+<link rel="stylesheet" href="/assets/portfolio.css">
 <link rel="stylesheet" href="/assets/ai/chat.css">
 </head>
 <body class="lock" data-rk="home">
@@ -570,7 +571,7 @@ const PT=[.14,.31,.48,.65,.82],DISC=['Speed is a feature. Good means a main-cont
 
 /* ================= ROUTES + SEO ================= */
 const RD=[['home','/','Home','Web Designer Sydney | Website Design & SEO | Pavan Patel','Pavan Patel is a Sydney web designer and developer. Fast, accessible, search-friendly websites with custom design, SEO, 3D and free web tools.','Pavan Patel: Web Designer and Developer in Sydney',220,'minor'],
-['work','/work','Work','Web Design Concept Work & 3D Examples | Pavan Patel','Fly through concept builds by Sydney web designer Pavan Patel: dashboards, 3D landing pages, kinetic type and fast storefronts.','Web design concept work and 3D website examples',196,'phryg'],
+['work','/work','Work','Website Design Concepts for Five Industries | Pavan Patel','Explore live website demonstrations for plumbing, landscaping, restaurants, automotive detailing and real estate, plus interactive games and creative experiments.','Live website design demonstrations and creative work',196,'phryg'],
 ['services','/services','Services','Web Design, Development & SEO Services Sydney | Pavan Patel','Website design, custom development, redesigns, SEO, performance, accessibility and 3D experiences from Sydney designer-developer Pavan Patel.','Web design, development and SEO services in Sydney',246.9,'dorian'],
 ['features','/features','Features','Website Features: 3D, Sound, Accounts, Games | Pavan Patel','Signature website features Pavan Patel builds: 3D worlds, scroll-reactive sound, accounts, accessibility settings and browser games.','Unique website features: 3D, sound, accounts and games',261.6,'lydian'],
 ['guides','/guides','Guides','Website Design & SEO Guides for Small Business | Pavan Patel','Plain-English guides: website cost, choosing a web designer, SEO basics, site speed, local SEO, accessibility and homepage content.','Website design and SEO guides for small businesses',233,'dorian'],
@@ -593,7 +594,7 @@ const ROUTES={},H2R={};RD.forEach(r=>{ROUTES[r[0]]={h:r[1],n:r[2],t:r[3],d:r[4],
 H2R['/game'] = 'games';
 const ORDER=['home','services','work','features','guides','process','seo','games','lab','plan','insights','about','contact'],NOINDEX=['login','signup','reset','account','settings'];
 const pathOf=k=>ROUTES[k].h==='/'?'/':ROUTES[k].h+'/',hrefOf=k=>PATHS?pathOf(k):'#'+ROUTES[k].h,urlOf=k=>ORIGIN+(PATHS?pathOf(k):'/');
-function routeNow(){if(/^#\/work\/(aquaflow|verdant|vyra)$/.test(location.hash))return 'work';let r;if(PATHS){const p=location.pathname.replace(/index\.html$/,'').replace(/\/+$/,'');r=H2R[p||'/']||'home'}else r=H2R[location.hash.replace(/^#/,'')||'/']||'home';return r==='explore'&&!G?'home':r}
+function routeNow(){if(/^#\/work\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(location.hash))return 'work';let r;if(PATHS){const p=location.pathname.replace(/index\.html$/,'').replace(/\/+$/,'');r=H2R[p||'/']||'home'}else r=H2R[location.hash.replace(/^#/,'')||'/']||'home';return r==='explore'&&!G?'home':r}
 function navTo(k){if(k==='account'&&A.user)tab='profile';if(PATHS){history.pushState(null,'',pathOf(k));go(k)}else location.hash='#'+ROUTES[k].h}
 const faqLD=a=>({'@type':'FAQPage',mainEntity:a.map(x=>({'@type':'Question',name:strip(x[0]),acceptedAnswer:{'@type':'Answer',text:strip(x[1])}}))});
 function seoUpdate(k){const R=ROUTES[k],url=urlOf(k),set=(s,a,v)=>{const e=$(s);if(e)e.setAttribute(a,v)};
@@ -1110,7 +1111,7 @@ if(T.id==='playBtn'||T.id==='playBtn2'){window.PPCommands&&PPCommands.openGame('
   else if(g('data-lo')!==null)logout();
   else if(g('data-ex')!==null){const b=new Blob([JSON.stringify({exported:new Date().toISOString(),user:{name:A.user.name,email:A.user.email},data:d},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='pavanp-me-data.json';a.click()}
   else if(g('data-del')!==null){const out=$('#mDel');if(($('#delC').value||'').trim()!=='DELETE')return msg(out,'Type DELETE in the box first.');try{if(cloud)await CF('/rest/v1/pp_profiles?id=eq.'+A.user.id,{method:'DELETE'},A.tok);else{const us=U.get();delete us[A.user.email];U.set(us);store.set(dK(A.user.id),'')}await logout();toast('Account deleted')}catch(err){msg(out,err.message)}}}
- const a=T.closest('a[href]');if(a){const h=a.getAttribute('href');let rk=null;if(h.startsWith('#/'))rk=H2R[h.slice(1)];else if(PATHS&&h.startsWith('/')&&!h.startsWith('//'))rk=H2R[h.replace(/\/+$/,'')||'/'];if(rk){e.preventDefault();menuToggle(false);if(rk===RK)scrollTo({top:0,behavior:RM?'auto':'smooth'});else navTo(rk)}}});
+ const a=T.closest('a[href]');if(a){const h=a.getAttribute('href');let rk=null;if(h.startsWith('#/'))rk=H2R[h.slice(1)];else if(PATHS&&h.startsWith('/')&&!h.startsWith('//'))rk=H2R[h.replace(/\/+$/,'')||'/'];if(rk){e.preventDefault();menuToggle(false);if(rk===RK){if(RK==='work'&&location.hash!==h)location.hash=h;else scrollTo({top:0,behavior:RM?'auto':'smooth'})}else navTo(rk)}}});
 document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='messageText'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();const form=$('#messageForm');if(form)form.requestSubmit()}});
 document.addEventListener('input',e=>{const t=e.target;
  if(t.id==='messageText'){socialDraft=t.value;sendTyping(!!t.value);clearTimeout(t._typingStop);t._typingStop=setTimeout(()=>sendTyping(false),1200)}
@@ -1185,6 +1186,7 @@ function initWidgets(){
 /* ---------- Palette, menu, steps, work ---------- */
 const cmd=$('#cmd'),cin=$('#cmdIn'),clist=$('#cmdList');let cmdSel=0,cmdItems=[];
 function cmdAll(){const a=[];Object.keys(ROUTES).forEach(k=>{if(k==='explore'&&(NOGL||SAVE))return;a.push({n:'Go to '+ROUTES[k].n,s:'page',f:()=>navTo(k)})});GUIDES.forEach(g=>a.push({n:'Guide: '+g[1],s:'guide',f:()=>{navTo('guides');setTimeout(()=>{const t=$('#gd-'+g[0]);t&&t.scrollIntoView({behavior:'smooth'})},1700)}}));
+(window.PPPortfolio||[]).forEach(project=>a.push({n:'Project: '+project.name+' — '+project.industry,s:'website concept',f:()=>{location.hash='/work/'+project.id}}));
 a.push(
   {n:'Play Packet Run (3D)',s:'game',f:()=>GAME.start()},
   {n:'Play Bug Storm (2D)',s:'game',f:()=>BS.start()},
@@ -1534,7 +1536,7 @@ requestAnimationFrame(tick);addEventListener('pagehide',()=>{G&&safe(()=>G.dispo
 </script>
   <script>
 (()=>{
-const work=document.getElementById('workRest');if(!work)return;work.addEventListener('click',e=>{const f=e.target.closest('[data-filter]');if(f){work.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b===f)));work.querySelectorAll('.show-project').forEach(p=>p.hidden=p.dataset.studioHidden==='true'||(f.dataset.filter!=='all'&&p.dataset.category!==f.dataset.filter));return}const d=e.target.closest('[data-device]');if(d){work.querySelectorAll('[data-device]').forEach(b=>b.setAttribute('aria-pressed',String(b===d)));work.querySelectorAll('.show-visual').forEach(visual => visual.dataset.format = d.dataset.device);work.querySelector('[data-device-stage]')?.classList.toggle('mobile',d.dataset.device==='mobile');return}const p=e.target.closest('button[data-palette]');if(p){work.querySelectorAll('button[data-palette]').forEach(b=>b.setAttribute('aria-pressed',String(b===p)));const stage=work.querySelector('[data-device-stage]');if(stage)stage.dataset.palette=p.dataset.palette;return}const style=e.target.closest('[data-style]');if(style){const card=style.closest('.show-project');const study = work.querySelector('.design-playground');
+const work=document.getElementById('workRest');if(!work)return;work.addEventListener('click',e=>{const f=e.target.closest('[data-filter]');if(f){work.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b===f)));work.querySelectorAll('.show-project').forEach(p=>{const filter=f.dataset.filter,industry=filter.startsWith('industry:')?filter.slice(9):'';p.hidden=p.dataset.studioHidden==='true'||(filter!=='all'&&(industry?p.dataset.industry!==industry:p.dataset.category!==filter))});return}const d=e.target.closest('[data-device]');if(d){work.querySelectorAll('[data-device]').forEach(b=>b.setAttribute('aria-pressed',String(b===d)));work.querySelectorAll('.show-visual').forEach(visual => visual.dataset.format = d.dataset.device);work.querySelector('[data-device-stage]')?.classList.toggle('mobile',d.dataset.device==='mobile');return}const p=e.target.closest('button[data-palette]');if(p){work.querySelectorAll('button[data-palette]').forEach(b=>b.setAttribute('aria-pressed',String(b===p)));const stage=work.querySelector('[data-device-stage]');if(stage)stage.dataset.palette=p.dataset.palette;return}const style=e.target.closest('[data-style]');if(style){const card=style.closest('.show-project');const study = work.querySelector('.design-playground');
   const stage = study.querySelector('[data-device-stage]');
   const title = card.querySelector('h3').textContent;
   const palette = {aqua:'tide', verdant:'moss'}[style.dataset.style] || 'signal';

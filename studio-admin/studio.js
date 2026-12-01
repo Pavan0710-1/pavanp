@@ -4,11 +4,12 @@ import {openInbox} from './inbox.js';
 import {openCrm} from './crm.js';
 import {catalogues, request, native, pageRecord, blockRecord, nativeTargets, kinds, tag, safeLink, signedMedia, destination} from '../assets/studio/model.js';
 import {fitWidths, spacing, blockLayouts, effects, triggers, templates, pageSlug, slugPattern, uuidPattern, resolvePage} from '../assets/studio/builder.js';
+import {portfolioDefaults,portfolioRecord} from '../assets/portfolio-data.js';
 
 const byId = id => document.getElementById(id);
 const status = message => { byId('status').textContent = message; };
 let documentDraft, revision, selected, previewTimer, previewSequence = 0, fieldSequence = 0;
-let view = 'page', dirty = false, busy = false, builderReady = false;
+let view = 'page', dirty = false, busy = false, builderReady = false, portfolioReady = false;
 const current = () => documentDraft.pages.find(page => page.id === selected);
 
 const controls=new WeakMap();
@@ -131,9 +132,19 @@ function removeItem(list,item,question){
 function initialise(stored){
   documentDraft = stored;
   documentDraft.site ||= {};
+  documentDraft.site.portfolio ||= structuredClone(portfolioDefaults);
   documentDraft.components ||= [];
   documentDraft.templates ||= [];
   for(const page of documentDraft.pages){
+    page.catalogue ||= {};
+    if(page.route==='home'&&page.catalogue['Featured projects']&&!page.catalogue['Other featured projects']){
+      const legacy=page.catalogue['Featured projects'],item=legacy.find(entry=>entry.name==='NIGHTLINE')||legacy[3];
+      page.catalogue['Other featured projects']=item?[{...item,name:'NIGHTLINE',index:0}]:[];delete page.catalogue['Featured projects'];
+    }
+    if(page.route==='work'&&page.catalogue.Projects&&!page.catalogue['Other projects']){
+      const legacy=page.catalogue.Projects,schema=catalogues.work['Other projects'];
+      page.catalogue['Other projects']=schema.names.map((name,index)=>{const item=legacy.find(entry=>entry.name===name);return item&&{...item,name,index}}).filter(Boolean);delete page.catalogue.Projects;
+    }
     page.blocks ||= [];
     page.sections ||= [];
     for(const entry of nativeTargets(page)){
@@ -203,6 +214,7 @@ function drawLibrary(){
   byId('library').replaceChildren(...documentDraft.media.filter(media=>(media.name+' '+(media.folder||'')).toLowerCase().includes(byId('media-search').value.toLowerCase())).map(media=>{
     const line = tag('div');
     const usage=documentDraft.pages.filter(p=>p.blocks.some(b=>b.media===media.path)).map(p=>p.title);
+    if(documentDraft.site.portfolio?.some(project=>project.desktopMedia===media.path||project.phoneMedia===media.path))usage.push('Portfolio');
     line.append(tag('p',media.name),tag('small',[media.path.split('.').pop().toUpperCase(),media.size && Math.ceil(media.size/1024)+' KB',...usage].filter(Boolean).join(' · ')),action('Open',()=>task(async()=>{
       const tab = window.open('about:blank','_blank');
       if(!tab) throw Error('Allow a new tab to open the media.');
@@ -211,7 +223,7 @@ function drawLibrary(){
       catch(error) { tab.close(); throw error; }
     })),action('Remove',()=>{
       const inUse = documentDraft.pages.some(p=>p.sections.some(s=>Object.values(s.visual||{}).some(v=>v.media===media.path))) || documentDraft.pages.some(page=>page.blocks.some(block=>block.media===media.path)) ||
-        documentDraft.components.some(item=>item.block.media===media.path) ||
+        documentDraft.components.some(item=>item.block.media===media.path) || documentDraft.site.portfolio?.some(project=>project.desktopMedia===media.path||project.phoneMedia===media.path) ||
         documentDraft.templates.some(item=>item.design.blocks.some(block=>block.media===media.path));
       if(inUse) return status('Remove this media from its sections before removing it from the library.');
       removeItem(documentDraft.media,media,'Remove the file from the library? Published versions keep their files.');
@@ -411,6 +423,26 @@ function siteEditor(editor){
     editor.append(card);
   });
   editor.append(action('Add navigation link',()=>{links.push({label:'',url:'',pageId:'',position:'both'});mark();draw();}));
+  const portfolio=(site.portfolio ||= structuredClone(portfolioDefaults));
+  editor.append(tag('h3','Portfolio demonstrations'),tag('p','These projects appear on the homepage, Work page, project guide and enquiry journey. Upload screenshots in the Media library, then choose them here.','help'));
+  if(!portfolioReady)editor.append(tag('p','Portfolio drafts can be prepared here. Apply Supabase migration 007 before publishing portfolio changes.','help'));
+  const mediaOptions=()=>[['','None'],...documentDraft.media.filter(media=>/\.(jpg|jpeg|png|webp|avif)$/i.test(media.path)).map(media=>[media.path,media.name])];
+  for(const [index,project] of portfolio.entries()){
+    const card=tag('details'),summary=tag('summary',project.name||'Untitled project');
+    const desktop=[[project.desktopMedia,project.desktopMedia?'Current built-in screenshot':'None'],...mediaOptions()].filter((item,i,list)=>list.findIndex(row=>row[0]===item[0])===i);
+    const phone=[[project.phoneMedia,project.phoneMedia?'Current built-in screenshot':'None'],...mediaOptions()].filter((item,i,list)=>list.findIndex(row=>row[0]===item[0])===i);
+    card.append(summary,field(project,'enabled','Visible',{type:'checkbox'}),field(project,'featured','Feature on homepage',{type:'checkbox'}),
+      field(project,'name','Project name',{refresh:()=>summary.textContent=project.name||'Untitled project'}),field(project,'id','URL name'),
+      field(project,'industry','Industry'),field(project,'businessType','Planner business type',{values:['Local business','Creative studio','Professional services','Hospitality','Online store','Community organisation']}),
+      field(project,'domain','Live HTTPS website'),field(project,'overview','Project overview',{multiline:true}),field(project,'design','Design explanation',{multiline:true}),
+      field(project,'features','Key features (one per line)',{multiline:true}),field(project,'technology','Technology (one per line)',{multiline:true}),
+      field(project,'style','Planner style',{values:['Modern','Minimal','Luxury','Bold','Creative','Futuristic']}),
+      field(project,'palette','Planner palette',{values:['Signal lime','Ocean blue','Forest green','Warm neutral','Electric violet']}),
+      field(project,'tone','Presentation tone',{values:['aqua','verdant','ember','apex','estate','nightline','nova']}),
+      field(project,'desktopMedia','Desktop screenshot',{values:desktop}),field(project,'phoneMedia','Mobile screenshot',{values:phone}));
+    const bar=orderButtons(portfolio,index);bar.append(action('Remove project',()=>removeItem(portfolio,project,'Remove this portfolio project from the draft?')));card.append(bar);editor.append(card);
+  }
+  editor.append(action('Add demonstration website',()=>{portfolio.push(portfolioRecord());mark();draw();}));
 }
 
 function componentEditor(editor){
@@ -540,6 +572,16 @@ async function save(publish){
       throw Error('Each navigation link needs a label and a valid page or URL.');
     }
   }
+  const projectIds=new Set();
+  for(const project of content.site.portfolio || []){
+    project.id=String(project.id||'').trim().toLowerCase();project.name=String(project.name||'').trim();project.domain=String(project.domain||'').trim();
+    if(!project.name || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(project.id) || projectIds.has(project.id))throw Error('Each portfolio project needs a name and unique URL name using letters, numbers and hyphens.');
+    projectIds.add(project.id);
+    if(project.domain){let url;try{url=new URL(project.domain)}catch{}if(!url||url.protocol!=='https:')throw Error('Use a full HTTPS live website address for '+project.name+'.')}
+    for(const key of ['desktopMedia','phoneMedia'])if(project[key]&&!project[key].startsWith('/assets/')&&!content.media.some(media=>media.path===project[key]))throw Error('Choose a valid Media library screenshot for '+project.name+'.');
+    if(project.enabled&&(!project.desktopMedia||!project.phoneMedia))throw Error('Choose desktop and mobile screenshots before making '+project.name+' visible.');
+  }
+  if(publish&&!portfolioReady&&JSON.stringify(content.site.portfolio||[])!==JSON.stringify(portfolioDefaults))throw Error('Apply Supabase migration 007 before publishing portfolio changes. Your draft has not been published.');
   if(!builderReady){ delete content.components;delete content.site;delete content.templates; }
   const next = await api('/rest/v1/rpc/studio_save',{method:'POST',body:JSON.stringify({expected:revision,content,publish_now:publish})});
   revision=next;
@@ -660,7 +702,7 @@ async function boot(){
   const [draft] = await api('/rest/v1/studio_draft?select=revision,document');
   revision=draft.revision;
   if(!revision && !draft.document.pages.length) draft.document.pages=Object.keys(native).map(route=>pageRecord(route[0].toUpperCase()+route.slice(1),route));
-  try { builderReady = await api('/rest/v1/rpc/studio_builder_version',{method:'POST',body:'{}'})>=2; }
+  try { const version=await api('/rest/v1/rpc/studio_builder_version',{method:'POST',body:'{}'});builderReady=version>=2;portfolioReady=version>=3; }
   catch (error) {
     if (error.status !== 404) throw error;
   }
@@ -670,7 +712,7 @@ async function boot(){
   await history();
   byId('console').hidden=false;
   status('Draft revision '+revision);
-  byId('builder-version').textContent = builderReady ? 'Builder ready' : 'Advanced builder needs the Studio Builder migration';
+  byId('builder-version').textContent = !builderReady ? 'Advanced builder needs the Studio Builder migration' : portfolioReady ? 'Builder and portfolio publishing ready' : 'Builder ready · portfolio publishing needs migration 007';
   const route = businessRoute();
   if(route) await task(()=>openBusiness(...route));
 }

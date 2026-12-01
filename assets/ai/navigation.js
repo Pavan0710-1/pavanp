@@ -7,7 +7,6 @@ const review = {label:'Build my brief',operation:'review'};
 const services = link('Compare services','services');
 const contact = link('Contact Pavan','contact');
 const reply = (body,...actions) => ({body,actions});
-const names = {aquaflow:'aquaflow',verdant:'verdant',vyra:'vyra'};
 const tools = {contrast:'#cFg',palette:'#pM',type:'#tB',snippet:'#sT',synth:'#yW',wave:'.wave-controls input'};
 export function toolControl(id){return document.querySelector(tools[id] || '#no-guide-tool')}
 export function newContext(){return {notes:[],study:'',goal:'',service:'',topic:'',subject:'',route:''}}
@@ -17,13 +16,14 @@ export function guideReply(question,s){
   const q=question.toLowerCase().replace(/plummer|plumer|plumbr/g,'plumber').replace(/landscpa/g,'landscap').replace(/prcing/g,'pricing').replace(/gmae/g,'game');
   const route=location.hash.slice(2);
   if(s.route!==route){s.topic='';s.subject='';s.route=route}
-  const projects=publicRows('.sales-case').map(el=>{
-    const original=el.querySelector('[data-case]').dataset.case.toLowerCase().split(' ')[0];
-    return {id:names[original],name:text(el,'summary b'),decision:text(el,'.case-design')};
+  const managed=(window.PPPortfolio||[]).filter(project=>project.enabled!==false).map(project=>({id:project.id,name:project.name,industry:project.industry,decision:project.design||project.overview||'',domain:project.domain}));
+  const projects=managed.length?managed:publicRows('.sales-case').map(el=>{
+    const href=el.querySelector('a[href^="#/work/"]')?.getAttribute('href')||'';
+    return {id:href.split('/').pop(),name:text(el,'summary b'),industry:text(el,'summary span'),decision:text(el,'.case-design')};
   }).filter(p=>p.id);
   const current=projects.find(p=>'work/'+p.id===route);
   const prev=projects.find(p=>p.name===s.study);
-  const specific=projects.find(p=>q.includes(p.id));
+  const specific=projects.find(p=>q.includes(p.id)||q.includes(p.name.toLowerCase())||q.includes(p.industry.toLowerCase()));
   const starts=publicRows('.service-starts article');
   const game=(id)=>{s.topic='game';s.subject=id;const name=id==='bug'?'Bug Storm':'Packet Run';return reply(name+(id==='bug'?' is an arcade game. Drag to move on a phone and it fires automatically.':' is a 3D runner. Steer with your finger and tap PING to dash.'),{label:'Open game',operation:'game',id},link('All games','games'))};
   if(/private|password|unpublished|chat history|my messages|customer records/.test(q))return reply('I can explain the public site. Private messages, enquiries and account records are only available through the appropriate signed-in screens.',link('Open account','account'));
@@ -56,10 +56,10 @@ export function guideReply(question,s){
   if(/which one|which service|compare services/.test(q))return reply(starts.map(el=>text(el,'h3')+' — '+text(el,'p')).join('\n\n'),services,review);
   const ref=specific||current||prev;
   if(/demo|working example/.test(q)&&ref){
-    const href=studies[ref.id]?.demo;
+    const href=ref.domain||studies[ref.id]?.demo;
     return reply(href?'Try the published '+ref.name+' concept.':'This project is a reconstructed study. You can inspect its layout on the project page.',href?{label:'Open demo',href}:link('View project','work/'+ref.id));
   }
-  const trade=/plumb|landscap|garden|more (enquir|inquir|quote)|quote requests|my business|i run|i own/.test(q);
+  const trade=/plumb|landscap|garden|restaurant|dining|automotive|detailing|real estate|property|more (enquir|inquir|quote)|quote requests|my business|i run|i own/.test(q);
   let p=specific||(/this|like|design|example|decision/.test(q)?current:null);
   if(/another/.test(q)&&projects.length){
     if(!prev&&!current)return reply('Another project or a game?',link('Explore work','work'),link('Explore games','games'));
@@ -67,12 +67,11 @@ export function guideReply(question,s){
   }
   if(!p && /show.*(work|project|example)|portfolio/.test(q))p=projects[0];
   if(trade||p){
-    p ||= projects.find(item=>item.id===(/garden|landscap/.test(q)?'verdant':'aquaflow'));
+    p ||= projects.find(item=>item.id===(/garden|landscap/.test(q)?'verdant':/restaurant|dining/.test(q)?'ember':/auto|detail/.test(q)?'apex':/estate|property/.test(q)?'estate':'aquaflow'));
     if(p){
       if(trade){remember(s,question);s.goal=/booking/.test(q)?'Take bookings':/showcase/.test(q)?'Showcase my work':'Get more quotes'}
       s.study=p.name;s.topic='project';
-      const approach=p.id==='verdant'?'Lead with a finished garden, show the service area and place a short enquiry form beside the project photos. ':p.id==='aquaflow'?'Put common jobs and a callback form first so a homeowner can act on a phone. ':'Let the product imagery lead. ';
-      return reply(approach+p.name+' is a concept. '+p.decision,link('View project','work/'+p.id),review);
+      return reply(p.name+' is clearly identified as a demonstration concept. '+p.decision,link('View project','work/'+p.id),review);
     }
   }
   if(/budget|must.have|we need|i need|by (march|june|christmas)|https?:\/\//.test(q)||s.topic==='redesign'&&!q.includes('?')){remember(s,question);s.topic='brief';return reply('Added to your brief for review.',review)}
