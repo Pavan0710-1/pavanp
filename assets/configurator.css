@@ -4,7 +4,7 @@
 .configure-main { padding:clamp(16px,3vw,36px); }
 .configure-steps { display:flex;flex-wrap:wrap;gap:6px;margin-bottom:27px; }
 .configure-steps button { padding:8px 10px;min-height:36px;font-size:10px;letter-spacing:.04em; }
-.configure-steps [aria-current] { background:#ffa874;color:#25150d;border-color:#ffa874; }
+.configure .configure-steps button[aria-current] { background:#ffa874;color:#25150d;border-color:#ffa874; }
 .configure-step h3 { font:700 clamp(24px,3vw,42px)/1.1 var(--sg);letter-spacing:-.04em;margin-bottom:18px; }
 .configure-step label { display:block;color:#f4e5d4; }
 .configure-field,.configure-step > label { margin:12px 0; }
