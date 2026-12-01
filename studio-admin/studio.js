@@ -742,11 +742,11 @@ try{mode(localStorage.getItem('pp-editor-mode')==='light')}catch{}
 byId('appearance').onclick=()=>{mode(!document.body.classList.contains('light'));try{localStorage.setItem('pp-editor-mode',document.body.classList.contains('light')?'light':'dark')}catch{}};
 byId('studio-search').oninput=e=>{
   const q=e.target.value.trim().toLowerCase(),results=byId('search-results');results.replaceChildren();if(!q)return;
-  const nodes=document.querySelectorAll('#pages button,.business-nav button,#editor label,#editor summary');
+  const nodes=document.querySelectorAll('#pages button,.business-nav button,#site,#components,#newPage,.studio-sidebar details > summary,#editor label,#editor summary');
   for(const target of [...nodes].filter(n=>!n.hidden&&n.textContent.toLowerCase().includes(q)).slice(0,15)){
     results.append(action((target.querySelector('span')?.textContent||target.textContent).slice(0,60),()=>{
       for(let n=target;n;n=n.parentElement)if(n.tagName==='DETAILS')n.open=true;
-      if(target.tagName==='BUTTON')target.click();else (target.querySelector('input,textarea,select')||target).focus();
+      if(target.tagName==='BUTTON')target.click();else if(target.tagName==='SUMMARY'){target.parentElement.open=true;target.focus()}else (target.querySelector('input,textarea,select')||target).focus();
     }));
   }
 };
