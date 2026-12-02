@@ -115,3 +115,5 @@ Open **`http://localhost:8080`** in your browser.
 ## Project guide
 
 Choose **Ask PAVANP** for instant guidance about pages, features, SEO, bookings, ecommerce, interactive design, and the project process. The guide uses a focused knowledge base shipped with the static site, needs no model download or external API, and keeps each conversation in the current tab. It cannot access customer records, send enquiries, book calls, or confirm project-specific prices and dates.
+
+Run the business, verify database setup and take an approved brief through website registration and delivery using the [PAVANP operating guide](OPERATIONS.md).
