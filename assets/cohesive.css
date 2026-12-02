@@ -1,4 +1,13 @@
 /* Cohesive studio layer: project states and durable-brief UI. */
+#exit {visibility:hidden}
+body[data-rk=explore] #exit {
+  visibility:visible;
+  top:calc(74px + env(safe-area-inset-top));
+  right:var(--m);
+  min-height:44px;
+  display:inline-flex;
+  align-items:center;
+}
 .work-skip:focus-visible { outline:2px solid var(--a); outline-offset:4px }
 
 .work-skip {
@@ -62,4 +71,9 @@ body:not([data-rk=home]) #welcome-note { display:none }
   #menu a { font-size:clamp(1.2rem,7vh,2rem); padding:5px 0 }
   .show-controls { position:static }
   .work-skip { bottom:12px }
+}
+
+@media(max-width:600px) {
+  .ui-bl {display:none} /* Theme and audio controls are also available in Settings. */
+  html #toTop,html.touch #toTop {bottom:calc(64px + env(safe-area-inset-bottom))}
 }

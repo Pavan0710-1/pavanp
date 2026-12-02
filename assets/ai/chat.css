@@ -3,7 +3,7 @@
 #ai-launch {
   position:fixed;
   z-index:120;
-  inset:auto max(18px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) auto;
+  inset:auto max(84px, env(safe-area-inset-right)) max(44px, env(safe-area-inset-bottom)) auto;
   display:flex;
   align-items:center;
   gap:9px;
@@ -31,7 +31,9 @@
 }
 #ai-launch:hover { border-color:var(--a,#dcff54); transform:translateY(-1px) }
 body:is(.lock,.menu-open,.playing,.playing2,[data-rk=explore],[data-rk=login],[data-rk=signup],[data-rk=reset]) #ai-launch,
-body:has(#callStage.call-stage.on) #ai-launch { display:none }
+body:has(#callStage.call-stage.on) #ai-launch,
+body:is([data-rk=settings],[data-rk=account]) #ai-launch { display:none }
+@media(min-width:761px){body[data-rk=home] #ai-launch{bottom:84px}}
 
 #project-ai {
   box-sizing:border-box;
@@ -145,7 +147,7 @@ body:has(#callStage.call-stage.on) #ai-launch { display:none }
 @media (max-width:600px) {
   #ai-launch {
     right:max(12px,env(safe-area-inset-right));
-    bottom:max(64px,calc(54px + env(safe-area-inset-bottom)));
+    bottom:calc(12px + env(safe-area-inset-bottom));
     min-height:44px;
     padding:0 14px;
     font-size:.74rem;

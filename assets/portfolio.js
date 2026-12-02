@@ -73,6 +73,8 @@ function study(){
   const match = location.hash.match(/^#\/work\/([a-z0-9]+(?:-[a-z0-9]+)*)$/);
   const project = match && [...projects,...legacyStudies.filter(item=>!projects.some(managed=>managed.id===item.id))].find(item=>item.id===match[1]&&item.enabled!==false);
   const active = Boolean(match);
+  const entering=active && detail.dataset.slug!==match[1];
+  if(active)detail.dataset.slug=match[1];else delete detail.dataset.slug;
   page.classList.toggle('reading-study',active);detail.hidden=!active;if(!active){if(document.body.dataset.rk==='work')metadata();return}
   if (!project) {
     document.title = 'Project unavailable | PAVANP';
@@ -97,7 +99,7 @@ function study(){
   const enquire=action('Start a project enquiry ↗','#/contact','portfolio-secondary');enquire.dataset.project=project.name;aside.append(enquire);
   layout.append(board,aside);detail.append(layout);
   devices.onclick=event=>{const button=event.target.closest('[data-size]');if(!button)return;devices.querySelectorAll('button').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));screen.dataset.size=button.dataset.size;image.alt=project.name+' '+button.dataset.size+' screenshot';media(image,button.dataset.size==='phone'?project.phoneMedia:project.desktopMedia)};
-  scrollTo(0,0);requestAnimationFrame(()=>title.focus({preventScroll:true}));
+  if(entering){scrollTo(0,0);requestAnimationFrame(()=>detail.querySelector('h2')?.focus({preventScroll:true}))}
 }
 function render(next){
   projects=cleanPortfolio(next);window.PPPortfolio=[...projects,...legacyStudies.filter(legacy=>!projects.some(project=>project.id===legacy.id))].map(project=>({...project}));
