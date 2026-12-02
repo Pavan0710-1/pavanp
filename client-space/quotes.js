@@ -6,7 +6,7 @@ function cents(value){
  return Number(whole)*100+Number(decimal.padEnd(2,'0'));
 }
 export async function quotations(parent,{project,staff,readOnly,read,rpc,form,button,load}){
- const quotes=await read('ops_quotes','select=*&project_id=eq.'+project.id+'&order=version.desc');
+ const quotes=await read('ops_quotes','select=*&project_id=eq.'+project.id+'&order=version.desc'+(readOnly?'&state=neq.Draft':''));
  if(!quotes.length)parent.append(tag('p','No quotations available for this project.'));
  for(const q of quotes){
   const sheet=tag('article',null,'card quote');parent.append(sheet);

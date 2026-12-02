@@ -538,6 +538,7 @@ async function brief() {
   }
   const gallery=card("Design references");
   const samples=await fetch('/studio-admin/site-directory.json').then(r=>r.ok?r.json():[]).catch(()=>[]);
+  if(!gallery.isConnected)return;
   const demos=samples.filter(s=>s.category==='Demonstration');
   const choices=tag('div',null,'reference-list');gallery.append(choices);
   for(const demo of demos){const a=external(demo.name,demo.domain);const image=tag('img');image.src='/studio-admin/previews/'+demo.repository.split('/').pop().toLowerCase()+'.webp';image.loading='lazy';image.alt='';a.prepend(image);choices.append(a)}
