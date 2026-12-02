@@ -47,6 +47,7 @@ def fetch(url,deadline,method='GET',allowed=None):
         start=time.monotonic()
         with socket.create_connection((address,443),remaining(deadline)) as raw:
             with ssl.create_default_context().wrap_socket(raw,server_hostname=host) as tls:
+                expiry=tls.getpeercert()['notAfter']
                 def stop():
                     try: tls.shutdown(socket.SHUT_RDWR)
                     except OSError: pass
@@ -72,7 +73,7 @@ def fetch(url,deadline,method='GET',allowed=None):
                         body=response.read(MAX_BYTES+1)
                         if len(body)>MAX_BYTES: raise ValueError('Document exceeds the 512 KiB analysis limit.')
                     return dict(url=url,headers=headers,chain=chain,code=response.status,ms=ms,
-                                expiry=tls.getpeercert()['notAfter'],body=body)
+                                expiry=expiry,body=body)
                 finally:
                     timer.cancel()
                     conn.close()
