@@ -156,6 +156,10 @@ html[data-studio-transition=dissolve]::view-transition-new(root) { animation-nam
 @keyframes studio-focus { from { opacity:.3; filter:blur(5px); transform:scale(1.04) } }
 @keyframes studio-fade-out { to { opacity:0 } }
 @keyframes studio-fade-in { from { opacity:0 } }
+@media(prefers-reduced-motion:no-preference){
+  html[data-studio-transition=focus]:not(.pp-rm,[data-studio-motion=off]) .page.on{animation:studio-focus var(--route-duration,300ms) ease-out}
+  html[data-studio-transition=dissolve]:not(.pp-rm,[data-studio-motion=off]) .page.on{animation:studio-fade-in var(--route-duration,300ms) ease-out}
+}
 nav.top .links { justify-content:safe flex-end; overflow-x:auto; scrollbar-width:none }
 #menu { justify-content:safe center }
 .hero-arrow { position:relative; display:inline-block; width:12px; height:12px; border-top:1px solid; border-right:1px solid }
