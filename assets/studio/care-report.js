@@ -23,6 +23,14 @@ export function renderReport(parent,data){
   const latest=data.history[0],plan=data.plan;
   report.append(tag('h3','Website health'),tag('p',health({...latest,hours:data.hours})+' · last observation '+stamp(latest?.checked_at)),
     tag('p','TLS certificate expiry · '+stamp(latest?.tls_until)),historyChart(data.history));
+  const counts={up:0,failed:0,unverified:0};
+  for(const row of data.history)counts[row.outcome]++;
+  if(data.history.length)report.append(tag('p',data.history.length+' observations · '+counts.up+' available · '+counts.failed+' failed · '+counts.unverified+' unverified'));
+  const transitions=data.history.filter(row=>row.alert);
+  if(transitions.length){
+    report.append(tag('h3','Downtime and recovery'));
+    for(const row of transitions)report.append(tag('p',stamp(row.checked_at)+' · '+row.alert));
+  }
   if(latest?.links)report.append(tag('p',latest.broken_count+' confirmed broken of '+latest.links+' sampled links.'));
   report.append(tag('h3','Maintenance plan'),tag('p',plan?plan.name:'No plan assigned.'));
   if(plan){report.append(tag('p',plan.services.join(' · ')),tag('p',plan.limits));if(plan.monthly_aud!=null)report.append(tag('p',plan.price_kind+' · '+Number(plan.monthly_aud).toLocaleString('en-AU',{style:'currency',currency:'AUD'})+' / month'))}
