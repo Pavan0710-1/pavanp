@@ -4,7 +4,7 @@ export async function openToday(root,api,status){
  root.hidden=false;root.replaceChildren(tag('h1','Command Centre'));
  const nav=tag('nav',null,'web-actions');root.append(nav);
  function link(label,path){const a=tag('a',label);a.href=path;return a}
- nav.append(link('CRM','#crm'),link('Enquiries','#requests'),link('Websites and templates','?websites'),link('Care','?care'),link('Visual editor','./'));
+ nav.append(link('Operations & calendar','?operations'),link('CRM','#crm'),link('Enquiries','#requests'),link('Websites and templates','?websites'),link('Care','?care'),link('Visual editor','./'));
  for(const a of nav.querySelectorAll('a[href^="#"]'))a.href='./'+a.getAttribute('href');
  const filters=tag('div',null,'web-actions'),search=tag('input'),type=tag('select');search.type='search';search.placeholder='Search records';search.setAttribute('aria-label','Search operations');type.setAttribute('aria-label','Record type');type.add(new Option('All records',''));filters.append(search,type);root.append(filters);
  const scope=tag('p');root.append(scope);const list=tag('section');root.append(list);
@@ -32,6 +32,10 @@ export async function openToday(root,api,status){
  for(const w of websites){const latest=checks.find(c=>c.site_id===w.id);row('Website',w.name+(latest?' · '+latest.outcome+' at '+new Date(latest.checked_at).toLocaleString():''),'?website='+w.id)}
  for(const t of care)row('Maintenance',t.title,'?website='+t.site_id,t.due_on);
  for(const a of activity)row('Recent activity',a.title,'./#crm');
+ const renewalCutoff=new Date(Date.now()+365*86400000).toISOString().slice(0,10);
+ const scheduled=await get('infrastructure_records','id,title,kind,due_on,reminder_days,state:attributes->>state&archived=eq.false&due_on=lte.'+renewalCutoff+'&order=due_on,id');
+ const {day,withinReminder}=await import('./operations/model.js');
+ for(const r of scheduled)if(!['Verified live','Deployed'].includes(r.state)&&withinReminder(r,day()))row('Operations reminder',r.title+' · '+r.kind,'?operations&record='+r.id,r.due_on);
  for(const k of [...new Set(rows.map(r=>r.kind))].sort())type.add(new Option(k,k));
  rows.sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||a.title.localeCompare(b.title));
  function draw(){list.replaceChildren();const filtered=rows.filter(r=>(!type.value||r.kind===type.value)&&(r.title+' '+r.kind).toLowerCase().includes(search.value.toLowerCase()));scope.textContent=filtered.length+' matching records · dated work first';

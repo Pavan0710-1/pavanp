@@ -4,7 +4,7 @@ Start your working day in [Today](https://pavanp.me/studio-admin/?today). Choose
 
 ## Activate and check the installation
 
-1. Open the SQL Editor in the existing Supabase project. Run the read-only [installation check](supabase/installation-check.sql). Compare the 16 object markers with the project's migration history. A marker identifies a schema object. Check deployed definitions if an installation was interrupted or applied manually.
+1. Open the SQL Editor in the existing Supabase project. Run the read-only [installation check](supabase/installation-check.sql). Compare the object markers with the project's migration history. A marker identifies a schema object. Check deployed definitions if an installation was interrupted or applied manually.
 2. Back up the database and private Storage objects. Rehearse outstanding changes on an isolated copy. Apply only missing files in [migration order](supabase/migrations/). The project-to-website workflow requires **016**, after **001–015**. Do not run the test fixtures in production.
 3. Enrol your verified user UUID using the [Studio activation instructions](supabase/README.md). Sign in through the normal account screen. Keep Studio membership restricted to staff. For a customer, use the CRM invitation or verified account association. To revoke customer access, unlink the account and cancel outstanding invitations.
 4. Exercise a controlled customer project before accepting orders. Confirm a stored enquiry, owner-only records, customer access, private downloads, publishing and restoration. Use a second account to check isolation. If the schema exists but Studio reports it missing, verify project identity, grants and the PostgREST schema cache before retrying.
@@ -37,3 +37,5 @@ Restore a website snapshot to a draft, inspect the website identity, preview it,
 The approved build workflow runs in the browser and existing Supabase database. It requires no AI key, worker or new subscription. Custom source changes and initial independent-site deployment still need a developer or an authorised host operator. Studio publishes supported content through the installed adapter.
 
 Care scheduling uses GitHub Actions, the secret `CARE_RUNNER_TOKEN` and the repository variable `CARE_HOSTS`. Scheduled Intelligence also requires `INTELLIGENCE_SCHEDULE=enabled` and a per-site schedule. Confirm a successful workflow **and** a stored observation. Check Supabase storage and egress, Actions usage and hosting quotas in the owner's actual provider plans. [Scheduler setup](supabase/README.md#activate-the-database-and-scheduler)
+
+Open [Studio Operations](https://pavanp.me/studio-admin/?operations) for renewals, provider references, expenses, changes, internal documentation and incidents. Apply migration 017 after the 16 core migrations and follow the [Operations Centre guide](studio-admin/operations/README.md).
