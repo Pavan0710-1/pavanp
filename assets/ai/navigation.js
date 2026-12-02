@@ -56,10 +56,11 @@ export function guideReply(question,s){
     if(row){s.service=type;s.topic='redesign';return reply(text(row,'h3')+' starts with '+text(row,'p').replace(/^./,c=>c.toLowerCase())+' What’s causing the most trouble on the current site?',services,review)}
   }
   if(/which one|which service|compare services/.test(q))return reply(starts.map(el=>text(el,'h3')+' — '+text(el,'p')).join('\n\n'),services,review);
-  const ref=specific||current||prev;
-  if(/demo|working example/.test(q)&&ref){
+  if(/demo|working example/.test(q)){
+    const ref=specific||projects.find(project=>phrase(q,project.industry))||current||prev;
+    if(!ref)return reply('Choose an industry to see its website demonstration.',link('Browse demonstrations','work'));
     const href=ref.domain||studies[ref.id]?.demo;
-    return reply(href?'Try the published '+ref.name+' concept.':'This project is a reconstructed study. You can inspect its layout on the project page.',href?{label:'Open demo',href}:link('View project','work/'+ref.id));
+    return reply(href?'Try the published '+ref.name+' concept.':'You can inspect the website design on its project page.',href?{label:'Open demo',href}:link('View project','work/'+ref.id));
   }
   const proposal=intake(question,q,s,projects);
   if(proposal){
