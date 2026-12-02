@@ -60,6 +60,13 @@ bkcore.hexgl.Gameplay = function(opts)
 		self.hud != null && self.hud.updateTime(self.timer.getElapsedTime());
 		var cp = self.checkPoint();
 
+		var gates = self.track.checkpoints.list;
+		var expected = gates[(gates.indexOf(self.previousCheckPoint) + 1) % gates.length];
+		if(cp === expected) {
+			var elapsed = self.timer.time.elapsed;
+			if (self.onSector) self.onSector(cp, elapsed - self.sectorStarted);
+			self.sectorStarted = elapsed;
+		}
 		if(cp == self.track.checkpoints.start && self.previousCheckPoint == self.track.checkpoints.last)
 		{
 			self.previousCheckPoint = cp;
@@ -80,7 +87,7 @@ bkcore.hexgl.Gameplay = function(opts)
 					self.hud != null && self.hud.display("Final lap", 0.5);
 			}
 		}
-		else if(cp != -1 && cp != self.previousCheckPoint)
+		else if(cp === expected)
 		{
 			self.previousCheckPoint = cp;
 			//self.hud.display("Checkpoint", 0.5);
@@ -123,6 +130,9 @@ bkcore.hexgl.Gameplay.prototype.start = function(opts)
 	this.shipControls.active = false;
 
 	this.previousCheckPoint = this.track.checkpoints.start;
+	this.lapTimes = [];
+	this.lapTimeElapsed = 0;
+	this.sectorStarted = 0;
 
 	this.raceData = new bkcore.hexgl.RaceData(this.track.name, this.mode, this.shipControls);
 	if(this.mode == 'replay')

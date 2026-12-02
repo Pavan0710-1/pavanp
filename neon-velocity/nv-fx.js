@@ -3,7 +3,7 @@
 (function(){
   var $=function(id){return document.getElementById(id)};
   var F={shake:0,fov:null,baseFov:null,lastShield:null,dome:0,domeHold:0,parts:[],prevStep:-1,goT:0,launchDone:false,fwdDownT:0,
-         driftKey:false,drifting:false,driftStart:0,setL:false,setR:false,lastT:performance.now(),flash:0,muted:localStorage.getItem('nv-mute')=='1'};
+         driftKey:false,drifting:false,driftStart:0,setL:false,setR:false,lastT:performance.now(),flash:0,muted:localStorage.getItem('nv-mute')!=='0'};
   window.NVFx=F;
   var X=function(){return window.NVExtras&&NVExtras.state||{}};
   function G(){var g=window.hexGL;return g&&g.gameplay&&g.components&&g.components.shipControls?g:null}
@@ -224,7 +224,7 @@
       try{launchTick(g,now);driftTick(g,now);safeTick(g,now);damageTick(g);domeTick(g,dts)}catch(e){console.warn('fx',e)}
       Audio.engine(g.gameplay.step==4&&c.active?c.speedRatio:0,nitroActive());
     }else Audio.engine(0,false);
-    drawFx(g,dts);
+    if(g&&g.active)drawFx(g,dts);
   }
   requestAnimationFrame(frame);
 
@@ -274,8 +274,8 @@
   // The original MP3 music clashes with the synthwave loop; mute keeps game sounds silent too.
   var origPlay=bkcore.Audio.play;
   bkcore.Audio.play=function(id){if(id=='bg'||F.muted)return;return origPlay.apply(this,arguments)};
-  var mb=document.createElement('div');mb.id='nv-mute';
-  function muteLabel(){mb.textContent=F.muted?'SOUND OFF (M)':'SOUND ON (M)'}
+  var mb=document.createElement('button');mb.type='button';mb.id='nv-mute';
+  function muteLabel(){mb.setAttribute('aria-pressed',String(!F.muted));mb.textContent=F.muted?'SOUND OFF (M)':'SOUND ON (M)'}
   function toggleMute(){F.muted=!F.muted;localStorage.setItem('nv-mute',F.muted?'1':'0');muteLabel();if(Audio.master)Audio.master.gain.value=F.muted?0:0.8;if(F.muted){['wind','boost'].forEach(function(id){try{bkcore.Audio.stop(id)}catch(e){}})}}
   mb.onclick=function(e){e.stopPropagation();Audio.unlock();toggleMute()};muteLabel();document.body.appendChild(mb);
 

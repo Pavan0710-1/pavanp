@@ -97,7 +97,9 @@ function study(){
   const live=safeLink(project.domain);if(live){const launch=action('View live website ↗',live,'portfolio-primary');launch.target='_blank';launch.rel='noopener';aside.append(launch)}
   const brief=action('Request a similar website ↗','#/plan','portfolio-secondary');Object.assign(brief.dataset,{case:project.name,caseIndustry:project.businessType,caseStyle:project.style,casePalette:project.palette});aside.append(brief);
   const enquire=action('Start a project enquiry ↗','#/contact','portfolio-secondary');enquire.dataset.project=project.name;aside.append(enquire);
+  const bookmark=tag('button','☆ Save project','portfolio-secondary');bookmark.type='button';bookmark.dataset.saveStudy='';aside.append(bookmark);
   layout.append(board,aside);detail.append(layout);
+  window.dispatchEvent(new Event('studio:bookmark-ready'));
   devices.onclick=event=>{const button=event.target.closest('[data-size]');if(!button)return;devices.querySelectorAll('button').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));screen.dataset.size=button.dataset.size;image.alt=project.name+' '+button.dataset.size+' screenshot';media(image,button.dataset.size==='phone'?project.phoneMedia:project.desktopMedia)};
   if(entering){scrollTo(0,0);requestAnimationFrame(()=>detail.querySelector('h2')?.focus({preventScroll:true}))}
 }
@@ -106,6 +108,17 @@ function render(next){
   let graph=document.querySelector('#portfolio-jsonld');if(!graph){graph=document.createElement('script');graph.id='portfolio-jsonld';graph.type='application/ld+json';document.head.append(graph)}
   graph.textContent=JSON.stringify({'@context':'https://schema.org','@type':'ItemList',name:'PAVANP demonstration websites',itemListElement:projects.filter(item=>item.enabled!==false).map((project,index)=>({'@type':'ListItem',position:index+1,item:{'@type':'CreativeWork',name:project.name,description:project.overview,genre:project.industry,url:project.domain||'https://pavanp.me/#/work/'+project.id}}))});
   renderGrid();renderFeatured();study();
+  const spot=document.querySelector('.hero-project');
+  const pick=projects.find(item=>item.enabled!==false&&item.featured&&item.desktopMedia);
+  if(spot){
+    spot.hidden=!pick;
+    if(pick){
+      spot.href='#/work/'+pick.id;
+      spot.querySelector('strong').textContent=pick.name;
+      const image=tag('img');image.alt='';image.width=720;image.height=480;
+      spot.querySelector('img')?.remove();spot.prepend(image);media(image,pick.desktopMedia);
+    }
+  }
 }
 export function installPortfolio(next=portfolioDefaults){
   if(!installed){installed=true;addEventListener('hashchange',study);addEventListener('studio:route',study);addEventListener('studio:portfolio',event=>render(event.detail?.projects));}

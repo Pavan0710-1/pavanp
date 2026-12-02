@@ -1,5 +1,5 @@
 import { presentationArt } from './uiArt.js';
-import { CITY, HALF } from './city.js';
+import { CITY, HALF, N, BLOCK, ROAD, blockStart } from './city.js';
 import { drawMapMarkers } from './mapMarkers.js';
 import { resolutionPolicy } from './renderResolution.js';
 
@@ -243,7 +243,25 @@ export function initMenu(h) {
     ? 'B Bank · V Dealer · G Workshop · S Store · Pump Petrol · Lightning Nitro · Blue Police'
     : '$ Bank · Car Dealer · Wrench Workshop · Person Shop · Pump Petrol · N Nitro · Key Pickup · Triangle Stunt/Hazard · Cross Hospital · Star Police · Diamond Objective';
   legend.style.cssText = 'color:#f4eee3;font:13px sans-serif;text-align:center;margin-top:8px';
-  mapEl.append(tip, mapCanvas, filters, legend);
+  const survey = document.createElement('button');
+  survey.type = 'button';
+  survey.id = 'survey-next';
+  survey.style.cssText = BTN;
+  survey.addEventListener('click', () => {
+    if (!mapWorld?.explorer) return;
+    const player = mapWorld.player;
+    const pos = (player.inCar || player.inHeli || player.inBoat || player.inPlane || player).pos;
+    let next = null, shortest = Infinity;
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+      if (mapWorld.explorer.seen.has(i * N + j)) continue;
+      // A public road beside the block, inside its exploration cell.
+      const x = blockStart(i) + BLOCK + ROAD / 2, z = blockStart(j) + BLOCK / 2;
+      const distance = Math.hypot(x - pos.x, z - pos.z);
+      if (distance < shortest) { shortest = distance; next = { x, z }; }
+    }
+    if (next) hooks.onWaypoint(next.x, next.z);
+  });
+  mapEl.append(tip, survey, mapCanvas, filters, legend);
   if (hooks.onCloseMap) {
     const close = document.createElement('button');
     close.textContent = 'CLOSE MAP [ESC]';
@@ -298,6 +316,10 @@ export function closeMenu() {
 
 export function openMap(world) {
   mapWorld = world;
+  const survey = mapEl.querySelector('#survey-next');
+  const charted = world.explorer?.seen.size || 0;
+  survey.disabled = charted === N*N;
+  survey.textContent = survey.disabled ? 'City fully surveyed' : 'Find uncharted block · '+charted+'/'+(N*N);
   mapCursor = null;
   mapEl.style.display = 'flex';
   drawBigMap(world);
@@ -318,6 +340,11 @@ export function drawBigMap(world) {
 
   g.fillStyle = '#111a24';
   g.fillRect(0, 0, size, size);
+  g.fillStyle = '#245a55';
+  for (const key of world.explorer?.seen || []) {
+    const [x,z] = M(blockStart(Math.floor(key/N)),blockStart(key%N));
+    g.fillRect(x,z,BLOCK*sc,BLOCK*sc);
+  }
   g.strokeStyle = '#46505c';
   g.lineWidth = 16 * sc;
   for (const rx of world.city.roadXs) {

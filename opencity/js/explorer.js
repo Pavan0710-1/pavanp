@@ -18,7 +18,8 @@ export function updateExplorer(world, dt) {
   if (ex.checkT > 0) return;
   ex.checkT = 1.2;
 
-  const p = world.player.pos;
+  const player = world.player;
+  const p = (player.inCar || player.inHeli || player.inBoat || player.inPlane || player).pos;
   const span = BLOCK + ROAD;
   const bi = Math.floor((p.x - blockStart(0)) / span);
   const bj = Math.floor((p.z - blockStart(0)) / span);

@@ -89,24 +89,24 @@ bkcore.hexgl.HexGL = function(opts)
 	this.document.addEventListener('keydown', onKeyPress, false);
 }
 
+bkcore.hexgl.HexGL.prototype.resumeFrames = function()
+{
+	if (!this.active || this.pendingFrame) return;
+	var self = this;
+	this.pendingFrame = requestAnimationFrame(function frame() {
+		self.pendingFrame = 0;
+		if (!self.active) return;
+		self.update();
+		self.resumeFrames();
+	});
+};
+
 bkcore.hexgl.HexGL.prototype.start = function()
 {
-
 	this.manager.setCurrent("game");
-
-	var self = this;
-
-	function raf()
-	{
-		if(self && self.active) requestAnimationFrame( raf );
-		self.update();
-	}
-
-	//if(this.a[15] == "o")
-		raf();
-
 	this.initGameplay();
-}
+	this.resumeFrames();
+};
 
 bkcore.hexgl.HexGL.prototype.reset = function()
 {

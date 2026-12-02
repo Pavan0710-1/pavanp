@@ -3988,7 +3988,7 @@ function update(dt) {
   else if (world.busted) triggerOver('BUSTED', '#4a8cff');
 }
 
-let introT = 0;
+let introT = 0, introRenderAt = -Infinity;
 const _introFrom = city.spawn.clone().add(new THREE.Vector3(16,16,24));
 const _introTo = new THREE.Vector3();
 let fixedAcc = 0;
@@ -3997,8 +3997,19 @@ const FIXED_STEP = 1 / 60;
 function animate() {
   requestAnimationFrame(animate);
   vehiclePanel.update();
-  const frameSeconds=clock.getDelta();
+  let frameSeconds=clock.getDelta();
   pollGamepad(frameSeconds);
+  if (document.hidden || gameState === 'map' || gameState === 'pause') {
+    if (gameState === 'map' && pressed.Escape) closeBigMap();
+    endFrame();
+    return;
+  }
+  if (gameState === 'start') {
+    const now = performance.now();
+    if (now - introRenderAt < 100 || (world.settings.reduceMotion && introRenderAt > -Infinity)) return;
+    if (Number.isFinite(introRenderAt)) frameSeconds = (now - introRenderAt) / 1000;
+    introRenderAt = now;
+  }
   resolution.sample(frameSeconds,gameState==='play'&&!world.bankUiOpen&&!world.vehicleUiOpen);
   const rawDt = document.hidden ? 0 : Math.min(Math.max(frameSeconds, 0), 0.1);
   updatePerf(rawDt); // rolling frame-time governor + FPS meter (real, unscaled dt)
@@ -4025,9 +4036,6 @@ function animate() {
       updatePhoto(dt);
     } else if (gameState === 'replay') {
       updateReplay(dt, { keys, pressed, mouse });
-    } else if (gameState === 'map') {
-      drawBigMap(world);
-      if (pressed['Escape']) closeBigMap();
     } else if (gameState !== 'pause' && gameState !== 'cards') {
       update(dt);
       endFrame();

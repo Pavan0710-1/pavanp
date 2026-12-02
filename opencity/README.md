@@ -290,3 +290,11 @@ local file.
   vector icons instead.
 - **Untested on mobile:** the newest activities have not yet been tested with
   touch controls.
+
+### Surveying the city
+
+Open the map with Tab or the touch map control. Green blocks record the streets
+visited in the active save slot. **Find uncharted block** sets the existing
+waypoint to a road alongside the nearest unvisited block. Exploring on foot
+and in vehicles uses the same block IDs, saved milestones and rewards.
+The map redraws on interaction while the underlying 3D view is frozen.
