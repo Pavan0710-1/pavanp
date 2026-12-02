@@ -107,3 +107,20 @@
 .operations-dialog button {
   min-height: 2.6rem;
 }
+
+.op-month {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.2rem;
+  max-width: 38rem;
+  margin: 1rem 0;
+}
+.op-month > * {
+  text-align: center;
+  padding: 0.35rem 0;
+  min-width: 0;
+}
+.op-month button small {
+  display: block;
+  color: var(--accent);
+}

@@ -71,6 +71,7 @@ with sync_playwright() as pw:
     fail_next=True
     d.get_by_role('button',name='Save record').click();expect(d.get_by_role('alert')).to_have_text('Retry after connection returns')
     expect(d.get_by_label('Amount (AUD)')).to_have_value('12.35');save(d)
+    expect(p.get_by_role('meter',name='Domain share of recorded spending')).to_have_attribute('value','1235')
     expect(p.get_by_text('$148.20',exact=True)).to_be_visible()
     d=start('budget','Infra budget');d.get_by_label('Monthly budget (AUD)').fill('10');save(d)
     expect(p.get_by_text('Over budget',exact=False)).to_be_visible()
@@ -86,6 +87,9 @@ with sync_playwright() as pw:
     p.get_by_role('button',name='Edit record').click();d=p.get_by_role('dialog');d.get_by_label('Article (Markdown)').fill('## Recovery\n- Check response');d.get_by_text('Preview Markdown').click();expect(d.get_by_role('heading',name='Recovery',exact=True)).to_be_visible();save(d)
     nav('Overview');expect(p.get_by_text('Recorded usage at warning threshold')).to_be_visible()
     p.get_by_label('Schedule view').select_option('Today');expect(p.get_by_text('Domain renewal',exact=True)).to_be_visible()
+    p.get_by_label('Schedule view').select_option('Calendar')
+    p.get_by_role('button',name=today+' · 1 scheduled').click()
+    assert p.evaluate("document.activeElement.tagName==='H3'")
     for width in (390,844,1360):
         p.set_viewport_size(dict(width=width,height=390 if width==844 else 844))
         assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
