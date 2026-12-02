@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en-AU">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Client Space · PAVANP</title>
+    <link rel="stylesheet" href="/client-space/portal.css" />
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to project</a>
+    <div class="shell">
+      <aside>
+        <a class="brand" href="/">PAVANP<span>.</span></a>
+        <p class="caption">Client Space</p>
+        <nav aria-label="Client workspace"></nav>
+        <a class="account" href="/studio-admin/#crm">Studio CRM ↗</a>
+      </aside>
+      <main>
+        <header>
+          <label class="switch"
+            >Workspace<select
+              id="projects"
+              aria-label="Current project"
+              hidden
+            ></select></label
+          ><button id="theme">Switch theme</button>
+        </header>
+        <p id="status" role="status"></p>
+        <section id="content" tabindex="-1"><h1>Your workspace</h1></section>
+      </main>
+    </div>
+    <script type="module" src="/client-space/portal.js"></script>
+  </body>
+</html>
