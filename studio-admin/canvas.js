@@ -90,7 +90,23 @@ export function connectCanvas(doc,page,library,mark,hydrate,token){
   const nodes=[...region.querySelectorAll('[data-studio-element]')].filter(el=>el.dataset.studioElement!=='section' && !el.closest('[hidden]'));
   const picker=tag('select');picker.setAttribute('aria-label','Select website content');
   picker.add(new Option('Select website content…',''));
-  nodes.forEach((node,i)=>picker.add(new Option(node.localName+' · '+(node.textContent.trim()||node.alt||node.getAttribute('src')||'').slice(0,70),String(i))));
+  const search=tag('input');
+  search.type='search';
+  search.placeholder='Find text, links or media on this page';
+  search.setAttribute('aria-label',search.placeholder);
+  const entries=nodes.map((node,index)=>({
+    index,
+    label:node.localName+' · '+(node.textContent.trim()||node.alt||node.getAttribute('src')||''),
+  }));
+  function filter(){
+    const query=search.value.trim().toLowerCase();
+    const matches=entries.filter(entry=>entry.label.toLowerCase().includes(query));
+    picker.replaceChildren(new Option(matches.length?'Select website content…':'No matching content',''));
+    for(const entry of matches)picker.add(new Option(entry.label.slice(0,100),String(entry.index)));
+  }
+  search.oninput=filter;
+  filter();
   picker.onchange=()=>{if(picker.value!==''){const node=nodes[Number(picker.value)];node.scrollIntoView({block:'center'});choose(node)}};
-  document.querySelector('#layers').prepend(picker);
+  const finder=tag('div');finder.dataset.contentFinder='';finder.append(search,picker);
+  document.querySelector('#layers').prepend(finder);
 }

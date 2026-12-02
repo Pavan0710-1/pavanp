@@ -397,11 +397,21 @@ function siteEditor(editor){
   editor.append(typography,action('Apply typeface to all pages',()=>{
     documentDraft.pages.forEach(p=>p.typeface=typography.value);mark();draw();
   }));
-  const nav=byId('proof').querySelector('iframe')?.contentDocument?.querySelector('nav.top .links');
-  if(nav && !links.length)editor.append(action('Use existing navigation as a starting point',()=>{
-    for(const anchor of nav.querySelectorAll('a[href]'))links.push({label:anchor.textContent.trim(),url:anchor.getAttribute('href'),position:'header'});
-    site.replaceNav=true;mark();draw();
-  }));
+  for(const [position,selector,flag] of [
+    ['header','nav.top .links a[href]','replaceNav'],
+    ['footer','[data-studio-footer-group] a[href]','replaceFooter']
+  ]){
+    if(site[flag])continue;
+    editor.append(action('Edit existing '+position+' links',()=>{
+      const anchors=byId('proof').querySelector('iframe')?.contentDocument?.querySelectorAll(selector);
+      if(!anchors?.length){status('Select a built-in page and wait for its preview to load first.');return}
+      for(const anchor of anchors){
+        const url=anchor.getAttribute('href'),label=anchor.textContent.trim();
+        if(!links.some(link=>link.url===url && link.label===label && [position,'both'].includes(link.position)))links.push({label,url,position});
+      }
+      site[flag]=true;mark();draw();
+    }));
+  }
   const settings = tag('div',null,'fields');
   settings.append(field(site,'headerLabel','Header wordmark'),field(site,'footerText','Footer description',{multiline:true}),
     field(site,'theme','Site background',{values:[['','Default'],['ink','Ink'],['plum','Plum'],['forest','Forest']]}),
@@ -536,7 +546,7 @@ function renderPreview(){
   const page = current();
   const proof = byId('proof');
   if(!page){proof.replaceChildren(tag('p','Select or create a page to preview it.','help'));return;}
-  byId('layers').querySelector('select')?.remove();
+  byId('layers').querySelector('[data-content-finder]')?.remove();
   byId('selection').hidden=true;
   const frame = tag('iframe');
   frame.title = 'Draft preview · '+page.title;
@@ -591,7 +601,9 @@ function validateBlock(block,label){
 }
 
 async function save(publish){
+  if(!builderReady)throw Error('Draft is still in this browser. Apply the Studio Builder migration in Supabase before saving or publishing. Export the draft to keep a backup.');
   const content = structuredClone(documentDraft);
+  const savedSnapshot=JSON.stringify(documentDraft);
   const used = new Set();
   for(const page of content.pages){
     if(!page.title.trim()) throw Error('Each page needs a name.');
@@ -602,7 +614,6 @@ async function save(publish){
       used.add(page.slug);
     }
     for(const block of page.blocks) validateBlock(block,page.title);
-    if(!builderReady) page.sections = page.sections.filter(section=>!section.target);
   }
   for(const item of content.components) validateBlock(item.block,item.name);
   for(const link of content.site.links || []){
@@ -624,9 +635,13 @@ async function save(publish){
     const settings = content.site.sales;
     if(publish && settings && (settings.pricing?.enabled || Object.values(settings.labels||{}).some(group=>Object.keys(group).length) || Object.keys(settings.recommendations||{}).length || settings.faqs?.some((item,i)=>item.question!==faqs[i]?.[0]||item.answer!==faqs[i]?.[1])))throw Error('Apply Supabase migration 008 before publishing sales settings.');
   }
-  if(!builderReady){ delete content.components;delete content.site;delete content.templates; }
+  status(publish?'Publishing to pavanp.me…':'Saving draft…');
   const next = await api('/rest/v1/rpc/studio_save',{method:'POST',body:JSON.stringify({expected:revision,content,publish_now:publish})});
   revision=next;
+  if(!publish && JSON.stringify(documentDraft)!==savedSnapshot){
+    status('Newer edits awaiting autosave');
+    return;
+  }
   for(const [index,page] of content.pages.entries()) if(page.slug) documentDraft.pages[index].slug=page.slug;
   dirty=false;
   listPages();
@@ -754,7 +769,7 @@ async function boot(){
   await history();
   byId('console').hidden=false;
   status('Draft revision '+revision);
-  byId('builder-version').textContent = !builderReady ? 'Advanced builder needs the Studio Builder migration' : portfolioReady ? 'Builder and portfolio publishing ready' : 'Builder ready · portfolio publishing needs migration 007';
+  byId('builder-version').textContent = !builderReady ? 'Saving requires the Studio Builder migration' : salesReady ? 'Builder, portfolio and sales publishing ready' : portfolioReady ? 'Builder and portfolio ready · sales publishing needs migration 008' : 'Builder ready · portfolio publishing needs migration 007';
   const route = businessRoute();
   if(route) await task(()=>openBusiness(...route));
 }
@@ -796,7 +811,19 @@ addEventListener('message',event=>{
     for(const section of page.sections){
       const target=section.target?sectionTargets[page.route]?.[section.target]?.[1]:null;
       const node=target?region.querySelector(target):region.querySelector('[data-studio-section="'+section.index+'"]');
-      if(node){bind(node.querySelector('h2,h3'),'copy',section,'heading');if(section.target!=='selected-work')bind(node.querySelector('.hero-intro,.lede,p'),'copy',section,'body');fill(section,'heading',node.querySelector('h2,h3')?.textContent);fill(section,'body',node.querySelector('.hero-intro,.lede,p')?.textContent)}
+      if(!node)continue;
+      const heading=node.querySelector('h2,h3') || node.querySelector('h1');
+      const intro=node.querySelector('.hero-intro,.lede,p');
+      for(const [key,available] of [['heading',heading],['body',intro || section.target==='selected-work']]){
+        const label=controls.get(section)?.get(key)?.closest('label');
+        if(label)label.hidden=!available;
+      }
+      bind(heading,'copy',section,'heading');
+      fill(section,'heading',heading?.innerText || heading?.textContent);
+      if(section.target!=='selected-work'){
+        bind(intro,'copy',section,'body');
+        fill(section,'body',intro?.textContent);
+      }
     }
     for(const [group,schema] of Object.entries(catalogues[page.route]||{})){
       const nodes=[...region.querySelectorAll(schema.selector)];

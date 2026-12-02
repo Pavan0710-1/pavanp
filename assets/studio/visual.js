@@ -35,6 +35,11 @@ export function visualNodes(section){
 export function canWriteText(el){
   return !['IMG','VIDEO'].includes(el.tagName) && !el.querySelector('a,button,input,select,textarea,img,video,svg,canvas,h1,h2,h3,h4,p,li');
 }
+function replaceSource(node,url){
+  node.closest('picture')?.querySelectorAll('source').forEach(source=>source.removeAttribute('srcset'));
+  node.removeAttribute('srcset');
+  node.src=url;
+}
 export function applyVisual(node,edit,token){
   if(typeof edit.copy==='string' && canWriteText(node)){
     node.textContent=edit.copy;
@@ -44,14 +49,15 @@ export function applyVisual(node,edit,token){
   if(node.matches('img,video') && edit.src){
     const url=safeLink(edit.src);
     if(url && ['http:','https:'].includes(new URL(url).protocol)){
-      node.closest('picture')?.querySelectorAll('source').forEach(source=>source.removeAttribute('srcset'));node.removeAttribute('srcset');node.src=url;
+      delete node.dataset.visualMedia;
+      replaceSource(node,url);
     }
   }
   if(edit.media){
     const path=edit.media;node.dataset.visualMedia=path;
     signedMedia(path,token).then(url=>{
       if(node.dataset.visualMedia!==path)return;
-      if(node.matches('img,video')){node.removeAttribute('srcset');node.src=url}
+      if(node.matches('img,video'))replaceSource(node,url);
       else node.style.backgroundImage='url('+JSON.stringify(url)+')';
     }).catch(()=>{});
   }
