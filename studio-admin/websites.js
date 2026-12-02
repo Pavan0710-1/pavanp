@@ -6,7 +6,7 @@ import {fieldWorkspace} from './site-editor.js?v=management-1';
 
 const nativeId='00000000-0000-0000-0000-000000000001';
 const categories=['Own','Demonstration','Customer','Development','Archived'];
-const industries={General:['Pages','Navigation','Branding','Contact'],Plumbing:['Services','Service areas','Project gallery','Enquiries'],Landscaping:['Services','Landscape projects','Gallery','Consultations'],Restaurant:['Menus','Dishes','Prices','Opening hours','Reservations'],Automotive:['Services','Detailing packages','Vehicle gallery','Bookings'],'Real estate':['Listings','Prices','Images','Agents','Inspections'],Product:['Products','Collections','Images'],Fitness:['Memberships','Trainers','Class schedules'],Beauty:['Treatments','Staff','Appointments'],'E-commerce':['Products','Collections','Prices','Variants']};
+import {industries} from '../assets/studio/industries.js';
 const root=document.querySelector('#web-directory');
 const date=value=>value?new Date(value).toLocaleDateString('en-AU',{dateStyle:'medium'}):'Unavailable';
 const detail=id=>'?website='+encodeURIComponent(id);

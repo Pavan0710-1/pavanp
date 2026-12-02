@@ -141,6 +141,7 @@ function form(parent, label, spec, send) {
       el = tag(
         options.choices ? "select" : options.multi ? "textarea" : "input",
       );
+    el.setAttribute("aria-label", name);
     if (options.choices)
       for (const value of options.choices) {
         const [text, id] = Array.isArray(value) ? value : [value, value];
@@ -530,12 +531,12 @@ async function brief() {
         " sections completed.",
     ),
   );
-  const briefText=[project.title, project.business,...Object.entries(data).filter(([,v])=>v).map(([k,v])=>k+'\n'+v)].filter(Boolean).join('\n\n');
-  content.append(button('Copy project brief',()=>navigator.clipboard.writeText(briefText)),button('Export brief',()=>{
-    const url=URL.createObjectURL(new Blob([briefText],{type:'text/plain'}));const a=link('Download',url);a.download='project-brief.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  const briefText=()=>{if(dirty)throw Error('Save pending edits before exporting the brief.');return [project.title, project.business,...Object.entries(intake?.answers||{}).filter(([,v])=>v).map(([k,v])=>k+'\n'+v)].filter(Boolean).join('\n\n')};
+  content.append(button('Copy project brief',()=>navigator.clipboard.writeText(briefText())),button('Export brief',()=>{
+    const url=URL.createObjectURL(new Blob([briefText()],{type:'text/plain'}));const a=link('Download',url);a.download='project-brief.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }));
   if (readOnly) {
-    for (const k of briefKeys) card(k).append(tag("p", data[k] || "Pending"));
+    for (const k of new Set([...briefKeys,...Object.keys(data)])) card(k).append(tag("p", data[k] || "Pending"));
     return;
   }
   const gallery=card("Design references");
@@ -544,14 +545,20 @@ async function brief() {
   const demos=samples.filter(s=>s.category==='Demonstration');
   const choices=tag('div',null,'reference-list');gallery.append(choices);
   for(const demo of demos){const a=external(demo.name,demo.domain);const image=tag('img');image.src='/studio-admin/previews/'+demo.repository.split('/').pop().toLowerCase()+'.webp';image.loading='lazy';image.alt='';a.prepend(image);choices.append(a)}
+  const {industries}=await import('../assets/studio/industries.js');
+  if(!gallery.isConnected)return;
+  const prompts={Plumbing:'Which services and service areas should visitors see first?',Landscaping:'Which landscape projects and galleries should be featured?',Restaurant:'Which menus, hours and reservation rules should appear?',Automotive:'Which vehicles, packages and booking details should appear?','Real estate':'Which listings, agents and inspection details should appear?',Fitness:'Which classes, trainers and memberships should appear?',Beauty:'Which treatments, durations and staff should appear?','E-commerce':'Which products, variants and fulfilment options should appear?',Product:'Which products and collections should appear?',General:'Which business details should the site highlight?'};
   const boundProject=project.id; let revision=intake?.revision||0,queued=Promise.resolve(),timer;
-  function persist(values){const job=queued.then(async()=>{revision=await rpc("client_save_intake",{project:boundProject,content:values,expected:revision})});queued=job.catch(()=>{});return job}
+  function persist(values){const job=queued.then(async()=>{revision=await rpc("client_save_intake",{project:boundProject,content:values,expected:revision});if(project.id===boundProject)intake={answers:values,revision}});queued=job.catch(()=>{});return job}
   const intakeForm=form(
     content,
     "Save onboarding progress",
-    [...briefKeys.map((k) => [k, { multi: true, value: data[k] || (k==='Business information'?project.business:''), max: 7500 }]),['Target audience',{value:data['Target audience']}],['Pages and features',{multi:true,value:data['Pages and features']}],['Design reference',{choices:['Undecided',...new Set([...demos.map(s=>s.name),data['Design reference']].filter(Boolean))],value:data['Design reference']||'Undecided'}]],
+    [...briefKeys.map((k) => [k, { multi: true, value: data[k] || (k==='Business information'?project.business:''), max: 7500 }]),['Industry',{choices:Object.keys(industries),value:data.Industry||'General'}],['Industry details',{multi:true,value:data['Industry details']}],['Target audience',{value:data['Target audience']}],['Pages and features',{multi:true,value:data['Pages and features']}],['Design reference',{choices:['Undecided',...new Set([...demos.map(s=>s.name),data['Design reference']].filter(Boolean))],value:data['Design reference']||'Undecided'}]],
     async v=>{clearTimeout(timer);await persist(v)}
   );
+  const sector=intakeForm.querySelector('select'),specific=[...intakeForm.querySelectorAll('label')].find(l=>l.firstChild.textContent==='Industry details').querySelector('textarea');
+  const hint=tag('p');hint.id='industry-prompt';specific.setAttribute('aria-describedby',hint.id);specific.parentElement.after(hint);
+  const prompt=()=>{hint.textContent=prompts[sector.value]||prompts.General};sector.addEventListener('change',prompt);prompt();
   let edit=0;
   intakeForm.addEventListener('input',()=>{
     const version=++edit;clearTimeout(timer);
@@ -969,7 +976,7 @@ async function load() {
   entries = history;
   intake = saved[0];
   notices = alerts;
-  for (const name of [...tabs, ...(staff ? ["Manage project"] : [])]) {
+  for (const name of [...tabs, ...(staff ? ["Build website","Manage project"] : [])]) {
     const b = button(
       name +
         (name === "Messages" && unread > 0 ? " (" + unread + ")" : "") +
@@ -1020,6 +1027,7 @@ async function load() {
     Search: search,
     Delivery: async parent => (await import("./delivery.js")).delivery(parent,{project,staff,readOnly,read,rpc,api,form,button,load}),
     Quotations: async parent => (await import("./quotes.js")).quotations(parent,{project,staff,readOnly,read,rpc,form,button,load}),
+    "Build website": async parent=>(await import("./build.js")).build(parent,{project,intake,read,rpc,form,button,load}),
     "Manage project": adminForm,
   };
   await render[tab](section);
