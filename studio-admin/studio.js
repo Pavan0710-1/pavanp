@@ -753,6 +753,10 @@ async function boot(){
   if(!sessionToken()){byId('login').hidden=false;status('Sign in to open your studio.');return;}
   const admin=await api('/rest/v1/rpc/studio_is_admin',{method:'POST',body:'{}'})===true;
   const query=new URLSearchParams(location.search);
+  if(query.has('today')){
+    if(!admin)throw Error('Administrator access required.');
+    const {openToday}=await import('./today.js');await openToday(byId('web-directory'),api,status);return;
+  }
   if(query.has('care')){
     if(!admin){status('Administrator access required.');return}
     const {openCare}=await import('./care.js');

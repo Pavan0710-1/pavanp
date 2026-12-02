@@ -21,3 +21,4 @@
 .web-grid p{overflow-wrap:anywhere}
 .web-grid article div>a:last-child:not(:first-of-type){font-size:.85rem;font-weight:500}
 #web-directory nav:empty{display:none}
+.ops-row{display:flex;gap:1rem;align-items:center;flex-wrap:wrap;border-top:1px solid var(--rule);padding:1rem 0}.ops-row small{min-width:9rem;color:var(--muted)}.ops-row a{flex:1 1 200px;overflow-wrap:anywhere}

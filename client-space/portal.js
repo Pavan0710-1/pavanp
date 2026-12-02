@@ -15,6 +15,8 @@ const tabs = [
   "Design review",
   "Messages",
   "Brief",
+  "Delivery",
+  "Quotations",
   "Documents",
   "Website",
   "Care",
@@ -515,7 +517,7 @@ function review() {
   select.onfocus = () => (group.dataset.previous = select.value);
   draw();
 }
-function brief() {
+async function brief() {
   const data = intake?.answers || {};
   content.append(
     tag(
@@ -526,21 +528,38 @@ function brief() {
         " sections completed.",
     ),
   );
-  if (staff || readOnly) {
+  const briefText=[project.title, project.business,...Object.entries(data).filter(([,v])=>v).map(([k,v])=>k+'\n'+v)].filter(Boolean).join('\n\n');
+  content.append(button('Copy project brief',()=>navigator.clipboard.writeText(briefText)),button('Export brief',()=>{
+    const url=URL.createObjectURL(new Blob([briefText],{type:'text/plain'}));const a=link('Download',url);a.download='project-brief.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }));
+  if (readOnly) {
     for (const k of briefKeys) card(k).append(tag("p", data[k] || "Pending"));
     return;
   }
-  form(
+  const gallery=card("Design references");
+  const samples=await fetch('/studio-admin/site-directory.json').then(r=>r.ok?r.json():[]).catch(()=>[]);
+  if(!gallery.isConnected)return;
+  const demos=samples.filter(s=>s.category==='Demonstration');
+  const choices=tag('div',null,'reference-list');gallery.append(choices);
+  for(const demo of demos){const a=external(demo.name,demo.domain);const image=tag('img');image.src='/studio-admin/previews/'+demo.repository.split('/').pop().toLowerCase()+'.webp';image.loading='lazy';image.alt='';a.prepend(image);choices.append(a)}
+  const boundProject=project.id; let revision=intake?.revision||0,queued=Promise.resolve(),timer;
+  function persist(values){const job=queued.then(async()=>{revision=await rpc("client_save_intake",{project:boundProject,content:values,expected:revision})});queued=job.catch(()=>{});return job}
+  const intakeForm=form(
     content,
     "Save onboarding progress",
-    briefKeys.map((k) => [k, { multi: true, value: data[k], max: 7500 }]),
-    (v) =>
-      rpc("client_save_intake", {
-        project: project.id,
-        content: v,
-        expected: intake?.revision || 0,
-      }),
+    [...briefKeys.map((k) => [k, { multi: true, value: data[k] || (k==='Business information'?project.business:''), max: 7500 }]),['Target audience',{value:data['Target audience']}],['Pages and features',{multi:true,value:data['Pages and features']}],['Design reference',{choices:['Undecided',...new Set([...demos.map(s=>s.name),data['Design reference']].filter(Boolean))],value:data['Design reference']||'Undecided'}]],
+    async v=>{clearTimeout(timer);await persist(v)}
   );
+  let edit=0;
+  intakeForm.addEventListener('input',()=>{
+    const version=++edit;clearTimeout(timer);
+    timer=setTimeout(async()=>{
+      if(!intakeForm.isConnected||intakeForm.inert)return;
+      const values=Object.fromEntries([...intakeForm.querySelectorAll('label')].map(l=>[l.firstChild.textContent,l.querySelector('input,textarea,select').value.trim()]));
+      try{await persist(values);if(intakeForm.isConnected&&version===edit){dirty=false;status.textContent='Brief draft saved.'}}
+      catch(e){if(intakeForm.isConnected)fail(e)}
+    },1800);
+  });
   content.append(button("Upload brand files", () => navigate("Documents")));
 }
 async function upload(v, parent = null) {
@@ -979,6 +998,8 @@ async function load() {
     Messages: messages,
     Notifications: notifications,
     Search: search,
+    Delivery: async parent => (await import("./delivery.js")).delivery(parent,{project,staff,readOnly,read,rpc,api,form,button,load}),
+    Quotations: async parent => (await import("./quotes.js")).quotations(parent,{project,staff,readOnly,read,rpc,form,button,load}),
     "Manage project": adminForm,
   };
   await render[tab](section);

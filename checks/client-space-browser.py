@@ -65,7 +65,7 @@ with sync_playwright() as p:
     for width in [390,844,1360]:
         a.set_viewport_size(dict(width=width,height=844));assert a.evaluate('document.documentElement.scrollWidth<=innerWidth')
         if width!=844:a.screenshot(path='/workspace/client-space-'+str(width)+'.png')
-    a.set_viewport_size(dict(width=390,height=844));tab(a,'Brief');a.get_by_label('Website requirements').fill('Readable type');a.get_by_role('button',name='Save onboarding progress').click();a.get_by_text('1 of 7 sections completed.').wait_for()
+    a.set_viewport_size(dict(width=390,height=844));tab(a,'Brief');a.get_by_label('Website requirements').fill('Readable type');a.get_by_role('button',name='Save onboarding progress').click();a.get_by_text('2 of 7 sections completed.').wait_for()
     tab(a,'Design review');a.get_by_role('button',name='Phone',exact=True).click()
     a.frame_locator('iframe').get_by_text('Shared design').wait_for()
     a.get_by_role('button',name='Pin feedback').click();a.get_by_role('button',name='Select a point on the preview').click();a.get_by_label('Comment',exact=True).fill('Check this heading');a.get_by_role('button',name='Save pinned feedback').click();a.get_by_text('Check this heading',exact=False).wait_for()
