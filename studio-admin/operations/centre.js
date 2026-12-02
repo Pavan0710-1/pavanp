@@ -531,14 +531,58 @@ export async function openOperations(root, api, status, query) {
       parent.append(
         tag("p", "No matching actions from the available records."),
       );
-    for (const x of filtered) {
+    const agenda = tag("div");
+    if (period === "Calendar") {
+      const days = new Map();
+      const calendar = tag("div", null, "op-month");
+      for (const weekday of ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"])
+        calendar.append(tag("small", weekday));
+      const first = new Date(month + "-01T12:00:00");
+      const offset = (first.getDay() + 6) % 7;
+      for (let i = 0; i < offset; i++) calendar.append(tag("span"));
+      for (
+        let date = new Date(first);
+        day(date).startsWith(month + "-");
+        date.setDate(date.getDate() + 1)
+      ) {
+        const key = day(date);
+        const count = filtered.filter((x) => x.date === key).length;
+        if (!count) {
+          calendar.append(tag("span", String(date.getDate())));
+          continue;
+        }
+        const heading = tag(
+          "h3",
+          date.toLocaleDateString("en-AU", {
+            weekday: "long",
+            day: "numeric",
+            month: "long",
+          }),
+        );
+        heading.tabIndex = -1;
+        const section = tag("section");
+        section.append(heading);
+        agenda.append(section);
+        days.set(key, section);
+        const cell = button(String(date.getDate()), () => heading.focus());
+        cell.setAttribute("aria-label", key + " · " + count + " scheduled");
+        cell.append(tag("small", String(count)));
+        calendar.append(cell);
+      }
+      parent.append(calendar, agenda);
+      for (const x of filtered) appendAction(days.get(x.date), x);
+    } else {
+      parent.append(agenda);
+      for (const x of filtered) appendAction(agenda, x);
+    }
+    function appendAction(container, x) {
       const row = item(
         x.title,
         [x.date, x.detail].filter(Boolean).join(" · "),
         x.href,
       );
       if (x.onOpen) row.append(button("View record", x.onOpen));
-      parent.append(row);
+      container.append(row);
     }
   }
   function pending() {
@@ -578,6 +622,38 @@ export async function openOperations(root, api, status, query) {
       ["Annual recurring forecast", totals.annualRunRate],
     ])
       grid.append(item(money(value), label));
+    const categories = new Map();
+    for (const { kind, attributes: a } of rows) {
+      if (
+        kind !== "Expense" ||
+        a.basis !== "Actual" ||
+        !a.incurred.startsWith(month)
+      )
+        continue;
+      const category = a.category || "Uncategorised";
+      categories.set(
+        category,
+        (categories.get(category) || 0) + cents(a.amount),
+      );
+    }
+    if (categories.size) {
+      const breakdown = panel(section, "Actual spending by category");
+      for (const [category, value] of [...categories].sort(
+        (a, b) => b[1] - a[1],
+      )) {
+        const line = item(category, money(value)),
+          bar = tag("meter");
+        bar.min = 0;
+        bar.max = Math.max(totals.monthly, 1);
+        bar.value = value;
+        bar.setAttribute(
+          "aria-label",
+          category + " share of recorded spending",
+        );
+        line.append(bar);
+        breakdown.append(line);
+      }
+    }
     for (const b of rows.filter((r) => r.kind === "Budget" && !r.archived)) {
       const actual = spend(
         rows.filter(
