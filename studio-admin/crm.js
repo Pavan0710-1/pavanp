@@ -147,7 +147,7 @@ export async function openCrm(editor, api, task, status, {customerId, enquiryId}
     return stages.filter(stage=>!stage.archived || stage.id===current).map(stage=>[stage.id,stage.name+(stage.archived?' (archived)':'')]);
   }
   function customerButton(id) {return button('Open customer',()=>go('customers',()=>profile(id)));}
-  function requestLink(id) {return link('Open project request','#request='+id);}
+  function requestLink(id) {return link('Open project request','./#request='+id);}
   function enquiryLabel(row) {return row.project?.kind==='call'?'Discovery call':'Project enquiry';}
   function reminderRow(row, reload, showCustomer = false) {
     const controls = [];
@@ -394,6 +394,21 @@ export async function openCrm(editor, api, task, status, {customerId, enquiryId}
     }
     leads.append(details('Add manual lead',leadForm({customer_id:id},reload)));
     reminders.append(details('Add follow-up',reminderForm({},reload)));
+    if (!row.archived) {
+      const outreach=details('Prepare outreach draft');
+      outreach.addEventListener('toggle',async()=>{
+        if(!outreach.open||outreach.dataset.loaded)return;
+        outreach.dataset.loaded='true';
+        try {
+          const {outreachForm}=await import('./outreach.js');
+          const [saved]=await read('crm_activity',{select:'detail',customer_id:'eq.'+id,kind:'eq.Note',title:'eq.Outreach draft',order:'created_at.desc,id.desc',limit:1});
+          outreach.append(await outreachForm(row,saved?.detail,api,async detail=>{
+            await write('crm_activity',{customer_id:id,kind:'Note',title:'Outreach draft',detail});
+          }));
+        } catch(error){delete outreach.dataset.loaded;status(error.message)}
+      });
+      leads.append(outreach);
+    }
     const columns = tag('div',null,'crm-columns');
     columns.append(contact,account,leads,reminders);
     content.append(top,columns,panel('Customer activity',actions(details('Add private note',addActivity('Note')),details('Log a conversation',addActivity('Communication'))),history));

@@ -25,6 +25,8 @@ export function installConfigurator(saved, hooks) {
   const get = id => document.getElementById(id);
   const grid = document.querySelector('.pl-grid');
   const state = {...defaults,...saved};
+  const suggestedIndustry = new URLSearchParams(location.search).get('industry');
+  if (location.hash==='#/plan' && !state.industry && Object.hasOwn(industries,suggestedIndustry)) state.industry=suggestedIndustry;
   let current = 0, viewport = 'desktop', previewPage = 'Home', inspiration = '', catalogue = portfolioDefaults, settings = {};
   const shell = tag('section',null,'configure');
   shell.id = 'website-configurator';

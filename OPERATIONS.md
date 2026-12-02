@@ -39,3 +39,7 @@ The approved build workflow runs in the browser and existing Supabase database. 
 Care scheduling uses GitHub Actions, the secret `CARE_RUNNER_TOKEN` and the repository variable `CARE_HOSTS`. Scheduled Intelligence also requires `INTELLIGENCE_SCHEDULE=enabled` and a per-site schedule. Confirm a successful workflow **and** a stored observation. Check Supabase storage and egress, Actions usage and hosting quotas in the owner's actual provider plans. [Scheduler setup](supabase/README.md#activate-the-database-and-scheduler)
 
 Open [Studio Operations](https://pavanp.me/studio-admin/?operations) for renewals, provider references, expenses, changes, internal documentation and incidents. Apply migration 017 after the 16 core migrations and follow the [Operations Centre guide](studio-admin/operations/README.md).
+
+In **Today**, use **Due dates** to focus on overdue work or the next seven Sydney calendar days. Open a lead or reminder to go directly to the CRM customer. Open a quotation, support request or design review to reach the relevant tab in the project workspace.
+
+Open [CRM](https://pavanp.me/studio-admin/?crm), select a customer, then expand **Prepare outreach draft** under Customer leads. Enter your own observation, suggest a service and optionally select a published portfolio concept. Review and edit the message before saving it to private customer activity. Reopening the composer loads the latest saved draft. Copy the reviewed message if contact is appropriate. Record actual communication separately and schedule the follow-up on the same profile.

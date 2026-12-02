@@ -753,6 +753,14 @@ async function boot(){
   if(!sessionToken()){byId('login').hidden=false;status('Sign in to open your studio.');return;}
   const admin=await api('/rest/v1/rpc/studio_is_admin',{method:'POST',body:'{}'})===true;
   const query=new URLSearchParams(location.search);
+  if(query.has('crm')){
+    if(!admin)throw Error('Administrator access required.');
+    const customerId=query.get('customer');
+    if(customerId&&!uuidPattern.test(customerId))throw Error('Invalid customer reference.');
+    const root=byId('web-directory');root.hidden=false;root.setAttribute('aria-label','Customer relationships');
+    await openCrm(root,api,callback=>task(async()=>{root.inert=true;try{await callback()}finally{root.inert=false}}),status,{customerId});
+    status('Customer relationships');return;
+  }
   if(query.has('operations')){
     if(!admin)throw Error('Administrator access required.');
     const {openOperations}=await import('./operations/centre.js');
