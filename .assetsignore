@@ -6,3 +6,7 @@
 **/.DS_Store
 /supabase/
 /AGENTS.md
+
+/api/
+/monitoring/
+/vercel.json

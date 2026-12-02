@@ -22,3 +22,9 @@ jobs:
           CARE_RUNNER_TOKEN: ${{ secrets.CARE_RUNNER_TOKEN }}
           CARE_HOSTS: ${{ vars.CARE_HOSTS }}
         run: python3 -I monitoring/care.py
+      - name: Record scheduled Website Intelligence documents
+        if: vars.INTELLIGENCE_SCHEDULE == 'enabled'
+        env:
+          CARE_RUNNER_TOKEN: ${{ secrets.CARE_RUNNER_TOKEN }}
+          CARE_HOSTS: ${{ vars.CARE_HOSTS }}
+        run: python3 -m monitoring.intelligence_run
