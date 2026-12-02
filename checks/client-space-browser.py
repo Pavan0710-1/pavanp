@@ -26,6 +26,9 @@ def backend(route):
         assert data['project']==project
         result=str(uuid.uuid4())
         entries.append(dict(id=result,kind=data['category'],title=data['heading'],body=data['detail'],parent_id=data.get('parent'),url=data.get('preview_url'),file_path=data.get('asset'),created_at='2026-12-02T10:00:00Z',project_id=project))
+    elif name=='client_pin':
+        result=str(uuid.uuid4())
+        entries.append(dict(id=result,project_id=project,kind='Feedback',title='Pinned feedback',body=data['comment'],parent_id=data['preview'],viewport=data['screen'],pin_x=data['x'],pin_y=data['y'],created_at='2026-12-02T10:00:00Z'))
     elif name=='client_messages':
         if 'message' in data: messages.append(dict(text=data['message'],sender_id=user,created_at='2026-12-02T10:00:00Z'))
         result=messages

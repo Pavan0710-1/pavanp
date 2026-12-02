@@ -54,6 +54,14 @@ function session() {
   }
 }
 const account = session()?.id;
+const invitationKey = 'pp-client-invitation';
+if (!studio) {
+  const invitation = new URLSearchParams(location.hash.slice(1)).get('invite');
+  if (invitation) {
+    sessionStorage.setItem(invitationKey, invitation);
+    history.replaceState(null, '', location.pathname + location.search);
+  }
+}
 function token() {
   const s = session();
   if (!s || s.id !== account) {
@@ -136,6 +144,7 @@ function form(parent, label, spec, send) {
     else if (el.tagName === "INPUT") el.type = options.type || "text";
     if (options.accept) el.accept = options.accept;
     if (options.max) el.maxLength = options.max;
+    if (options.type==="number"){el.min=0;el.max=100;el.step=1}
     el.required = !!options.required;
     el.value = options.value ?? el.value;
     l.append(el);
@@ -294,6 +303,14 @@ async function dashboard() {
     card("Recent documents", grid),
     "No documents shared.",
   );
+  const briefCard = card("Onboarding", grid);
+  briefCard.append(tag("p", briefKeys.filter(k => intake?.answers?.[k]).length + " of " + briefKeys.length + " sections complete"), button("Open brief", () => navigate("Brief")));
+  const delivery = card("Website & maintenance", grid);
+  delivery.append(tag("strong",project.launched_on ? "Launched " + project.launched_on : "Launch date to be confirmed"),tag("p", project.maintenance || "No maintenance arrangement recorded."), button("Website details", () => navigate("Website")));
+  if (projectRows("Preview").length) {
+    const latest = projectRows("Preview")[0];
+    card("Latest preview", grid).append(tag("strong", latest.title), external("Open preview ↗", latest.url));
+  }
   const inbox = card("Latest conversation", grid),
     id = project.id;
   rows(
@@ -358,7 +375,7 @@ function review() {
     const r = record(e, parent);
     r.append(external("Open preview in a new tab ↗", e.url));
     const tools = tag("div", null, "tools");
-    r.append(tools);
+    r.append(tag("p","If embedding is unavailable, open the preview in a new tab and record feedback here.","muted"),tools);
     let frame, viewport;
     const wrapper = tag("div", null, "preview-frame");
     r.append(wrapper);
@@ -379,12 +396,21 @@ function review() {
           }
           viewport = mode;
           wrapper.style.width = width;
+          wrapper.querySelectorAll(".saved-pin").forEach(marker=>marker.remove());
+          for (const note of entries.filter(row=>row.parent_id===e.id && row.viewport===mode && row.pin_x!=null)) {
+            const marker=tag("button","+","saved-pin");
+            marker.type="button"; marker.title=note.body; marker.setAttribute("aria-label","Feedback: "+note.body);
+            marker.style.left=note.pin_x+"%"; marker.style.top=note.pin_y+"%";
+            marker.onclick=()=>{const shared=card("Pinned feedback",r);shared.append(tag("p",note.body));shared.scrollIntoView({block:"nearest"})};
+            wrapper.append(marker);
+          }
         }),
       );
     if (!studio)
       tools.append(
         button("Pin feedback", () => {
           if (!frame) throw Error("Choose a preview size first.");
+          wrapper.querySelector(".pin-layer")?.remove();
           const pin = tag(
             "button",
             "Select a point on the preview",
@@ -404,24 +430,13 @@ function review() {
               y = ev.detail
                 ? Math.round(((ev.clientY - box.top) / box.height) * 100)
                 : 50;
+            const modeAtSelection = viewport;
             pin.remove();
             form(
               r,
               "Save pinned feedback",
               [["Comment", { multi: true, required: true }]],
-              (v) =>
-                post(
-                  "Feedback",
-                  e.title,
-                  viewport +
-                    " viewport · " +
-                    x +
-                    "% across, " +
-                    y +
-                    "% down\n" +
-                    v.Comment,
-                  { parent: e.id },
-                ),
+              (v) => rpc("client_pin",{project:project.id,preview:e.id,comment:v.Comment,screen:modeAtSelection,x,y}),
             );
           };
         }),
@@ -446,16 +461,17 @@ function review() {
     group.replaceChildren();
     const r = display(e, group);
     if (versions.length > 1) {
-      const other = versions.find((v) => v.id !== e.id);
-      r.append(
-        button("Compare with " + other.title, (el) => {
-          if (!group.querySelector(".comparison")) {
-            const s = tag("section", null, "comparison");
-            group.append(s);
-            display(other, s);
-          }
-        }),
-      );
+      const compare = tag("select");
+      compare.setAttribute("aria-label","Compare with a version");
+      compare.add(new Option("Choose a comparison version",""));
+      for(const other of versions.filter(v=>v.id!==e.id))compare.add(new Option(other.title,other.id));
+      const comparison = tag("section",null,"comparison");
+      compare.onchange=()=>{
+        comparison.replaceChildren();
+        const other=versions.find(v=>v.id===compare.value);
+        if(other)display(other,comparison);
+      };
+      r.append(compare,comparison);
     }
     rows(
       entries.filter((x) => x.parent_id === e.id).reverse(),
@@ -701,9 +717,11 @@ async function website(parent) {
   card("Maintenance", parent).append(
     tag("p", project.maintenance || "No maintenance arrangement recorded."),
   );
-  card("Analytics", parent).append(
-    tag("p", "No customer analytics provider is connected."),
-  );
+  const report = card("Website analytics", parent);
+  if (site) {
+    const {analytics} = await import('./analytics.js');
+    await analytics(report, project.id, rpc, staff, form);
+  } else report.append(tag("p", "Analytics is available after a customer website is linked."));
   parent.append(button("Request website support", () => navigate("Support")));
 }
 async function messages(parent) {
@@ -970,6 +988,7 @@ function adminForm() {
     ["Stage", { value: project?.stage || "Discovery", required: true }],
     ["Progress (%)", { value: project?.progress, type: "number" }],
     ["Target date", { type: "date", value: project?.due_on }],
+    ["Launch date", { type: "date", value: project?.launched_on }],
     ["Maintenance arrangement", { multi: true, value: project?.maintenance }],
     [
       "Delivered website",
@@ -995,6 +1014,7 @@ function adminForm() {
         stage: v.Stage,
         progress: v["Progress (%)"] || null,
         due_on: v["Target date"] || null,
+        launched_on: v["Launch date"] || null,
         maintenance: v["Maintenance arrangement"],
         website_id: v["Delivered website"] || null,
         editable_keys: v["Customer-editable text keys (one per line)"]
@@ -1042,6 +1062,21 @@ function adminForm() {
       "After verification, link the matching account here. Unlinking removes portal access.",
     ),
   );
+  if (customers[0]?.email) {
+    const result = tag("div");
+    invite.append(button("Create secure invitation", async () => {
+      const token = await rpc("portal_invite", {customer:cid});
+      const url = new URL("/client-space/", location.origin);
+      url.hash = "invite=" + token;
+      const address = tag("input"); address.readOnly = true; address.value = url.href;
+      address.setAttribute("aria-label","Private invitation link");
+      result.replaceChildren(tag("p","Share privately with " + customers[0].email + ". Valid for seven days and one verified account."),address);
+      address.select();
+    }),button("Cancel pending invitation",async () => {
+      await rpc("client_cancel_invite",{customer:cid});
+      result.replaceChildren(tag("p","Pending invitation cancelled."));
+    }),result);
+  }
   invite.append(
     button(
       customers[0]?.account_id ? "Unlink account" : "Link verified account",
@@ -1073,10 +1108,42 @@ async function boot() {
     );
     return;
   }
+  if (!studio && await rpc("studio_is_admin",{})) {
+    content.replaceChildren(tag("h1","Client workspaces"),link("Manage customers in Studio ↗","/studio-admin/client-space.html"));return;
+  }
+  if (!studio && sessionStorage.getItem(invitationKey)) {
+    try {
+      await rpc("portal_accept", {invitation:sessionStorage.getItem(invitationKey)});
+      sessionStorage.removeItem(invitationKey);
+    } catch (error) {
+      content.replaceChildren(tag("h1","Invitation unavailable"),tag("p","Sign in with the verified email on the invitation, or ask PAVANP for a new link."),
+        link("Open your account","/#/account"),button("Continue without invitation",()=>{sessionStorage.removeItem(invitationKey);location.reload()}));
+      throw error;
+    }
+  }
   if (studio) {
     if (!(await rpc("studio_is_admin", {})))
       throw Error("Administrator access required.");
     const cid = params.get("customer");
+    if (!cid) {
+      content.replaceChildren(tag("h1","Client workspaces"));
+      const choose = card("Choose a CRM customer");
+      const search = tag("input"); search.type="search"; search.setAttribute("aria-label","Find a customer");search.placeholder="Search by name, business or email";
+      const list=tag("div");choose.append(search,list,link("Open Studio CRM","/studio-admin/#crm"));
+      let turn=0, timer;
+      async function find(offset=0){
+        const current=++turn;
+        const rows=await rpc("crm_find_customers",{term:search.value,include_archived:false,sort_by:"name",page_offset:offset});
+        if(current!==turn)return;
+        list.replaceChildren();
+        for(const customer of rows.slice(0,25)){const r=tag("p");r.append(link(customer.name+(customer.business?" · "+customer.business:""),"?customer="+customer.id));list.append(r)}
+        if(!rows.length)list.append(tag("p","No matching customer records."));
+        if(offset)list.append(button("Previous customers",()=>find(Math.max(0,offset-25))));
+        if(rows.length>25)list.append(button("More customers",()=>find(offset+25)));
+      }
+      search.oninput=()=>{turn++;clearTimeout(timer);timer=setTimeout(()=>run(find),180)};
+      await find();return;
+    }
     if (!/^[0-9a-f-]{36}$/i.test(cid || ""))
       throw Error("Choose a customer in Studio CRM.");
     customers = await read(
@@ -1125,6 +1192,10 @@ addEventListener("pageshow", (e) => {
   if (e.persisted) location.reload();
 });
 addEventListener("storage", (e) => {
-  if (e.key === "pp-session") location.reload();
+  if (e.key === "pp-session" || e.key === null) {dirty=false;content.replaceChildren();nav.replaceChildren();location.reload()}
 });
+if (account) {
+  const expiry = session().exp;
+  setTimeout(() => {if (!session() || session().id !== account) {dirty=false;content.replaceChildren();nav.replaceChildren();location.reload()}}, Math.min(2147483647,Math.max(0,expiry-Date.now())+80));
+}
 run(boot);

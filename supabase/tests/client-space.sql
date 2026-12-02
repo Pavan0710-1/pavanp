@@ -4,25 +4,36 @@ insert into auth.users(id,email,email_confirmed_at) values
 insert into studio_admins values('aaaaaaaa-0000-0000-0000-000000000001');
 create table public.pp_messages(id uuid default gen_random_uuid(),sender_id uuid,recipient_id uuid,kind text,body jsonb,created_at timestamptz default now());
 alter table storage.objects enable row level security;
-grant usage on schema storage to authenticated;
+grant usage on schema storage,auth to authenticated;
 grant select,insert on storage.objects to authenticated;
 insert into crm_customers(id,name,email) values ('bbbbbbbb-0000-0000-0000-000000000001','One','one@example.test'),('bbbbbbbb-0000-0000-0000-000000000002','Two','two@example.test');
 set local role authenticated;
 set local request.jwt.claim.sub='aaaaaaaa-0000-0000-0000-000000000001';
-select crm_link_account(id,true) from crm_customers;
+select set_config('client_test.invite',portal_invite('bbbbbbbb-0000-0000-0000-000000000001'),true);
+set local request.jwt.claim.sub='aaaaaaaa-0000-0000-0000-000000000003';
+do $$begin begin perform portal_accept(current_setting('client_test.invite'));raise exception 'Wrong email accepted';exception when insufficient_privilege then null;end;end$$;
+set local request.jwt.claim.sub='aaaaaaaa-0000-0000-0000-000000000002';
+select portal_accept(current_setting('client_test.invite'));
+do $$begin begin perform portal_accept(current_setting('client_test.invite'));raise exception 'Invitation reused';exception when insufficient_privilege then null;end;end$$;
+set local request.jwt.claim.sub='aaaaaaaa-0000-0000-0000-000000000001';
+select crm_link_account('bbbbbbbb-0000-0000-0000-000000000002',true);
 insert into studio_websites(id,name,category,adapter,domain) values('eeeeeeee-0000-0000-0000-000000000001','Client site','Customer','fields-v1','https://example.test');
 insert into studio_website_customers values('eeeeeeee-0000-0000-0000-000000000001','bbbbbbbb-0000-0000-0000-000000000001');
 select studio_site_save('eeeeeeee-0000-0000-0000-000000000001',0,'{"fields":{"headline":"Original"}}',true);
 insert into client_projects(id,customer_id,title,website_id,editable_keys) values ('cccccccc-0000-0000-0000-000000000001','bbbbbbbb-0000-0000-0000-000000000001','One site','eeeeeeee-0000-0000-0000-000000000001',array['headline']),('cccccccc-0000-0000-0000-000000000002','bbbbbbbb-0000-0000-0000-000000000002','Two site',null,'{}');
 select client_post('cccccccc-0000-0000-0000-000000000001','Preview','Revision one','Review requested',null,'https://example.test/v1');
 select client_messages('cccccccc-0000-0000-0000-000000000001','Please review');
+select client_import_daily('cccccccc-0000-0000-0000-000000000001','Disposable fixture',jsonb_build_array(jsonb_build_object('day',current_date,'page_views',12,'popular_pages',jsonb_build_object('/about',3))));
 set local request.jwt.claim.sub='aaaaaaaa-0000-0000-0000-000000000002';
 do $$declare a uuid:='cccccccc-0000-0000-0000-000000000001';b uuid:='cccccccc-0000-0000-0000-000000000002';ref uuid; path text:=a||'/'||auth.uid()||'/aaaaaaaa-0000-0000-0000-000000000005.pdf';begin
  if (select count(*) from client_projects)<>1 or exists(select from crm_customers) or exists(select from studio_websites) then raise exception 'Isolation';end if;
+ if (select page_views from client_daily(a,7)) is distinct from 12 then raise exception 'Missing daily report';end if;
+ begin perform client_import_daily(a,'Customer write','[]');raise exception 'Customer forged report';exception when insufficient_privilege then null;end;
  select id into strict ref from client_entries where kind='Preview';
  perform client_save_intake(a,'{"Website requirements":"Accessible design"}',0);
  begin perform client_save_intake(a,'{}',0);raise exception 'Lost update';exception when serialization_failure then null;end;
- perform client_post(a,'Feedback','Colour','Review contrast',ref);perform client_post(a,'Approval','Revision one','Approved',ref);
+ perform client_pin(a,ref,'Review contrast','Phone',25,80);
+ if not exists(select from client_entries where parent_id=ref and pin_x=25 and pin_y=80 and viewport='Phone') then raise exception 'Pin missing';end if;perform client_post(a,'Approval','Revision one','Approved',ref);
  perform client_post(a,'Support','Help','Change hours');
  if client_unread(a)<>1 or client_unread(a,now())<>0 then raise exception 'Unread receipts';end if;
  perform client_messages(a,'Approved');
@@ -40,7 +51,7 @@ do $$declare a uuid:='cccccccc-0000-0000-0000-000000000001';b uuid:='cccccccc-00
 end$$;
 set local request.jwt.claim.sub='aaaaaaaa-0000-0000-0000-000000000003';
 do $$begin
- if (select count(*) from client_projects)<>1 or exists(select from client_entries) or exists(select from client_intake) or exists(select from storage.objects where bucket_id='client-files') or exists(select from crm_my_notices()) then raise exception 'Other customer data';end if;
+ if exists(select from client_daily('cccccccc-0000-0000-0000-000000000001',30)) or (select count(*) from client_projects)<>1 or exists(select from client_entries) or exists(select from client_intake) or exists(select from storage.objects where bucket_id='client-files') or exists(select from crm_my_notices()) then raise exception 'Other customer data';end if;
  begin perform client_site_fields('cccccccc-0000-0000-0000-000000000001','headline','Wrong',2);raise exception 'Cross-customer edit';exception when insufficient_privilege then null;end;
 end$$;
 set local request.jwt.claim.sub='aaaaaaaa-0000-0000-0000-000000000001';
