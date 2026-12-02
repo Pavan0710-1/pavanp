@@ -192,3 +192,7 @@ Sign in as the Studio administrator and open [Today](https://pavanp.me/studio-ad
 5. Enable **support task automation** on Today to create an internal work item when a customer posts a new support request. Resolving the request completes the corresponding task. Both operations run in the same database transaction as the support event. They have no separate scheduler, email delivery or retry queue. Existing CRM intake, portal notifications and Care monitoring continue through their original integrations.
 
 Apply any missing migrations 001–012 in order to the existing Supabase project, then apply [013 business operations](migrations/202612020013_business_operations.sql). Use the project's migration history first. New records are private by default. The owner can run the operations SQL test after the platform fixture and migrations in an isolated database. Existing Supabase storage, bandwidth and database quotas and any configured Care runner limits apply.
+
+## PAVANP Connect
+
+After migrations 001–014, apply [015 Connect](migrations/202612020015_connect.sql) once to enable Studio → Extensions and Client Space → Extensions. The [Connect integration guide](../connect/README.md) covers installation, tenant access, public APIs, previews and disposable database checks.

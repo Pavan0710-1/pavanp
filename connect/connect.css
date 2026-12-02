@@ -1,0 +1,32 @@
+.connect, .connect-widget {font:16px/1.5 system-ui,sans-serif;box-sizing:border-box}
+.connect *,.connect-widget * {box-sizing:border-box}
+.connect {color:#eaf0ed;background:#13211e;border:1px solid #466056;border-radius:16px;padding:clamp(16px,3vw,42px);max-width:1350px;margin:18px auto;min-width:0}
+.connect h1,.connect h2,.connect h3,.connect-widget h2 {line-height:1.1;letter-spacing:-.035em;margin:.5em 0}
+.connect h1 {font-size:clamp(2rem,5vw,4rem)}.connect h2 {font-size:1.6rem}
+.connect .cx-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px}
+.connect .cx-card,.connect details {background:#1c302b;border:1px solid #466056;border-radius:12px;padding:16px;margin:12px 0}
+.connect a{color:#b2efce}.connect small,.connect p {line-height:1.5}.connect summary {cursor:pointer;font-weight:650}
+.connect label,.connect-widget label {display:grid;gap:4px;margin:8px 0;font-size:.92rem;min-width:0}
+.connect :is(input,select,textarea),.connect-widget :is(input,select,textarea) {font:inherit;max-width:100%;width:100%;min-width:0;color:#17241e;background:#fff;border:1px solid #799688;border-radius:6px;padding:8px}
+.connect input[type=checkbox]{width:auto;justify-self:start}
+.connect button,.connect-widget button {font:600 .91rem/1.25 system-ui;color:#10261e;background:#aee4cb;border:1px solid transparent;border-radius:7px;padding:10px 14px;cursor:pointer}
+.connect button:disabled,.connect-widget button:disabled{opacity:.55;cursor:wait}
+.connect :focus-visible,.connect-widget :focus-visible {outline:3px solid #ed973d;outline-offset:2px}
+.connect pre {overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.cx-actions {display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.embed {margin:0;background:transparent}.connect-widget {--bg:#f7faf8;--ink:#172820;color:var(--ink);background:var(--bg);border:var(--border) solid #83998c;border-radius:var(--radius);padding:clamp(14px,4%,32px);width:100%;max-width:780px;overflow-wrap:anywhere;color-scheme:light}
+.connect-widget[data-mode=dark]{--ink:#eef5ef;--bg:#192820;color-scheme:dark}
+.connect-widget[data-font=serif]{font-family:Georgia,serif}.connect-widget[data-font=mono]{font-family:monospace}
+.connect-widget[data-layout=stack]{max-width:490px}.connect-widget[data-position=center]{margin-inline:auto}.connect-widget[data-position=right]{margin-left:auto}
+.connect-widget[data-spacing=compact]{padding:12px}.connect-widget textarea{min-height:5em}
+.connect-widget button {background:var(--brand);color:var(--on-brand);border-radius:var(--radius)}
+.connect-widget[data-button=outline] button{background:var(--bg);color:var(--ink);border:2px solid var(--brand)}
+.connect-widget output{display:block;font-weight:bold;margin-block:12px}
+.connect [hidden],.connect-widget [hidden]{display:none!important}
+.cx-preview {width:100%;margin:15px auto;max-width:100%;background:#d8e2dc;padding:8px;border-radius:12px}
+.cx-preview.mobile{width:360px}
+.cx-editor {display:grid;grid-template-columns:minmax(225px,1fr) minmax(0,1.3fr);gap:clamp(14px,3vw,40px);align-items:start;margin-block:12px}
+.cx-preview-pane {position:sticky;top:16px;min-width:0}
+@media(max-width:780px){.cx-editor{grid-template-columns:1fr}.cx-preview-pane{position:static}}
+
+.connect-widget[data-font=inherit]{font-family:inherit}
