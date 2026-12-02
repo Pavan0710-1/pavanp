@@ -37,6 +37,7 @@ class handler(BaseHTTPRequestHandler):
                 if len(cache)>64:cache.popitem(last=False)
             send(200,data)
         except TimeoutError:send(504,{'error':'The website did not respond within the analysis time limit.'})
+        except AssertionError:send(422,{'error':'The supplied website returned malformed HTML.'})
         except ValueError as e:send(422,{'error':str(e)[:200]})
         except (OSError,http.client.HTTPException):send(502,{'error':'The public HTTPS page could not be reached or verified.'})
         finally:slots.release()

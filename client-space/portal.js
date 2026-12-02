@@ -994,7 +994,7 @@ async function load() {
     Intelligence: async parent=>{
       const {history}=await import("../intelligence/history.js");
       const website=await rpc("client_website",{project:project.id});
-      await history(parent,api,text=>status.textContent=text,website?[{id:project.website_id,name:website.name}]:[],async(c,r)=>{if(studio)throw Error("Open as the customer to request support.");await post("Support",c.title,r.url+" · "+r.at+" · "+c.evidence)});
+      await history(parent,api,text=>status.textContent=text,website?[{id:project.website_id,customer:project.customer_id,name:website.name}]:[],async(c,r)=>{if(studio)throw Error("Open as the customer to request support.");await post("Support",c.title,r.url+" · "+r.at+" · "+c.evidence)});
     },
     Care: async parent=>{
       const {renderReport}=await import("../assets/studio/care-report.js");

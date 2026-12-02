@@ -14,7 +14,7 @@ export async function history(root,api,status,sites,clientSupport){
  if(generationId!==generation)return;
  const label=tag('label','Scheduled HTML inspections '),frequency=tag('select');for(const [n,v] of [['Off',0],['Weekly',7],['Every 30 days',30]])frequency.add(new Option(n,v));frequency.value=schedule?.days||0;label.append(frequency);body.append(label,action('Save interval',async()=>{await api('/rest/v1/intelligence_schedule'+(schedule?'?site_id=eq.'+site.id:''),{method:schedule?'PATCH':'POST',body:JSON.stringify(schedule?{days:+frequency.value}:{site_id:site.id,days:+frequency.value})});await load()},status),tag('p',schedule?.last_attempt?schedule.last_status+' · '+schedule.last_attempt:'No runner attempt recorded.'));
  }
- const rows=await api('/rest/v1/intelligence_reports?select=id,created_at,document,shared&site_id=eq.'+site.id+'&order=created_at.desc&limit=30');
+ const rows=await api('/rest/v1/intelligence_reports?select=id,created_at,document,shared&site_id=eq.'+site.id+(clientSupport?'&shared=eq.true&customer_id=eq.'+site.customer:'')+'&order=created_at.desc&limit=30');
  if(generationId!==generation)return;if(!rows.length){body.append(tag('p','No reports available for this website.'));return}
  const versions=tag('select');versions.setAttribute('aria-label','Audit history');for(const r of rows)versions.add(new Option(r.document.at+' · '+r.document.device,r.id));body.append(versions);
  const view=tag('section');body.append(view);
