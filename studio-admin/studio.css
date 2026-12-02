@@ -168,6 +168,9 @@ body.light #pages button[aria-current=true]{background:#daeadb}
 #selection{background:var(--surface)}
 #selection label span,#selection input,#selection textarea,#selection select{max-width:100%}
 #selection textarea{min-height:90px}
+[data-content-finder]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:8px}
+#layers [data-content-finder] :is(input,select){min-width:0;width:100%;margin:0}
+@media(max-width:760px){[data-content-finder]{grid-template-columns:minmax(0,1fr)}}
 #search-results:not(:empty){padding:8px 0 16px}
 @media(min-width:1000px){.studio-sidebar{position:sticky;top:60px;max-height:calc(100dvh - 60px);overflow:auto;align-self:start}.studio-top{padding-block:15px}.workspace{grid-template-columns:clamp(170px,15vw,245px) minmax(0,1fr) minmax(280px,25vw)}}
 @media(max-width:790px){#inspector{grid-column:2}.toolbar{position:static}}

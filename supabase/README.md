@@ -78,6 +78,16 @@ Per-site media uses the private `website-media` bucket, a UUID-prefixed path, a 
 
 ## Portfolio demonstrations
 
+### Operating the native PAVANP editor
+
+Sign in at `https://pavanp.me/#/login` with your enrolled PAVANP account, then open `https://pavanp.me/studio-admin/`. Choose a built-in page in the sidebar. Click its text or image in the preview, or search for its current text under the preview and choose the matching element. Use the selection inspector to change copy, a destination, an image description or design. For uploaded images and videos, open **Media library**, upload the file, select the original element and choose **Replace from media library**. Use the desktop, tablet and mobile buttons to review the result.
+
+Use **Site settings and navigation** for the wordmark, footer description, portfolio, sales settings and menus. With a built-in page selected, **Edit existing header links** or **Edit existing footer links** copies the current links into an editable menu. Publishing a replacement footer menu displays those links as a custom group. Use **Built-in sections** to reorder or toggle supported native sections. Use **Content sections** to add or duplicate builder blocks. Games, account forms and other application logic remain code-managed.
+
+Wait for **Saved draft** and a revision number before closing Studio or switching devices. **Publish site** releases the draft to the public renderer. Under **Published versions**, restore a revision to the draft, review it, then publish to roll back. **Content backup → Export draft JSON** downloads the content and media references. Back up uploaded files separately.
+
+No new migration is required for the content finder or media replacement fixes. To check production, open the existing Supabase project → **SQL Editor → New query** and run `select public.studio_builder_version();`. Version 4 enables the existing sales publishing format. Check the project's migration records for 001–008, including 005 for visual media. In an installation with missing migrations, run only the missing repository SQL files in numeric order, using the migration-specific instructions below and above. Do not rerun the initial table creation on an existing installation.
+
 Apply `migrations/202612010007_portfolio_media.sql` after migrations 001–006. This keeps the existing draft, releases, media, website registry and administrator memberships. It updates the five demonstration records to their permanent custom domains and extends the existing native publishing transaction; it does not create a separate CMS.
 
 In **Studio → Site settings → Portfolio demonstrations**, administrators can edit the project name, URL slug, industry, planner defaults, live link, overview, design explanation, feature and technology lists, visibility, featured status and order. Desktop and phone images can use the included current screenshots or images uploaded to the existing Media Library. **Add demonstration** creates a new editable record. Save a draft to keep private changes, use the preview controls at desktop, tablet and phone sizes, then publish when ready. Published entries feed the homepage, Work page, project detail view, sales case studies, Ask PAVANP, scope planner, enquiry attachment and command palette.
