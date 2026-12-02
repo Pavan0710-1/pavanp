@@ -14,3 +14,10 @@
 .web-canvas iframe{max-width:100%;height:68vh;border:1px solid var(--rule);margin:auto}
 #web-directory label,.web-form label{max-width:580px;margin:.5rem 0}.web-logo{max-width:80px;max-height:56px}
 .web-form{display:grid;gap:4px}.web-form output{color:var(--accent)}@media(max-width:720px){.web-detail,.web-canvas{grid-template-columns:1fr}.web-actions{gap:8px}}
+.web-table-scroll{overflow-x:auto;max-width:100%;margin:1rem 0}
+.web-table-scroll table{width:100%;border-collapse:collapse;font-size:.9rem}
+.web-table-scroll th,.web-table-scroll td{text-align:left;padding:.75rem;border-bottom:1px solid var(--rule)}
+.web-table-scroll th{color:var(--muted);font-weight:600}
+.web-grid p{overflow-wrap:anywhere}
+.web-grid article div>a:last-child:not(:first-of-type){font-size:.85rem;font-weight:500}
+#web-directory nav:empty{display:none}

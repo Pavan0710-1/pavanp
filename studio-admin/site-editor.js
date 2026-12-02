@@ -1,3 +1,4 @@
+import {downloadContent,readBackup} from './website-backups.js';
 import {tag} from '../assets/studio/model.js';
 
 export async function fieldWorkspace({site,api,panel,status,writable}){
@@ -38,7 +39,7 @@ export async function fieldWorkspace({site,api,panel,status,writable}){
     versions.replaceChildren(...rows.map(r=>new Option('Version '+r.revision+' · '+new Date(r.published_at).toLocaleDateString(),r.revision)));
   }
   async function save(publish){
-    if(!writable||!ready)return status('Connect an editable page before saving.');
+    if(!writable||(publish&&!ready))return status('Connect an editable page before publishing.');
     if(writing)return status('A save is in progress. Wait for confirmation.');
     if(!publish && saved===changed)return;
     if(publish&&!confirm('Publish the current content for '+site.name+' ('+site.domain+')?'))return;
@@ -110,6 +111,21 @@ export async function fieldWorkspace({site,api,panel,status,writable}){
     if(!versions.value||!ready||!confirm('Replace the draft for '+site.name+' with this version?'))return;
     const [v]=await api('/rest/v1/studio_website_releases?select=document&'+filter+'&revision=eq.'+versions.value);doc=v.document;draw();edit();
   })}
-  button('Export content',()=>{const uri=URL.createObjectURL(new Blob([JSON.stringify(doc,null,2)],{type:'application/json'}));const a=tag('a');a.download='website-'+site.id+'.json';a.href=uri;a.click();setTimeout(()=>URL.revokeObjectURL(uri),1000)});
+  button('Export content',()=>downloadContent(site,doc,revision));
+  if(writable){
+    const label=tag('label','Import content to draft'),fileInput=tag('input');
+    fileInput.type='file';fileInput.accept='.json';label.append(fileInput);bar.append(label);
+    fileInput.onchange=async()=>{
+      try{
+        const file=fileInput.files[0];fileInput.value='';if(!file)return;
+        if(file.size>2000000)throw Error('Choose a content backup under 2 MB.');
+        const parsed=JSON.parse(await file.text());
+        const content=!parsed?.format&&file.name==='website-'+site.id+'.json'?parsed:readBackup(parsed,site);
+        if(!content?.fields||Array.isArray(content.fields)||typeof content.fields!=='object'||Object.entries(content.fields).some(([key,value])=>!/^[-a-z0-9._]{1,140}$/i.test(key)||typeof value!=='string'||(value.startsWith('asset:')&&!value.startsWith('asset:'+site.id+'/'))))throw Error('Invalid field backup for this website.');
+        if(!confirm('Replace the current draft fields for '+site.name+'?'))return;
+        doc={fields:{...content.fields},assets:[]};draw();edit();
+      }catch(error){status(error.message)}
+    };
+  }
   area.append(frame,inspect);panel.append(bar,area);await history();loadPage(site.domain);
 }

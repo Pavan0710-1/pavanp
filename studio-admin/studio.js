@@ -1,4 +1,5 @@
 import {industries,types,styles,features,faqs} from '../assets/sales-options.js';
+import {readBackup} from './website-backups.js';
 import {connectCanvas} from './canvas.js';
 import {sectionTargets} from '../assets/studio/builder.js';
 import {openInbox} from './inbox.js?v=sales-1';
@@ -753,9 +754,9 @@ async function boot(){
   const admin=await api('/rest/v1/rpc/studio_is_admin',{method:'POST',body:'{}'})===true;
   const query=new URLSearchParams(location.search);
   if(!admin||query.has('websites')||query.has('website')){
-    const {directory}=await import('./websites.js');await directory(api,status,admin,query.get('website'));return;
+    const {directory}=await import('./websites.js?v=management-1');await directory(api,status,admin,query.get('website'));return;
   }
-  import('./websites.js').then(m=>m.nativeSwitcher(api)).catch(()=>{});
+  import('./websites.js?v=management-1').then(m=>m.nativeSwitcher(api)).catch(()=>{});
   const [draft] = await api('/rest/v1/studio_draft?select=revision,document');
   revision=draft.revision;
   if(!revision && !draft.document.pages.length) draft.document.pages=Object.keys(native).map(route=>pageRecord(route[0].toUpperCase()+route.slice(1),route));
@@ -770,6 +771,16 @@ async function boot(){
   byId('console').hidden=false;
   status('Draft revision '+revision);
   byId('builder-version').textContent = !builderReady ? 'Saving requires the Studio Builder migration' : salesReady ? 'Builder, portfolio and sales publishing ready' : portfolioReady ? 'Builder and portfolio ready · sales publishing needs migration 008' : 'Builder ready · portfolio publishing needs migration 007';
+  const panel=query.get('panel');
+  const targets={pages:'pages',content:'editor',design:'site',media:'library',history:'history',backup:'export',publish:'publish'};
+  if(Object.hasOwn(targets,panel)){
+    byId('console').classList.remove('collapsed');byId('sidebar-toggle').setAttribute('aria-expanded','true');
+    if(panel==='design')openEditorView('site');
+    const target=byId(targets[panel]);
+    const disclosure=target.closest('details');if(disclosure)disclosure.open=true;
+    const focus=(panel==='design'?byId('editor'):target);
+    focus.tabIndex=focus.tabIndex<0?-1:focus.tabIndex;focus.focus();focus.scrollIntoView({block:'center'});
+  }
   const route = businessRoute();
   if(route) await task(()=>openBusiness(...route));
 }
@@ -870,8 +881,9 @@ byId('export').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringi
 byId('import').onchange=e=>task(async()=>{
   const file=e.target.files[0];e.target.value='';if(!file)return;
   if(file.size>2000000)throw Error('Choose a Studio content backup under 2 MB.');
-  const data=JSON.parse(await file.text());
-  if(!Array.isArray(data.pages)||!Array.isArray(data.media)||data.pages.some(p=>!p.id||typeof p.title!=='string'||!Array.isArray(p.blocks)))throw Error('Choose a Studio draft export.');
+  const parsed=JSON.parse(await file.text());
+  const data=parsed?.format?readBackup(parsed,{id:'00000000-0000-0000-0000-000000000001',adapter:'native',name:'PAVANP'}):parsed;
+  if(!Array.isArray(data?.pages)||!Array.isArray(data.media)||data.pages.some(p=>!p.id||typeof p.title!=='string'||!Array.isArray(p.blocks)))throw Error('Choose a Studio draft export.');
   if(!confirm('Replace the current draft with this backup? The live site changes only when you publish.'))return;
   const prior=snapshot;
   try{initialise(data);draw();mark()}catch(error){initialise(JSON.parse(prior));draw();throw error}
