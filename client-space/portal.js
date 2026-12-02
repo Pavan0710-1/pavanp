@@ -1,0 +1,1130 @@
+import { base, key, tag, request } from "../assets/studio/model.js";
+
+const $ = (selector) => document.querySelector(selector);
+const content = $("#content"),
+  nav = $("nav"),
+  picker = $("#projects"),
+  status = $("#status");
+const params = new URLSearchParams(location.search);
+const studio = location.pathname.startsWith("/studio-admin/");
+const readOnly = studio && params.has("view");
+const staff = studio && !readOnly;
+const tabs = [
+  "Overview",
+  "Timeline",
+  "Design review",
+  "Messages",
+  "Brief",
+  "Documents",
+  "Website",
+  "Support",
+  "Notifications",
+  "Search",
+];
+const briefKeys = [
+  "Business information",
+  "Website requirements",
+  "Preferred styles",
+  "Existing website",
+  "Services and products",
+  "Contact details",
+  "Website content",
+];
+const financial = ["Quotation", "Invoice", "Agreement", "Payment record"];
+let projects = [],
+  project,
+  entries = [],
+  intake,
+  tab = "Overview",
+  epoch = 0,
+  dirty = false,
+  customers = [],
+  sites = [],
+  notices = [];
+function session() {
+  try {
+    const s = JSON.parse(
+      localStorage.getItem("pp-session") ||
+        sessionStorage.getItem("pp-session") ||
+        "null",
+    );
+    return s?.access && s.exp > Date.now() ? s : null;
+  } catch {
+    return null;
+  }
+}
+const account = session()?.id;
+function token() {
+  const s = session();
+  if (!s || s.id !== account) {
+    content.replaceChildren();
+    throw Error("Session ended. Sign in again through your PAVANP account.");
+  }
+  return s.access;
+}
+const api = (path, options) => request(path, options, token());
+const read = (table, query) => api("/rest/v1/" + table + "?" + query);
+const rpc = (name, data) =>
+  api("/rest/v1/rpc/" + name, { method: "POST", body: JSON.stringify(data) });
+const write = (table, data, filter = "") =>
+  api("/rest/v1/" + table + filter, {
+    method: filter ? "PATCH" : "POST",
+    headers: { Prefer: "return=representation" },
+    body: JSON.stringify(data),
+  });
+function link(label, url) {
+  const a = tag("a", label);
+  a.href = url;
+  return a;
+}
+function external(label, value) {
+  try {
+    const u = new URL(value);
+    if (u.protocol !== "https:") return tag("span", "Address unavailable");
+    const a = link(label, u.href);
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    return a;
+  } catch {
+    return tag("span", "Address unavailable");
+  }
+}
+function card(title, parent = content) {
+  const s = tag("section", null, "card");
+  s.append(tag("h2", title));
+  parent.append(s);
+  return s;
+}
+function button(label, fn) {
+  const b = tag("button", label);
+  b.type = "button";
+  b.onclick = () => run(fn, b);
+  return b;
+}
+function fail(e) {
+  status.textContent = ["PGRST205", "PGRST202", "42P01"].includes(e.code)
+    ? "Client Space is awaiting database activation. Contact PAVANP for access."
+    : e.message;
+  if (["PGRST205", "PGRST202", "42P01"].includes(e.code)) {
+    status.append(" ", studio ? link("Activation guide", "https://github.com/Pavan0710-1/pavanp/blob/main/supabase/README.md#activate-the-portal") : link("Contact PAVANP", "/#/contact"));
+  }
+}
+async function run(fn, el) {
+  if (el?.disabled) return;
+  if (el) el.disabled = true;
+  try {
+    await fn();
+  } catch (e) {
+    fail(e);
+  } finally {
+    if (el) el.disabled = false;
+  }
+}
+function form(parent, label, spec, send) {
+  const f = tag("form"),
+    fields = {};
+  for (const [name, options = {}] of spec) {
+    const l = tag("label", name),
+      el = tag(
+        options.choices ? "select" : options.multi ? "textarea" : "input",
+      );
+    if (options.choices)
+      for (const value of options.choices) {
+        const [text, id] = Array.isArray(value) ? value : [value, value];
+        el.add(new Option(text, id));
+      }
+    else if (el.tagName === "INPUT") el.type = options.type || "text";
+    if (options.accept) el.accept = options.accept;
+    if (options.max) el.maxLength = options.max;
+    el.required = !!options.required;
+    el.value = options.value ?? el.value;
+    l.append(el);
+    f.append(l);
+    fields[name] = el;
+  }
+  const save = tag("button", label, "primary");
+  save.type = "submit";
+  f.append(save);
+  f.oninput = () => {
+    dirty = true;
+  };
+  f.onsubmit = (e) => {
+    e.preventDefault();
+    if (save.disabled) return;
+    run(async () => {
+      const values = Object.fromEntries(
+        Object.entries(fields).map(([k, v]) => [
+          k,
+          v.type === "file" ? v.files[0] : v.value.trim(),
+        ]),
+      );
+      f.inert = true;
+      nav.inert = true;
+      picker.disabled = true;
+      try {
+        await send(values);
+        dirty = false;
+        await load();
+        status.textContent =
+          "Saved to " + (project?.title || "Client Space") + ".";
+      } finally {
+        f.inert = false;
+        nav.inert = false;
+        picker.disabled = false;
+      }
+    }, save);
+  };
+  parent.append(f);
+  return f;
+}
+function canLeave() {
+  if (!dirty || confirm("Leave without saving your changes?")) {
+    dirty = false;
+    return true;
+  }
+  return false;
+}
+addEventListener("beforeunload", (e) => {
+  if (dirty) {
+    e.preventDefault();
+    e.returnValue = "";
+  }
+});
+function navigate(next) {
+  if (canLeave()) {
+    tab = next;
+    run(load);
+  }
+}
+function record(e, parent) {
+  const item = tag("article", null, "record");
+  item.append(
+    tag("strong", e.title),
+    tag(
+      "time",
+      e.kind + " · " + new Date(e.created_at).toLocaleString("en-AU"),
+    ),
+  );
+  if (e.body) item.append(tag("p", e.body));
+  if (e.due_on) item.append(tag("small", "Scheduled " + e.due_on));
+  parent.append(item);
+  return item;
+}
+const projectRows = (kind) => entries.filter((e) => e.kind === kind);
+function rows(list, parent, empty) {
+  if (!list.length) parent.append(tag("p", empty, "muted"));
+  return list.map((e) => record(e, parent));
+}
+function post(category, heading, detail = "", extra = {}) {
+  return rpc("client_post", {
+    project: project.id,
+    category,
+    heading,
+    detail,
+    ...extra,
+  });
+}
+function addEntry(parent, label, category, initial = []) {
+  form(
+    parent,
+    label,
+    [
+      ["Title", { required: true, max: 200 }],
+      ["Details", { multi: true }],
+      ...initial,
+    ],
+    (v) =>
+      post(category, v.Title, v.Details, {
+        due: v.Date || null,
+        preview_url: v["Preview URL"] || "",
+      }),
+  );
+}
+async function dashboard() {
+  const hero = tag("section", null, "hero");
+  content.append(hero);
+  if (project.logo) {
+    const img = tag("img");
+    img.className = "logo";
+    img.alt = project.business || "Business logo";
+    img.referrerPolicy = "no-referrer";
+    img.src = project.logo;
+    hero.append(img);
+  }
+  hero.append(
+    tag("span", project.business || "Website project", "eyebrow"),
+    tag("h1", project.title),
+    tag(
+      "p",
+      project.stage + (project.due_on ? " · Target " + project.due_on : ""),
+    ),
+  );
+  if (project.progress != null) {
+    const p = tag("progress");
+    p.max = 100;
+    p.value = project.progress;
+    p.setAttribute("aria-label", "Project completion");
+    hero.append(tag("strong", project.progress + "% complete"), p);
+  }
+  const grid = tag("div", null, "grid");
+  content.append(grid);
+  const open = projectRows("Preview").filter(
+    (e) => !entries.some((a) => a.kind === "Approval" && a.parent_id === e.id),
+  );
+  const review = card("Awaiting approval", grid);
+  rows(open.slice(0, 2), review, "No designs awaiting approval.");
+  if (open.length)
+    review.append(button("Review designs", () => navigate("Design review")));
+  rows(
+    entries
+      .filter(
+        (e) =>
+          ["Meeting", "Milestone"].includes(e.kind) &&
+          e.due_on &&
+          e.due_on >= new Date().toLocaleDateString("en-CA") &&
+          !entries.some((x) => x.kind === "Completed" && x.parent_id === e.id),
+      )
+      .sort((a, b) => a.due_on.localeCompare(b.due_on))
+      .slice(0, 3),
+    card("Coming up", grid),
+    "No upcoming dates shared.",
+  );
+  rows(
+    projectRows("Document").slice(0, 2),
+    card("Recent documents", grid),
+    "No documents shared.",
+  );
+  const inbox = card("Latest conversation", grid),
+    id = project.id;
+  rows(
+    entries.slice(0, 5),
+    card("Recent project activity"),
+    "Your studio updates will appear here.",
+  );
+  const recent = await rpc("client_messages", { project: id });
+  const latest = recent?.at(-1);
+  inbox.append(
+    tag(
+      "p",
+      latest?.text ||
+        (recent
+          ? "No project messages yet."
+          : "Project messaging is unavailable."),
+    ),
+    button("Open messages", () => navigate("Messages")),
+  );
+}
+function timeline() {
+  for (const e of entries
+    .filter((e) =>
+      ["Meeting", "Update", "Milestone", "Completed"].includes(e.kind),
+    )
+    .reverse()) {
+    const r = record(e, content);
+    if (
+      staff &&
+      e.kind === "Milestone" &&
+      !entries.some((x) => x.parent_id === e.id && x.kind === "Completed")
+    )
+      r.append(
+        button("Complete milestone", async () => {
+          await post("Completed", e.title, "", { parent: e.id });
+          await load();
+        }),
+      );
+  }
+  if (!content.querySelector("article"))
+    content.append(tag("p", "No milestones or updates have been shared."));
+  if (staff)
+    for (const kind of ["Milestone", "Meeting", "Update"])
+      addEntry(
+        card("Add " + kind.toLowerCase()),
+        "Share " + kind.toLowerCase(),
+        kind,
+        kind === "Update" ? [] : [["Date", { type: "date", required: true }]],
+      );
+}
+function review() {
+  if (staff)
+    addEntry(card("Share a version"), "Request review", "Preview", [
+      ["Preview URL", { type: "url", required: true }],
+    ]);
+  const versions = projectRows("Preview");
+  if (!versions.length) {
+    content.append(tag("p", "Your shared design versions will appear here."));
+    return;
+  }
+  function display(e, parent) {
+    const r = record(e, parent);
+    r.append(external("Open preview in a new tab ↗", e.url));
+    const tools = tag("div", null, "tools");
+    r.append(tools);
+    let frame, viewport;
+    const wrapper = tag("div", null, "preview-frame");
+    r.append(wrapper);
+    for (const [mode, width] of [
+      ["Desktop", "100%"],
+      ["Tablet", "768px"],
+      ["Phone", "390px"],
+    ])
+      tools.append(
+        button(mode, () => {
+          if (!frame) {
+            frame = tag("iframe");
+            frame.title = e.title + " preview";
+            frame.setAttribute("sandbox", "allow-scripts");
+            frame.referrerPolicy = "no-referrer";
+            frame.src = external("", e.url).href;
+            wrapper.append(frame);
+          }
+          viewport = mode;
+          wrapper.style.width = width;
+        }),
+      );
+    if (!studio)
+      tools.append(
+        button("Pin feedback", () => {
+          if (!frame) throw Error("Choose a preview size first.");
+          const pin = tag(
+            "button",
+            "Select a point on the preview",
+            "pin-layer",
+          );
+          pin.type = "button";
+          wrapper.append(pin);
+          pin.focus();
+          pin.onkeydown = (ev) => {
+            if (ev.key === "Escape") pin.remove();
+          };
+          pin.onclick = (ev) => {
+            const box = pin.getBoundingClientRect(),
+              x = ev.detail
+                ? Math.round(((ev.clientX - box.left) / box.width) * 100)
+                : 50,
+              y = ev.detail
+                ? Math.round(((ev.clientY - box.top) / box.height) * 100)
+                : 50;
+            pin.remove();
+            form(
+              r,
+              "Save pinned feedback",
+              [["Comment", { multi: true, required: true }]],
+              (v) =>
+                post(
+                  "Feedback",
+                  e.title,
+                  viewport +
+                    " viewport · " +
+                    x +
+                    "% across, " +
+                    y +
+                    "% down\n" +
+                    v.Comment,
+                  { parent: e.id },
+                ),
+            );
+          };
+        }),
+      );
+    return r;
+  }
+  const select = tag("select");
+  select.setAttribute("aria-label", "Design version");
+  versions.forEach((e) =>
+    select.add(
+      new Option(
+        e.title + " · " + new Date(e.created_at).toLocaleDateString(),
+        e.id,
+      ),
+    ),
+  );
+  content.append(select);
+  const group = tag("div");
+  content.append(group);
+  function draw() {
+    const e = versions.find((v) => v.id === select.value);
+    group.replaceChildren();
+    const r = display(e, group);
+    if (versions.length > 1) {
+      const other = versions.find((v) => v.id !== e.id);
+      r.append(
+        button("Compare with " + other.title, (el) => {
+          if (!group.querySelector(".comparison")) {
+            const s = tag("section", null, "comparison");
+            group.append(s);
+            display(other, s);
+          }
+        }),
+      );
+    }
+    rows(
+      entries.filter((x) => x.parent_id === e.id).reverse(),
+      r,
+      "No feedback recorded.",
+    );
+    if (!readOnly && !staff) {
+      form(
+        r,
+        "Submit review",
+        [
+          [
+            "Decision",
+            {
+              choices: [
+                "Feedback",
+                "Change request",
+                ...(entries.some(
+                  (x) => x.parent_id === e.id && x.kind === "Approval",
+                )
+                  ? []
+                  : ["Approval"]),
+              ],
+            },
+          ],
+          ["Review notes", { multi: true }],
+        ],
+        (v) => {
+          if (v.Decision === "Approval" && !confirm("Approve " + e.title + "?"))
+            throw Error("Approval cancelled.");
+          return post(v.Decision, e.title, v["Review notes"], { parent: e.id });
+        },
+      );
+    }
+  }
+  select.onchange = () => {
+    if (canLeave()) draw();
+    else select.value = group.dataset.previous;
+  };
+  select.onfocus = () => (group.dataset.previous = select.value);
+  draw();
+}
+function brief() {
+  const data = intake?.answers || {};
+  content.append(
+    tag(
+      "p",
+      briefKeys.filter((k) => data[k]).length +
+        " of " +
+        briefKeys.length +
+        " sections completed.",
+    ),
+  );
+  if (staff || readOnly) {
+    for (const k of briefKeys) card(k).append(tag("p", data[k] || "Pending"));
+    return;
+  }
+  form(
+    content,
+    "Save onboarding progress",
+    briefKeys.map((k) => [k, { multi: true, value: data[k], max: 7500 }]),
+    (v) =>
+      rpc("client_save_intake", {
+        project: project.id,
+        content: v,
+        expected: intake?.revision || 0,
+      }),
+  );
+  content.append(button("Upload brand files", () => navigate("Documents")));
+}
+async function upload(v, parent = null) {
+  const f = v.File,
+    extensions = {
+      "application/pdf": "pdf",
+      "image/png": "png",
+      "image/jpeg": "jpg",
+      "image/webp": "webp",
+    };
+  if (!extensions[f.type] || f.size > 10485760)
+    throw Error("Choose a PDF, JPG, PNG or WebP file under 10 MB.");
+  const path = [
+    project.id,
+    session().id,
+    crypto.randomUUID() + "." + extensions[f.type],
+  ].join("/");
+  await api("/storage/v1/object/client-files/" + path, {
+    method: "POST",
+    headers: { "Content-Type": f.type },
+    body: f,
+  });
+  await post("Document", v.Name || f.name, v.Category || "Attachment", {
+    asset: path,
+    parent,
+  });
+}
+function uploadForm(parent, ref = null) {
+  form(
+    parent,
+    "Upload document",
+    [
+      ["Name", { max: 200 }],
+      [
+        "Category",
+        {
+          choices: staff
+            ? ["Branding", "Brief", "Handover", "Guide", ...financial]
+            : ["Branding", "Photography", "Website content", "Brief"],
+        },
+      ],
+      [
+        "File",
+        { type: "file", required: true, accept: ".pdf,.jpg,.jpeg,.png,.webp" },
+      ],
+    ],
+    (v) => upload(v, ref),
+  );
+}
+function fileButton(r, e) {
+  r.append(
+    button("Download", async () => {
+      const res = await fetch(
+        base + "/storage/v1/object/authenticated/client-files/" + e.file_path,
+        {
+          headers: { apikey: key, Authorization: "Bearer " + token() },
+          cache: "no-store",
+        },
+      );
+      if (!res.ok)
+        throw Error("File unavailable. Reopen the project and try again.");
+      const url = URL.createObjectURL(await res.blob()),
+        a = link("Download", url);
+      a.download = e.title
+        .toLowerCase()
+        .endsWith("." + e.file_path.split(".").pop())
+        ? e.title
+        : e.title + "." + e.file_path.split(".").pop();
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }),
+  );
+}
+function documents() {
+  const files = projectRows("Document");
+  for (const [label, list] of [
+    ["Quotes and billing", files.filter((f) => financial.includes(f.body))],
+    ["Project files", files.filter((f) => !financial.includes(f.body))],
+  ]) {
+    const s = card(label);
+    rows(list, s, "No documents shared.").forEach((r, i) =>
+      fileButton(r, list[i]),
+    );
+  }
+  if (!readOnly) uploadForm(card("Share a file"));
+}
+function support() {
+  if (!staff && !readOnly)
+    form(
+      card("New support request"),
+      "Send request",
+      [
+        [
+          "Type",
+          {
+            choices: [
+              "Website issue",
+              "Content update",
+              "Design change",
+              "New feature",
+              "Maintenance",
+              "General enquiry",
+            ],
+          },
+        ],
+        ["Request", { multi: true, required: true }],
+      ],
+      (v) => post("Support", v.Type, v.Request),
+    );
+  const requests = projectRows("Support");
+  if (!requests.length) content.append(tag("p", "No support requests."));
+  for (const e of requests) {
+    const replies = entries.filter((x) => x.parent_id === e.id).reverse();
+    const closed = replies.some((x) => x.kind === "Resolution");
+    const s = card(closed ? "Resolved" : "Open request");
+    record(e, s);
+    replies.forEach((x) => {
+      const r = record(x, s);
+      if (x.file_path) fileButton(r, x);
+    });
+    if (!readOnly && !closed) {
+      form(s, "Post reply", [["Reply", { multi: true, required: true }]], (v) =>
+        post("Reply", "Support reply", v.Reply, { parent: e.id }),
+      );
+      uploadForm(s, e.id);
+      if (staff)
+        form(s, "Resolve request", [["Resolution", { required: true }]], (v) =>
+          post("Resolution", "Request resolved", v.Resolution, {
+            parent: e.id,
+          }),
+        );
+    }
+  }
+}
+async function website(parent) {
+  const [site, data] = await Promise.all([
+    rpc("client_website", { project: project.id }),
+    rpc("client_site_fields", { project: project.id }),
+  ]);
+  if (site) {
+    parent.append(
+      tag("h2", site.name),
+      external("Open live website ↗", site.domain),
+      tag(
+        "p",
+        [
+          site.hosting,
+          site.version ? "Published version " + site.version : null,
+        ]
+          .filter(Boolean)
+          .join(" · "),
+      ),
+    );
+    for (const [k, value] of Object.entries(data?.fields || {})) {
+      if (readOnly) parent.append(tag("p", k + " · " + value));
+      else
+        form(
+          parent,
+          "Publish " + k,
+          [[k, { value, multi: true, required: true, max: 4000 }]],
+          (v) => {
+            if (!confirm("Publish this field on " + site.domain + "?"))
+              throw Error("Publication cancelled.");
+            return rpc("client_site_fields", {
+              project: project.id,
+              field_key: k,
+              new_value: v[k],
+              expected: data.revision,
+            });
+          },
+        );
+    }
+  } else
+    parent.append(tag("p", "No delivered website is linked to this project."));
+  card("Maintenance", parent).append(
+    tag("p", project.maintenance || "No maintenance arrangement recorded."),
+  );
+  card("Analytics", parent).append(
+    tag("p", "No customer analytics provider is connected."),
+  );
+  parent.append(button("Request website support", () => navigate("Support")));
+}
+async function messages(parent) {
+  const list = await rpc("client_messages", { project: project.id });
+  if (list === null) {
+    parent.append(
+      tag(
+        "p",
+        "Account messaging is awaiting activation or a verified customer link.",
+      ),
+    );
+    return;
+  }
+  if (!list.length) parent.append(tag("p", "No project messages yet."));
+  if (list.length === 200) parent.append(tag("p", "Showing the latest 200 project messages."));
+  for (const m of list) {
+    const r = record(
+      {
+        title: m.sender_id === project.contact_id ? "PAVANP" : "Customer",
+        kind: "Message",
+        created_at: m.created_at,
+        body: m.text,
+      },
+      parent,
+    );
+    const attachment = entries.find(
+      (e) => e.id === m.attachment && e.kind === "Document",
+    );
+    if (attachment) {
+      r.append(tag("p", attachment.title));
+      fileButton(r, attachment);
+    }
+  }
+  if (!readOnly && list.length) {
+    await rpc("client_unread", {
+      project: project.id,
+      seen: list.at(-1).created_at,
+    });
+    const active = nav.querySelector("[aria-current]");
+    if (active && tab === "Messages") active.textContent = "Messages";
+  }
+  if (!readOnly)
+    form(
+      parent,
+      "Send message",
+      [
+        ["Message", { multi: true, required: true, max: 4000 }],
+        [
+          "Attach project document",
+          {
+            choices: [
+              ["No attachment", ""],
+              ...projectRows("Document").map((e) => [e.title, e.id]),
+            ],
+          },
+        ],
+      ],
+      (v) =>
+        rpc("client_messages", {
+          project: project.id,
+          message: v.Message,
+          attachment: v["Attach project document"] || null,
+        }),
+    );
+  parent.append(
+    link(
+      "Open account messaging and calls ↗",
+      "/?client-chat=" +
+        encodeURIComponent(staff ? "" : project.contact_id) +
+        "#/account",
+    ),
+    button("Refresh messages", load),
+  );
+}
+async function notifications(parent) {
+  if (studio) {
+    parent.append(
+      tag("p", "Account notifications are personal to the signed-in customer."),
+    );
+    return;
+  }
+  if (notices.length === 26) parent.append(link("Earlier account updates ↗", "/#/account"));
+  const pref = await read(
+    "client_preferences",
+    "select=notify&project_id=eq." + project.id,
+  );
+  parent.append(
+    button(
+      pref[0]?.notify === false
+        ? "Enable project notifications"
+        : "Mute project notifications",
+      async () => {
+        await api("/rest/v1/client_preferences", {
+          method: "POST",
+          headers: { Prefer: "resolution=merge-duplicates" },
+          body: JSON.stringify({
+            project_id: project.id,
+            notify: pref[0]?.notify === false,
+          }),
+        });
+        await load();
+      },
+    ),
+  );
+  if (!notices.length) parent.append(tag("p", "No account notifications."));
+  for (const n of notices) {
+    const r = record({ ...n, kind: n.read_at ? "Read" : "Unread" }, parent);
+    if (!n.read_at)
+      r.append(
+        button("Mark read", async () => {
+          await rpc("crm_mark_notice", { notice: n.id });
+          await load();
+        }),
+      );
+  }
+}
+function search() {
+  const input = tag("input");
+  input.type = "search";
+  input.setAttribute("aria-label", "Search your workspace");
+  input.placeholder = "Search projects, documents and updates";
+  content.append(input);
+  const result = tag("section");
+  content.append(result);
+  input.oninput = async () => {
+    const q = input.value.trim().toLowerCase();
+    result.replaceChildren();
+    if (!q) return;
+    try {
+      const matches = await read(
+        "client_entries",
+        "select=id,project_id,kind,title,body&order=created_at.desc&or=" +
+          encodeURIComponent(
+            '(title.ilike."*' +
+              q.replace(/[^\p{L}\p{N} -]/gu, "") +
+              '*",body.ilike."*' +
+              q.replace(/[^\p{L}\p{N} -]/gu, "") +
+              '*")',
+          ) +
+          "&limit=80",
+      );
+      if (input.value.trim().toLowerCase() !== q) return;
+      for (const p of projects.filter((p) => p.title.toLowerCase().includes(q)))
+        result.append(button(p.title, () => switchTo(p.id, "Overview")));
+      for (const e of matches.filter((e) =>
+        projects.some((p) => p.id === e.project_id),
+      ))
+        result.append(
+          button(e.kind + " · " + e.title, () =>
+            switchTo(
+              e.project_id,
+              {
+                Document: "Documents",
+                Support: "Support",
+                Reply: "Support",
+                Preview: "Design review",
+                Feedback: "Design review",
+                Approval: "Design review",
+              }[e.kind] || "Timeline",
+            ),
+          ),
+        );
+      if (!result.childElementCount) result.append(tag("p", "No results."));
+    } catch (e) {
+      fail(e);
+    }
+  };
+}
+function switchTo(id, next) {
+  if (!canLeave()) {
+    picker.value = project.id;
+    return;
+  }
+  project = projects.find((p) => p.id === id);
+  picker.value = id;
+  tab = next;
+  run(load);
+}
+async function projectHistory(id) {
+  const records = [];
+  for (let offset = 0;; offset += 500) {
+    const page = await read("client_entries", "select=*&project_id=eq." + id + "&order=created_at.desc,id&limit=500&offset=" + offset);
+    records.push(...page);
+    if (page.length < 500) return records;
+  }
+}
+async function load() {
+  const turn = ++epoch;
+  status.textContent = "Loading workspace…";
+  content.replaceChildren();
+  nav.replaceChildren();
+  if (!project) {
+    content.append(
+      tag("h1", "Your client space"),
+      tag(
+        "p",
+        "Projects appear here when PAVANP links your verified account and shares a project.",
+      ),
+    );
+    if (staff) adminForm();
+    status.textContent = "";
+    return;
+  }
+  const [history, saved, alerts, unread] = await Promise.all([
+    projectHistory(project.id),
+    read("client_intake", "select=*&project_id=eq." + project.id),
+    studio ? [] : rpc("crm_my_notices", {}),
+    readOnly ? 0 : rpc("client_unread", { project: project.id }),
+  ]);
+  if (turn !== epoch) return;
+  entries = history;
+  intake = saved[0];
+  notices = alerts;
+  for (const name of [...tabs, ...(staff ? ["Manage project"] : [])]) {
+    const b = button(
+      name +
+        (name === "Messages" && unread > 0 ? " (" + unread + ")" : "") +
+        (name === "Notifications" && alerts.some((n) => !n.read_at)
+          ? " •"
+          : ""),
+      () => navigate(name),
+    );
+    if (name === tab) b.setAttribute("aria-current", "page");
+    nav.append(b);
+  }
+  content.append(
+    tag(
+      "p",
+      studio
+        ? readOnly
+          ? "Customer view · read only"
+          : "Studio · client management"
+        : "Client Space",
+      "eyebrow",
+    ),
+  );
+  if (tab !== "Overview") content.append(tag("h1", tab));
+  const section = tag("section");
+  content.append(section);
+  status.textContent = tab === "Overview" ? "" : project.title;
+  const render = {
+    Overview: dashboard,
+    Timeline: timeline,
+    "Design review": review,
+    Brief: brief,
+    Documents: documents,
+    Support: support,
+    Website: website,
+    Messages: messages,
+    Notifications: notifications,
+    Search: search,
+    "Manage project": adminForm,
+  };
+  await render[tab](section);
+}
+function adminForm() {
+  const cid = params.get("customer");
+  if (!cid) return;
+  const editor = card(project ? "Project settings" : "Create project");
+  const properties = [
+    ["Title", { value: project?.title, required: true, max: 180 }],
+    ["Business name", { value: project?.business || customers[0]?.business }],
+    ["Logo URL", { value: project?.logo, type: "url" }],
+    ["Stage", { value: project?.stage || "Discovery", required: true }],
+    ["Progress (%)", { value: project?.progress, type: "number" }],
+    ["Target date", { type: "date", value: project?.due_on }],
+    ["Maintenance arrangement", { multi: true, value: project?.maintenance }],
+    [
+      "Delivered website",
+      {
+        choices: [["Unassigned", ""], ...sites.map((s) => [s.name, s.id])],
+        value: project?.website_id,
+      },
+    ],
+    [
+      "Customer-editable text keys (one per line)",
+      { multi: true, value: project?.editable_keys?.join("\n") },
+    ],
+  ];
+  form(
+    editor,
+    project ? "Save project settings" : "Create project",
+    properties,
+    async (v) => {
+      const data = {
+        title: v.Title,
+        business: v["Business name"],
+        logo: v["Logo URL"],
+        stage: v.Stage,
+        progress: v["Progress (%)"] || null,
+        due_on: v["Target date"] || null,
+        maintenance: v["Maintenance arrangement"],
+        website_id: v["Delivered website"] || null,
+        editable_keys: v["Customer-editable text keys (one per line)"]
+          .split(/\s+/)
+          .filter(Boolean),
+      };
+      if (!project) data.customer_id = cid;
+      const [row] = await write(
+        "client_projects",
+        data,
+        project ? "?id=eq." + project.id : "",
+      );
+      if (!row) throw Error("Project unavailable");
+      dirty = false;
+      location.replace("?customer=" + cid + "&project=" + row.id);
+    },
+  );
+  if (project) {
+    editor.append(
+      link(
+        "Preview customer view",
+        "?customer=" + cid + "&project=" + project.id + "&view=1",
+      ),
+      button("Create another project", () => {
+        project = null;
+        load();
+      }),
+    );
+  }
+  const invite = card("Account access");
+  invite.append(
+    link(
+      "Open invitation email draft",
+      "mailto:" +
+        encodeURIComponent(customers[0]?.email || "") +
+        "?subject=" +
+        encodeURIComponent("Your PAVANP Client Space") +
+        "&body=" +
+        encodeURIComponent(
+          "Please register or sign in with this email at https://pavanp.me/#/signup and verify your email. Your project workspace is at https://pavanp.me/client-space/.",
+        ),
+    ),
+    tag(
+      "p",
+      "After verification, link the matching account here. Unlinking removes portal access.",
+    ),
+  );
+  invite.append(
+    button(
+      customers[0]?.account_id ? "Unlink account" : "Link verified account",
+      async () => {
+        if (
+          customers[0]?.account_id &&
+          !confirm("Revoke Client Space access for this customer?")
+        )
+          return;
+        await rpc("crm_link_account", {
+          customer: cid,
+          link: !customers[0]?.account_id,
+        });
+        location.reload();
+      },
+    ),
+  );
+}
+async function boot() {
+  if (!session()) {
+    const login = link("Sign in to PAVANP ↗", "/#/login");
+    login.onclick = () =>
+      sessionStorage.setItem("pp-client-return", String(Date.now()));
+    content.replaceChildren(
+      tag("p", "PAVANP Client Space", "eyebrow"),
+      tag("h1", "Your project workspace"),
+      tag("p", "Sign in with the verified account you shared with PAVANP."),
+      login,
+    );
+    return;
+  }
+  if (studio) {
+    if (!(await rpc("studio_is_admin", {})))
+      throw Error("Administrator access required.");
+    const cid = params.get("customer");
+    if (!/^[0-9a-f-]{36}$/i.test(cid || ""))
+      throw Error("Choose a customer in Studio CRM.");
+    customers = await read(
+      "crm_customers",
+      "select=id,name,business,email,account_id&id=eq." + cid,
+    );
+    if (!customers.length) throw Error("Customer unavailable.");
+    const associations = await read(
+      "studio_website_customers",
+      "select=site_id&customer_id=eq." + cid,
+    );
+    sites = associations.length
+      ? await read(
+          "studio_websites",
+          "select=id,name&category=eq.Customer&id=in.(" +
+            associations.map((x) => x.site_id).join(",") +
+            ")",
+        )
+      : [];
+  }
+  projects = await read(
+    "client_projects",
+    "select=*&order=created_at.desc" +
+      (studio ? "&customer_id=eq." + params.get("customer") : ""),
+  );
+  project = projects.find((p) => p.id === params.get("project")) || projects[0];
+  picker.replaceChildren(...projects.map((p) => new Option(p.title, p.id)));
+  picker.hidden = !projects.length;
+  if (project) picker.value = project.id;
+  picker.onchange = () => switchTo(picker.value, "Overview");
+  await load();
+}
+function theme(dark) {
+  document.documentElement.classList.toggle("dark", dark);
+  $("#theme").textContent = dark ? "Light theme" : "Dark theme";
+  localStorage.setItem("pp-client-theme", dark ? "dark" : "light");
+}
+theme(
+  (localStorage.getItem("pp-client-theme") ||
+    (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) ===
+    "dark",
+);
+$("#theme").onclick = () =>
+  theme(!document.documentElement.classList.contains("dark"));
+addEventListener("pageshow", (e) => {
+  if (e.persisted) location.reload();
+});
+addEventListener("storage", (e) => {
+  if (e.key === "pp-session") location.reload();
+});
+run(boot);

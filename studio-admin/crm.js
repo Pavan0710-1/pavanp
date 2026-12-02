@@ -333,6 +333,7 @@ export async function openCrm(editor, api, task, status, {customerId, enquiryId}
       await reload();
       status(row.archived?'Customer restored.':'Customer archived.');
     })));
+    top.append(link('Manage Client Space','/studio-admin/client-space.html?customer='+id));
     if (row.email) top.append(link('Open email','mailto:'+encodeURIComponent(row.email).replace('%40','@')));
     const contact = panel('Contact information',profileForm(row));
     const account = panel('PAVANP account',tag('p',row.account_id?'A verified PAVANP account is linked.':'Link the verified PAVANP account with this contact email to send in-account updates.','help'));

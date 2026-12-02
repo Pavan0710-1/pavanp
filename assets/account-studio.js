@@ -11,7 +11,20 @@ for(const [title,tab] of [['Profile','profile'],['Messages','people'],['Saved it
   else addEventListener('studio:route',()=>setTimeout(select,0),{once:true});
  };menu.append(a);
 }
+const portal=document.createElement('a');portal.href='/client-space/';portal.textContent='Client Space';menu.append(portal);
 document.body.append(menu);
+const chatPeer=new URLSearchParams(location.search).get('client-chat');
+if(chatPeer!==null && location.hash==='#/account'){
+ let attempts=0;
+ const timer=setInterval(()=>{
+  const people=document.querySelector('[data-tab="people"]');
+  if(++attempts>40){clearInterval(timer);return}
+  if(!people)return;
+  if(!document.querySelector('.social'))people.click();
+  const peer=[...document.querySelectorAll('[data-social-peer]')].find(el=>el.dataset.socialPeer===chatPeer);
+  if(peer||!chatPeer){peer?.click();clearInterval(timer)}
+ },250);
+}
 function close(){menu.hidden=true;trigger.setAttribute('aria-expanded','false')}
 trigger.setAttribute('aria-controls',menu.id);
 trigger.addEventListener('click',event=>{
