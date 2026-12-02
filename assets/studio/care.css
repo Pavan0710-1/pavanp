@@ -1,0 +1,14 @@
+#web-directory.care{max-width:1380px;margin:auto;padding:clamp(16px,3vw,44px)}
+.care header,.care .care-line{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.care .care-kicker,.care-report>small{color:var(--accent);font-size:.75rem;font-weight:750;letter-spacing:.11em}
+.care nav,.care .care-actions{display:flex;flex-wrap:wrap;gap:9px;margin:16px 0}
+.care .care-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:14px}
+.care .care-panel,.care-report{border:1px solid var(--rule,var(--line));border-radius:12px;padding:clamp(14px,2.2vw,26px);margin:12px 0;background:var(--surface,var(--card));min-width:0}
+#web-directory.care h1{font-size:clamp(2rem,4vw,3.6rem);margin:0}.care .care-panel h2{margin:0 0 12px!important}
+.care .care-scroll{overflow-x:auto}.care table{width:100%;border-collapse:collapse}.care th,.care td{padding:12px;text-align:left;border-bottom:1px solid var(--rule);white-space:nowrap}
+.care .care-form{display:grid;gap:10px;max-width:600px}.care .care-form label{display:grid;gap:5px}.care input,.care select,.care textarea{max-width:100%}
+.care .care-grid p,.care-report p{overflow-wrap:anywhere}.care .care-record{padding:12px 0;border-top:1px solid var(--rule)}
+.care-chart{margin:16px 0}.care-chart figcaption{font-weight:650}.care-bars{height:84px;display:flex;align-items:end;gap:3px;border-bottom:1px solid currentColor;margin:10px 0}.care-bars span{flex:1;max-width:18px;background:#4a978b}.care-bars span[data-outcome=failed]{background:#d96958}.care-bars span[data-outcome=unverified]{background:#949595}
+@media print{body:has(.care-report) aside,body:has(.care-report) header,body:has(.care-report) #status,body:has(.care-report) main>section>h1,body:has(.care-report) button,body:has(.care-report) .eyebrow{display:none!important}body:has(.care-report) .shell{display:block}.care-report{border:0;color:#111;background:white}.care-bars{print-color-adjust:exact}}
+.care .care-indicator{display:inline-flex;align-items:center;gap:.5em;padding:.2em .62em;border:1px solid var(--rule);border-radius:1em;font-weight:600}
+.care-indicator::before{content:"";display:inline-block;width:.55em;height:.55em;border-radius:100%;background:#909394}.care-indicator[data-level=ok]::before{background:#41a379}.care-indicator[data-level=warn]::before{background:#d4953f}.care-indicator[data-level=down]::before{background:#dc695c}

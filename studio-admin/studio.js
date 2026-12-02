@@ -753,6 +753,11 @@ async function boot(){
   if(!sessionToken()){byId('login').hidden=false;status('Sign in to open your studio.');return;}
   const admin=await api('/rest/v1/rpc/studio_is_admin',{method:'POST',body:'{}'})===true;
   const query=new URLSearchParams(location.search);
+  if(query.has('care')){
+    if(!admin){status('Administrator access required.');return}
+    const {openCare}=await import('./care.js');
+    await openCare({root:byId('web-directory'),api,status,query});return;
+  }
   if(!admin||query.has('websites')||query.has('website')){
     const {directory}=await import('./websites.js?v=management-1');await directory(api,status,admin,query.get('website'));return;
   }
