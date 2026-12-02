@@ -753,6 +753,10 @@ async function boot(){
   if(!sessionToken()){byId('login').hidden=false;status('Sign in to open your studio.');return;}
   const admin=await api('/rest/v1/rpc/studio_is_admin',{method:'POST',body:'{}'})===true;
   const query=new URLSearchParams(location.search);
+  if(query.has('intelligence')){
+    if(!admin)throw Error('Administrator access required.');
+    const {history}=await import('../intelligence/history.js');await history(byId('web-directory'),api,status,await api('/rest/v1/studio_websites?select=id,name,domain&order=name'));return;
+  }
   if(query.has('today')){
     if(!admin)throw Error('Administrator access required.');
     const {openToday}=await import('./today.js');await openToday(byId('web-directory'),api,status);return;
