@@ -1,0 +1,24 @@
+name: PAVANP Care
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pavanp-care-production
+  cancel-in-progress: false
+jobs:
+  monitor:
+    if: github.ref == 'refs/heads/main' && vars.CARE_HOSTS != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Record due website checks
+        env:
+          CARE_RUNNER_TOKEN: ${{ secrets.CARE_RUNNER_TOKEN }}
+          CARE_HOSTS: ${{ vars.CARE_HOSTS }}
+        run: python3 -I monitoring/care.py
