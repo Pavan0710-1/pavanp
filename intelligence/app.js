@@ -8,7 +8,7 @@ function btn(label,fn){const b=tag('button',label);b.type='button';b.onclick=asy
 function handoff(r,route){const key='pp-project-draft-v1';const draft=JSON.parse(localStorage.getItem(key)||'{}');
  const text=summary(r);draft.form??={};draft.planner??={};draft.planner.fields??={};
  for(const [obj,field] of [[draft.form,'message'],[draft.planner.fields,'cfgRequirements']]){const prior=obj[field]||'';if(!prior.includes(text)){if((prior+'\n\n'+text).length>3500)throw Error('Your existing brief has insufficient space. Download the report and review your brief first.');obj[field]=[prior,text].filter(Boolean).join('\n\n')}}
- draft.form.website||=r.url;draft.plannerTouched=true;delete draft.attempt;localStorage.setItem(key,JSON.stringify(draft));location.href='/#/'+route}
+ draft.form.website||=r.url;draft.plannerTouched=true;localStorage.setItem(key,JSON.stringify(draft));location.href='/#/'+route}
 function show(r){
  current=r;const printAll=render(root,r),actions=tag('div',null,'actions');root.append(actions);
  const work=tag('a','Explore studio work');work.href='/#/work';

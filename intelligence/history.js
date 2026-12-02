@@ -9,6 +9,11 @@ export async function history(root,api,status,sites,clientSupport){
  async function load(){
  const generationId=++generation;body.replaceChildren();const site=sites.find(s=>s.id===pick.value);
  if(!clientSupport){const link=tag('a','Analyse registered homepage ↗');link.href='/intelligence/?'+new URLSearchParams({url:site.domain,site:site.id});body.append(link)}
+ if(!clientSupport){
+ const [schedule]=await api('/rest/v1/intelligence_schedule?select=days,last_attempt,last_status&site_id=eq.'+site.id);
+ if(generationId!==generation)return;
+ const label=tag('label','Scheduled HTML inspections '),frequency=tag('select');for(const [n,v] of [['Off',0],['Weekly',7],['Every 30 days',30]])frequency.add(new Option(n,v));frequency.value=schedule?.days||0;label.append(frequency);body.append(label,action('Save interval',async()=>{await api('/rest/v1/intelligence_schedule'+(schedule?'?site_id=eq.'+site.id:''),{method:schedule?'PATCH':'POST',body:JSON.stringify(schedule?{days:+frequency.value}:{site_id:site.id,days:+frequency.value})});await load()},status),tag('p',schedule?.last_attempt?schedule.last_status+' · '+schedule.last_attempt:'No runner attempt recorded.'));
+ }
  const rows=await api('/rest/v1/intelligence_reports?select=id,created_at,document,shared&site_id=eq.'+site.id+'&order=created_at.desc&limit=30');
  if(generationId!==generation)return;if(!rows.length){body.append(tag('p','No reports available for this website.'));return}
  const versions=tag('select');versions.setAttribute('aria-label','Audit history');for(const r of rows)versions.add(new Option(r.document.at+' · '+r.document.device,r.id));body.append(versions);
@@ -16,6 +21,7 @@ export async function history(root,api,status,sites,clientSupport){
  function draw(){const ix=versions.selectedIndex,row=rows[ix],r=row.document;const printAll=render(view,r);
  const prior=rows.slice(ix+1).find(x=>x.document.device===r.device&&x.document.url===r.url);
  if(prior){const cmp=tag('section');cmp.append(tag('h3','Previous run · '+prior.document.at));for(const m of r.lab?.readings||[]){const before=prior.document.lab?.readings.find(x=>x.id===m.id);if(before)cmp.append(tag('p',m.name+' · '+before.value.toFixed(2)+' → '+m.value.toFixed(2)+' '+m.unit))}
+ const previousPassed=new Set(findings(prior.document).filter(c=>c.state==='Passed').map(c=>c.id));for(const c of findings(r).filter(c=>c.state==='Review'&&previousPassed.has(c.id)))cmp.append(tag('p','New regression · '+c.title));
  const old=new Set(findings(prior.document).filter(c=>c.state==='Review').map(c=>c.id));for(const c of findings(r).filter(c=>c.state==='Passed'&&old.has(c.id)))cmp.append(tag('p','Previously flagged, now passed · '+c.title));view.append(cmp)}
  view.append(action('Print / save PDF',printAll,status));
  if(!clientSupport)view.append(action(row.shared?'Withdraw customer access':'Share with assigned customer',async()=>{if(!confirm('Change customer visibility for this report?'))return;await api('/rest/v1/intelligence_reports?id=eq.'+row.id,{method:'PATCH',body:JSON.stringify({shared:!row.shared})});await load()},status),action('Copy proposal starting scope',()=>navigator.clipboard.writeText(summary(r)),status));

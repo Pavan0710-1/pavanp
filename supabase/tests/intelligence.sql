@@ -1,0 +1,27 @@
+begin;
+insert into auth.users(id,email,email_confirmed_at) values
+ ('aaaaaaaa-0000-0000-0000-000000000001','admin@example.test',now()),('aaaaaaaa-0000-0000-0000-000000000002','one@example.test',now()),('aaaaaaaa-0000-0000-0000-000000000003','two@example.test',now());
+insert into public.studio_admins values('aaaaaaaa-0000-0000-0000-000000000001');
+insert into public.crm_customers(id,name,email,account_id) values('bbbbbbbb-0000-0000-0000-000000000001','One','one@example.test','aaaaaaaa-0000-0000-0000-000000000002'),('bbbbbbbb-0000-0000-0000-000000000002','Two','two@example.test','aaaaaaaa-0000-0000-0000-000000000003');
+set local role authenticated;
+set local request.jwt.claim.sub='aaaaaaaa-0000-0000-0000-000000000001';
+insert into public.studio_websites(id,name,category,domain) values('cccccccc-0000-0000-0000-000000000001','Sample','Customer','https://example.com/');
+insert into public.studio_website_customers values('cccccccc-0000-0000-0000-000000000001','bbbbbbbb-0000-0000-0000-000000000001');
+insert into public.client_projects(customer_id,title,website_id)values('bbbbbbbb-0000-0000-0000-000000000001','Sample','cccccccc-0000-0000-0000-000000000001');
+select intelligence_save('dddddddd-0000-0000-0000-000000000001','cccccccc-0000-0000-0000-000000000001','{"schema":1,"url":"https://example.com/","device":"mobile","page":{"checks":[{"id":"alt","state":"Review","title":"Alternative text"}]}}');
+select intelligence_assign(id,'alt') from intelligence_reports;
+select intelligence_assign(id,'alt') from intelligence_reports;
+do $$begin if (select count(*) from intelligence_tasks)<>1 then raise exception 'Duplicate work';end if;end$$;
+set local request.jwt.claim.sub='aaaaaaaa-0000-0000-0000-000000000002';
+do $$begin if exists(select from intelligence_reports) then raise exception 'Private report leaked';end if;end$$;
+set local request.jwt.claim.sub='aaaaaaaa-0000-0000-0000-000000000001';
+update intelligence_reports set shared=true;
+insert into intelligence_schedule(site_id,days) values('cccccccc-0000-0000-0000-000000000001',7);
+select set_config('test.runner',care_rotate(),true);
+select intelligence_finish(current_setting('test.runner'),site,receipt,jsonb_build_object('url',url,'device','HTML')) from intelligence_claim(current_setting('test.runner'));
+do $$begin if (select count(*) from intelligence_reports)<>2 or (select last_status from intelligence_schedule)<>'Saved' then raise exception 'Scheduled save failed';end if;end$$;
+set local request.jwt.claim.sub='aaaaaaaa-0000-0000-0000-000000000002';
+do $$begin if (select count(*) from intelligence_reports)<>1 then raise exception 'Customer report scope';end if;end$$;
+set local request.jwt.claim.sub='aaaaaaaa-0000-0000-0000-000000000003';
+do $$begin if exists(select from intelligence_reports) or exists(select from intelligence_tasks) then raise exception 'Other customer data';end if;end$$;
+rollback;

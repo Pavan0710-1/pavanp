@@ -1,0 +1,8 @@
+{
+  "functions": {
+    "api/intelligence.py": {
+      "includeFiles": "monitoring/**",
+      "maxDuration": 30
+    }
+  }
+}

@@ -16,7 +16,7 @@ class Evidence(unittest.TestCase):
    with patch.object(care.socket,'getaddrinfo',return_value=[(None,None,None,None,('1.1.1.1',443)),(None,None,None,None,(ip,443))]):
     with self.assertRaises(ValueError):care.public_address('example.com')
  def test_document(self):
-  def sample(url,deadline,method='GET'):
+  def sample(url,deadline,method='GET',allowed=None):
    html=b'<html><h1>Plumber</h1><h4>Visit</h4><img src="/cover.jpg"><a href="/gone">Contact</a><form></form></html>'
    return dict(url=url,headers={'content-type':'text/html'},chain=[200],code=404 if url.endswith('/gone') else 200,ms=17,expiry='Jan 2030',body=html)
   with patch.object(engine,'fetch',side_effect=sample):report=engine.audit('https://example.com/')

@@ -38,10 +38,11 @@ def resolve(host,deadline):
     try: return future.result(timeout=remaining(deadline))
     except FutureTimeout: raise TimeoutError('DNS lookup timed out.') from None
 
-def fetch(url,deadline,method='GET'):
+def fetch(url,deadline,method='GET',allowed=None):
     chain=[]
     for hop in range(4):
         host,path=validate(url)
+        if allowed is not None and host not in allowed:raise ValueError('Host outside scheduled inventory.')
         address=resolve(host,deadline)
         start=time.monotonic()
         with socket.create_connection((address,443),remaining(deadline)) as raw:
@@ -98,9 +99,9 @@ class Document(HTMLParser):
         if self.in_title:self.titles[-1]+=s
         if not self.skip:self.text.append(s)
 
-def audit(url,deadline=None):
+def audit(url,deadline=None,allowed=None):
     deadline=deadline or time.monotonic()+18
-    page=fetch(url,deadline)
+    page=fetch(url,deadline,allowed=allowed)
     if page['code']!=200:raise ValueError('Website returned HTTP '+str(page['code'])+'. No page assessment was generated.')
     if 'text/html' not in page['headers'].get('content-type','').lower():raise ValueError('The response was not an HTML page.')
     doc=Document();doc.feed(page['body'].decode('utf-8','replace'));doc.close()
@@ -131,15 +132,22 @@ def audit(url,deadline=None):
         ('booking','Booking route',any(re.search(r'book|reserv',l,re.I) for l in doc.links),'If bookings matter, link directly to the booking flow.'),
         ('services','Service information',bool(re.search(r'\bservices?\b',words)),'Help customers find the services you offer.'),
         ('privacy','Privacy link',any('privacy' in l.lower() for l in doc.links),'Make your privacy information findable.'),
+        ('social','Social profile links',any(re.search(r'^https?://(?:www\.)?(?:facebook\.com|instagram\.com|linkedin\.com|youtube\.com)/',l,re.I) for l in doc.links),'Link to active business profiles if customers use them.'),
+        ('hours','Opening-hours information',bool(re.search(r'opening hours|business hours|hours of operation',words)),'If you receive visitors, make opening hours easy to find.'),
+        ('cta','Action-oriented contact or booking copy',bool(re.search(r'get (?:a )?quote|request (?:a )?quote|book (?:now|online)|contact us',words)),'Give visitors a clear next step relevant to your business.'),
         ('nav','Navigation landmark',doc.tags['nav']>0,'Group key destinations in a named navigation landmark.')]:
         check(k,'Business',label,found,'Detected in returned HTML.' if found else 'Not detected in returned HTML.',fix,'Optional')
     origin='https://'+urlsplit(page['url']).netloc
     def auxiliary(key,label,resource,kind):
         try:
-            sample=fetch(resource,min(deadline,time.monotonic()+2.5), 'HEAD' if kind=='link' else 'GET')
+            sample=fetch(resource,min(deadline,time.monotonic()+2.5), 'HEAD' if kind=='link' else 'GET',allowed=allowed)
             ok=sample['code']==200
             if kind=='robots':ok=ok and bool(re.search(br'^\s*user-agent\s*:',sample['body'],re.M|re.I))
             if kind=='sitemap':ok=ok and bool(re.search(br'<(?:urlset|sitemapindex)\b',sample['body'],re.I))
+            if kind=='compare' and ok and 'text/html' in sample['headers'].get('content-type',''):
+                other=Document();other.feed(sample['body'].decode('utf-8','replace'));other.close()
+                for field,first,second in [('title',title,other.titles[0] if other.titles else ''),('description',doc.meta.get('description',''),other.meta.get('description',''))]:
+                    if first and second:check('duplicate-'+field,'SEO','Distinct '+field+' on sampled page',first.strip().casefold()!=second.strip().casefold(),resource,'Write metadata specific to the purpose of each page.')
             status=None if sample['code'] in (401,403,405,429) else ok
             check(key,'SEO',label,status,resource+' · HTTP '+str(sample['code']),'Verify this address and its contents. A sitemap can also be hosted at another path.')
         except (OSError,ValueError,http.client.HTTPException):
@@ -153,6 +161,6 @@ def audit(url,deadline=None):
             candidate=urljoin(page['url'],href).split('#')[0]; host,_=validate(candidate)
         except ValueError:continue
         if host!=urlsplit(page['url']).hostname or candidate in seen:continue
-        seen.add(candidate);auxiliary('link'+str(len(seen)),'Sampled internal link',candidate,'link')
+        seen.add(candidate);auxiliary('link'+str(len(seen)),'Sampled internal link',candidate,'compare' if len(seen)==2 else 'link')
     return dict(schema=1,requested=url,url=page['url'],at=datetime.now(timezone.utc).isoformat(),title=title[:180],
                 headersMs=page['ms'],bytes=len(page['body']),redirects=page['chain'],checks=checks)
