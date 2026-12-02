@@ -89,7 +89,7 @@
   function tick(t){
     window.NVState=S;
   requestAnimationFrame(tick);
-    var g=window.hexGL;if(!g||!g.gameplay||!g.components||!g.components.shipControls)return;
+    var g=window.hexGL;if(!g||!g.active||!g.gameplay||!g.components||!g.components.shipControls)return;
     var c=g.components.shipControls,gp=g.gameplay;
     if(!S.started){S.started=true;S.lastT=t;try{spawnOrbs(g)}catch(e){console.warn('orbs',e)}buildHud();loadGhost();try{buildMinimap()}catch(e){console.warn('minimap',e)}}
     var dt=Math.min(0.1,(t-S.lastT)/1000);S.lastT=t;
@@ -120,6 +120,23 @@
   }
   window.NVState=S;
   requestAnimationFrame(tick);
+
+  // Store flying-lap splits separately from a standing start.
+  var startRace=bkcore.hexgl.Gameplay.prototype.start;
+  bkcore.hexgl.Gameplay.prototype.start=function(opts){
+    this.onSector=function(gate,ms){
+      if(this.mode!=='timeattack'||!Number.isFinite(ms)||ms<=0)return;
+      var key='nv-sector:'+curKey()+':'+(this.lap===1&&gate===1?'start':gate);
+      var best=store(key,null),label='Sector '+(gate||this.track.checkpoints.list.length);
+      var split=label+' · '+fmt(ms);
+      if(typeof best==='number')split+=' · '+(ms>=best?'+':'−')+(Math.abs(ms-best)/1000).toFixed(2)+' s';
+      if(best===null||ms<best)save(key,ms);
+      if(this.hud)this.hud.display(split,1.4);
+      var readout=$('nv-split');if(readout)readout.textContent=split;
+    };
+    var readout=$('nv-split');if(readout)readout.textContent='Cross each sector in order';
+    return startRace.call(this,opts);
+  };
 
   // Results screen + leaderboard save
   var origScore=bkcore.hexgl.HexGL.prototype.displayScore;
@@ -242,7 +259,6 @@
   }
 
   // Pause (P) and restart (R)
-  function loop(){var g=window.hexGL;if(g.active)requestAnimationFrame(loop);g.update()}
   function restart(){
     var g=window.hexGL;if(!g||!g.gameplay)return;
     ['nv-results','nv-board','nv-paused'].forEach(function(id){var e=$(id);if(e)e.remove()});
@@ -250,22 +266,26 @@
     if(g.containers&&g.containers.main&&g.containers.main.parentElement)g.containers.main.parentElement.style.display='block';
     S.score=0;S.combo=1;S.nitro=1;S.ghostRec=[];S.progIdx=0;loadGhost();
     S.orbs.forEach(function(o){if(o.kind!='mine'||!o.alive){o.alive=true;o.mesh.visible=true}});
-    var wasActive=g.active;g.active=true;g.manager.time=window.perfNow();
-    g.restart();if(!wasActive)loop();
+    g.active=true;g.manager.time=window.perfNow();
+    g.restart();g.resumeFrames();
   }
   function togglePause(){
     var g=window.hexGL;if(!g||!g.gameplay||(window.NVNet&&NVNet.active)||$('nv-results'))return;
     if(g.active){g.active=false;S.pausedAt=Date.now();
-      var d=document.createElement('div');d.id='nv-paused';d.style.cssText='position:absolute;inset:0;z-index:15000;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(3,7,15,.6);color:#dffcff;font:800 54px Consolas,monospace;letter-spacing:.2em';d.innerHTML='PAUSED<div style="font-size:14px;letter-spacing:.15em;margin-top:12px">P resume · R restart</div>';document.body.appendChild(d);
-    }else{var dt=Date.now()-S.pausedAt,tm=g.gameplay.timer.time;tm.start+=dt;tm.previous+=dt;g.active=true;g.manager.time=window.perfNow();var e=$('nv-paused');if(e)e.remove();loop()}
+      var d=document.createElement('div');d.id='nv-paused';d.style.cssText='position:absolute;inset:0;z-index:15000;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(3,7,15,.6);color:#dffcff;font:800 54px Consolas,monospace;letter-spacing:.2em';d.innerHTML='PAUSED<div style="font-size:14px;letter-spacing:.15em;margin-top:12px">P resume · R restart</div>';var resume=document.createElement('button');resume.textContent='Resume race';resume.onclick=togglePause;d.appendChild(resume);
+      document.body.appendChild(d);resume.focus();
+    }else{var dt=Date.now()-S.pausedAt,tm=g.gameplay.timer.time;tm.start+=dt;tm.previous+=dt;g.active=true;g.manager.time=window.perfNow();var e=$('nv-paused');if(e)e.remove();g.resumeFrames()}
   }
   document.addEventListener('keydown',function(e){
     if(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))return;
-    if(e.keyCode==80)togglePause();
+    if(e.keyCode==80 && !e.repeat)togglePause();
     if(e.keyCode==82&&!(window.NVNet&&NVNet.active)&&window.hexGL&&hexGL.gameplay)restart();
   });
 
-  window.NVExtras={state:S,makeShip:makeShip,progress:progress,restart:restart,getMap:getMap,getLevel:getLevel,mapLabel:mapLabel,LEVELS:LEVELS};
+  document.addEventListener('visibilitychange',function(){
+    if(document.hidden && window.hexGL && hexGL.active)togglePause();
+  });
+  window.NVExtras={pause:togglePause,state:S,makeShip:makeShip,progress:progress,restart:restart,getMap:getMap,getLevel:getLevel,mapLabel:mapLabel,LEVELS:LEVELS};
 
   // Menu: map picker, per-map leaderboard, medal on level label
   var lb=$('nv-leaderboard');if(lb)lb.onclick=function(){showBoard(getLevel(),getMap())};

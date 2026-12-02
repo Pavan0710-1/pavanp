@@ -34,7 +34,14 @@
         raceHud.id='nv-race-hud';
         raceHud.style.cssText='position:absolute;z-index:10001;left:50%;top:84px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;color:#dffcff;text-align:center;font:700 11px Consolas,monospace;letter-spacing:.12em;text-transform:uppercase;pointer-events:none';
         raceHud.innerHTML='<span style="padding:8px 12px;border:1px solid rgba(85,230,255,.35);border-radius:99px;background:rgba(5,10,20,.72)">WASD Fly · Shift Nitro</span><span id="nv-race-level" style="padding:8px 12px;border:1px solid rgba(85,230,255,.35);border-radius:99px;background:rgba(5,10,20,.72)"></span><span id="nv-race-speed" style="padding:8px 12px;border:1px solid rgba(85,230,255,.35);border-radius:99px;background:rgba(5,10,20,.72)">Speed 0</span><span id="nv-race-time" style="padding:8px 12px;border:1px solid rgba(85,230,255,.35);border-radius:99px;background:rgba(5,10,20,.72)">Time 0.00</span>';
-        $('step-4').appendChild(raceHud);
+        var split=document.createElement('output');
+        split.id='nv-split';split.textContent='Cross each sector in order';
+        raceHud.appendChild(split);
+        var pause=document.createElement('button');
+        pause.type='button';pause.id='nv-pause-button';pause.textContent='Pause';
+        pause.hidden=!!(window.NVNet&&NVNet.active);
+        pause.onclick=function(){window.NVExtras.pause()};
+        $('step-4').append(raceHud,pause);
         var level=Math.max(1,Math.min(8,parseInt(new URLSearchParams(location.search).get('level')||localStorage.getItem('nv-level')||'1',10)||1));
         $('nv-race-level').textContent='Level '+level+' · '+levelNames[level-1];
         setInterval(function(){
@@ -120,6 +127,15 @@
     return $('credits').style.display = 'none';
   };
 
+  Array.prototype.forEach.call(document.querySelectorAll('#menu > div'),function(item){
+    item.setAttribute('role','button');
+    item.tabIndex=0;
+  });
+  $('menu').addEventListener('keydown',function(event){
+    if(event.target.getAttribute('role')!=='button'||(event.key!=='Enter'&&event.key!==' '))return;
+    event.preventDefault();event.stopPropagation();event.target.click();
+  });
+
   hasWebGL = function() {
     var canvas, gl;
     gl = null;
@@ -137,9 +153,9 @@
 
   if (!hasWebGL()) {
     getWebGL = $('start');
-    getWebGL.innerHTML = 'WebGL is not supported!';
+    getWebGL.textContent = 'Play Bug Storm in 2D';
     getWebGL.onclick = function() {
-      return window.location.href = 'http://get.webgl.org/';
+      return window.location.href = '../#/games';
     };
   } else {
     $('start').onclick = function() {

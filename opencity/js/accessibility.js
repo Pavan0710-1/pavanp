@@ -50,7 +50,7 @@ export function initAccessibility(w, h) {
   if (s.aimAssist === undefined) s.aimAssist = false;
   s.hudScale = Number.isFinite(s.hudScale) ? Math.max(.7,Math.min(1.5,s.hudScale)) : 1;
   if (s.hudAutoScale === undefined) s.hudAutoScale = true;
-  if (s.reduceMotion === undefined) s.reduceMotion = false;
+  if (s.reduceMotion === undefined) s.reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   applyBinds();
   applyHudScale();

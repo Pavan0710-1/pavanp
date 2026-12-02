@@ -2,7 +2,7 @@ import {installConfigurator,salesEvent} from './configurator.js?v=audit-1';
 import {request,safeLink,tag} from './studio/model.js';
 import {goals} from './composer.js';
 import {cleanPortfolio,portfolioDefaults} from './portfolio-data.js';
-import {installPortfolio} from './portfolio.js?v=audit-1';
+import {installPortfolio} from './portfolio.js?v=layout-1';
 
 const form = document.getElementById('cform');
 const work = document.getElementById('workRest');

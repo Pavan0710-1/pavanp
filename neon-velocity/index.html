@@ -29,7 +29,23 @@
         width: 100%;
       }
     </style>
-  </head>
+  <style>
+#nv-pause-button,#nv-paused button {padding:10px 15px;min-height:44px;border:1px solid #55e6ff;color:#dffcff;background:#081221;font:700 13px system-ui;cursor:pointer}
+#nv-pause-button {position:absolute;z-index:12000;right:12px;top:max(8px,env(safe-area-inset-top))}
+#nv-paused button {margin-top:16px}
+#nv-race-hud {max-width:96vw;flex-wrap:wrap;justify-content:center}
+#nv-split {color:#fff;background:#0b1725;padding:6px 10px}
+@media(max-width:700px),(max-height:450px){#nv-race-hud>span:first-child{display:none}#nv-race-hud{width:94vw;top:52px!important;font-size:10px!important;gap:4px!important}}
+#menu [role=button]:focus-visible,#nv-mute:focus-visible {outline:2px solid #55e6ff;outline-offset:3px}
+@media(max-width:430px){
+ #nv-touch [data-k]{width:52px!important;height:52px!important;font-size:11px!important}
+ #nv-touch [data-k=L]{left:10px!important} #nv-touch [data-k=R]{left:72px!important}
+ #nv-touch [data-k=N],#nv-touch [data-k=D]{right:78px!important}
+ #nv-touch [data-k=GO],#nv-touch [data-k=I]{right:12px!important}
+ #nv-touch [data-k=D],#nv-touch [data-k=I]{bottom:92px!important}
+}
+@media(prefers-reduced-motion:reduce){#step-1 *,#nv-results *,#nv-paused,.nv-banner {animation:none!important;transition:none!important}.nv-banner{transform:translate(-50%,-50%)}}
+</style></head>
 
   <body>
     <div id="step-1">
