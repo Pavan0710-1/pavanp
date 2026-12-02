@@ -19,6 +19,7 @@ const tabs = [
   "Quotations",
   "Documents",
   "Website",
+  "Extensions",
   "Intelligence",
   "Care",
   "Support",
@@ -847,6 +848,18 @@ async function notifications(parent) {
       },
     ),
   );
+  if (pref[0]?.notify !== false) {
+    try {
+      const updates = await rpc("connect_notifications", {project: project.id});
+      if (updates.length) {
+        parent.append(tag("h3", "Website extension requests"));
+        for (const update of updates) parent.append(tag("p", update.title + " · " + new Date(update.received).toLocaleString()));
+        parent.append(button("Review extension activity", () => navigate("Extensions")));
+      }
+    } catch (error) {
+      if (error.status !== 404) parent.append(tag("p", "Extension notifications unavailable."));
+    }
+  }
   if (!notices.length) parent.append(tag("p", "No account notifications."));
   for (const n of notices) {
     const r = record({ ...n, kind: n.read_at ? "Read" : "Unread" }, parent);
@@ -996,6 +1009,7 @@ async function load() {
       const website=await rpc("client_website",{project:project.id});
       await history(parent,api,text=>status.textContent=text,website?[{id:project.website_id,customer:project.customer_id,name:website.name}]:[],async(c,r)=>{if(studio)throw Error("Open as the customer to request support.");await post("Support",c.title,r.url+" · "+r.at+" · "+c.evidence)});
     },
+    Extensions: async parent=>(await import("../connect/manage.js")).clientConnect(parent,{api,project,readOnly}),
     Care: async parent=>{
       const {renderReport}=await import("../assets/studio/care-report.js");
       renderReport(parent,await rpc("care_client_report",{project:project.id}));

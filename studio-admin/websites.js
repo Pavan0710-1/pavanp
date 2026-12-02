@@ -191,14 +191,13 @@ export async function directory(api,status,admin,id){
   const bar=tag('div',null,'web-actions');root.append(bar);
   if(https(site.domain))bar.append(link('Visit website ↗',site.domain));
   if(https(site.repository))bar.append(link('View repository ↗',site.repository));
-  if(admin)sections.append(link('PAVANP Care','?care&site='+site.id));
   if(site.adapter==='native'&&admin)bar.append(link('Edit PAVANP website','./'));
   if(admin&&database){
     bar.append(act('Website settings',()=>registration(site,true),status));
     if(site.category==='Demonstration')bar.append(act('Use as starting point',()=>registration(site),status));
   }
   const sections=tag('nav',null,'web-actions');sections.setAttribute('aria-label',site.name+' workspace');
-  if(admin)sections.append(link('PAVANP Care','?care&site='+site.id));
+  if(admin)sections.append(link('Extensions','?extensions&site='+site.id),link('PAVANP Care','?care&site='+site.id));
   if(site.adapter==='native'&&admin)for(const [label,tab] of [['Pages','pages'],['Content and SEO','content'],['Design and navigation','design'],['Media library','media'],['Publishing','publish'],['Version history','history'],['Import or export','backup']])sections.append(link(label,'?panel='+tab));
   if(admin&&site.adapter!=='registered')sections.append(link('Overview',detail(site.id)),link('Content backups',detail(site.id)+'&section=backups'));
   root.append(sections);
