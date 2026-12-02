@@ -1440,7 +1440,12 @@ const BS=(()=>{const cv=$('#bc'),cx=cv.getContext('2d');let W=0,H=0,run=false,pa
  function reset(){setCharge(pulseCapacity);md=false;J.x=J.y=0;for(const key in keys)keys[key]=false;$('#bpa').textContent='Pause';P={x:0,y:0,hp:100,max:100,r:11,ang:0,vx:0,vy:0};en=[];bl=[];gm=[];pt=[];bolts=[];rings=[];T=0;spT=0;score=0;kills=0;xp=0;lvl=1;need=6;shake=0;bossT=90;boss=null;warn=0;UPG={rate:0,dmg:0,multi:0,pierce:0,orbit:0,chain:0,nova:0,magnet:0,speed:0,hp:0,regen:0};fT=0;oA=0;cT=1.5;nT=3;hT=0;over=false;choosing=false;paused=false}
  const SF={shoot:()=>tone(880,.05,'square',.012,.5),hit:()=>{const n=performance.now();if(n-lastHit>60){lastHit=n;tone(240,.07,'sawtooth',.025,.6)}},kill:()=>tone(160,.14,'triangle',.05,.4),gem:()=>tone(1320,.06,'sine',.025,1.4),hurt:()=>tone(110,.3,'sawtooth',.09,.5),lvl:()=>[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.4,'sine',.08,1.01),i*80)),boss:()=>tone(70,1.2,'sawtooth',.12,.5)},sfx=k=>SF[k]&&SF[k]();
  const DEF2={bug:{hp:8,sp:62,r:12,dmg:8,xp:1,c:'a',sh:0},lag:{hp:4,sp:118,r:8,dmg:6,xp:1,c:'b',sh:1},pop:{hp:44,sp:42,r:19,dmg:14,xp:4,c:'a',sh:2},shift:{hp:16,sp:74,r:11,dmg:9,xp:2,c:'b',sh:3},boss:{hp:700,sp:48,r:42,dmg:22,xp:30,c:'a',sh:4}};
- function spawn(k,x,y){const d=DEF2[k],s=1+T/60;if(x===undefined){const a=Math.random()*6.283,r=Math.max(W,H)*.62+Math.random()*80;x=P.x+Math.cos(a)*r;y=P.y+Math.sin(a)*r}en.push({x,y,kx:0,ky:0,hp:d.hp*s,max:d.hp*s,sp:d.sp*(1+T/400),r:d.r,dmg:d.dmg,xp:d.xp,c:d.c,sh:d.sh,k,f:0,tt:1+Math.random()*2,ob:0})}
+ function spawn(k,x,y){const d=DEF2[k],s=1+T/60;if(x===undefined){
+   const angle=Math.random()*Math.PI*2,dx=Math.cos(angle),dy=Math.sin(angle);
+   const edge=Math.min(W/(2*Math.max(.001,Math.abs(dx))),H/(2*Math.max(.001,Math.abs(dy))));
+   const radius=edge+30+Math.random()*40;
+   x=P.x+dx*radius;y=P.y+dy*radius;
+  }en.push({x,y,kx:0,ky:0,hp:d.hp*s,max:d.hp*s,sp:d.sp*(1+T/400),r:d.r,dmg:d.dmg,xp:d.xp,c:d.c,sh:d.sh,k,f:0,tt:1+Math.random()*2,ob:0})}
  function burst(x,y,n,c,sp=140){for(let i=0;i<n;i++){const a=Math.random()*6.283,v=sp*(.3+Math.random());pt.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:.5+Math.random()*.4,c})}}
  function nearest(x,y,rg,ex){let b=null,bd=rg*rg;for(const e of en){if(ex&&ex.includes(e))continue;const d=(e.x-x)**2+(e.y-y)**2;if(d<bd){bd=d;b=e}}return b}
  const hit=(e,d,kx,ky)=>{e.hp-=d;e.f=.09;e.kx+=kx;e.ky+=ky};
@@ -1452,7 +1457,7 @@ const BS=(()=>{const cv=$('#bc'),cx=cv.getContext('2d');let W=0,H=0,run=false,pa
    let ix=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+J.x,iy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)-J.y;
    if(md&&!ix&&!iy){ix=mx-W/2;iy=my-H/2;const l=Math.hypot(ix,iy);if(l>20){ix/=l;iy/=l}else ix=iy=0}const l0=Math.hypot(ix,iy);if(l0>1){ix/=l0;iy/=l0}
    const sp=190*(1+.1*UPG.speed);P.vx=damp(P.vx,ix*sp,12,dt);P.vy=damp(P.vy,iy*sp,12,dt);P.x+=P.vx*dt;P.y+=P.vy*dt;hT-=dt;shake*=Math.pow(.01,dt);if(warn>0)warn-=dt;P.hp=Math.min(P.max,P.hp+UPG.regen*.8*dt);
-   const tg=nearest(P.x,P.y,560);if(tg)P.ang=Math.atan2(tg.y-P.y,tg.x-P.x);else if(ix||iy)P.ang=Math.atan2(iy,ix);
+   const tg=nearest(P.x,P.y,Math.min(560,Math.min(W,H)*.42));if(tg)P.ang=Math.atan2(tg.y-P.y,tg.x-P.x);else if(ix||iy)P.ang=Math.atan2(iy,ix);
    fT-=dt;if(fT<=0&&tg){fT=.5/(1+.18*UPG.rate);const n=1+UPG.multi;for(let i=0;i<n;i++){const a=P.ang+(i-(n-1)/2)*.16;bl.push({x:P.x,y:P.y,vx:Math.cos(a)*540,vy:Math.sin(a)*540,d:10*(1+.25*UPG.dmg),p:1+UPG.pierce,l:1.1,h:[]})}sfx('shoot')}
    for(let i=bl.length-1;i>=0;i--){const b=bl[i];b.x+=b.vx*dt;b.y+=b.vy*dt;b.l-=dt;let dead=b.l<=0;if(!dead)for(const e of en){if(b.h.includes(e))continue;const dx=e.x-b.x,dy=e.y-b.y,rr=e.r+4;if(dx*dx+dy*dy<rr*rr){b.h.push(e);hit(e,b.d,b.vx*.18,b.vy*.18);burst(b.x,b.y,3,e.c,80);sfx('hit');if(--b.p<=0){dead=true;break}}}if(dead)bl.splice(i,1)}
    oA+=dt*3.4;if(UPG.orbit)for(let i=0;i<UPG.orbit;i++){const a=oA+i*6.283/UPG.orbit,bx=P.x+Math.cos(a)*64,by=P.y+Math.sin(a)*64;for(const e of en){if(e.ob>0)continue;const dx=e.x-bx,dy=e.y-by,rr=e.r+9;if(dx*dx+dy*dy<rr*rr){hit(e,7*(1+.25*UPG.dmg),dx*3,dy*3);e.ob=.25;burst(bx,by,2,e.c,70)}}}
@@ -1473,6 +1478,8 @@ const BS=(()=>{const cv=$('#bc'),cx=cv.getContext('2d');let W=0,H=0,run=false,pa
  function draw(){const ca=TH[ST.theme].a,cb=TH[ST.theme].b,col=c=>c==='a'?ca:c==='b'?cb:c;cx.globalCompositeOperation='source-over';cx.fillStyle='#050507';cx.fillRect(0,0,W,H);
   const sx=P.x+(!RM&&shake?(Math.random()-.5)*shake:0),sy=P.y+(!RM&&shake?(Math.random()-.5)*shake:0),ox=W/2-sx,oy=H/2-sy,X=x=>x+ox,Y=y=>y+oy;
   cx.lineWidth=1;cx.strokeStyle='rgba(255,255,255,.05)';cx.beginPath();const g=80;for(let x=((ox%g)+g)%g;x<W;x+=g){cx.moveTo(x,0);cx.lineTo(x,H)}for(let y=((oy%g)+g)%g;y<H;y+=g){cx.moveTo(0,y);cx.lineTo(W,y)}cx.stroke();
+  cx.lineWidth=2;cx.strokeStyle=charge===pulseCapacity?'#92e6c1':'#67968c';
+  cx.beginPath();cx.arc(X(P.x),Y(P.y),P.r+10,-Math.PI/2,-Math.PI/2+Math.PI*2*charge/pulseCapacity);cx.stroke();
   cx.globalCompositeOperation='lighter';for(const q of gm){cx.fillStyle=cb;cx.beginPath();cx.moveTo(X(q.x),Y(q.y)-5);cx.lineTo(X(q.x)+4,Y(q.y));cx.lineTo(X(q.x),Y(q.y)+5);cx.lineTo(X(q.x)-4,Y(q.y));cx.fill()}
   for(const r of rings){cx.strokeStyle=ca;cx.globalAlpha=r.l/.5;cx.lineWidth=3;cx.beginPath();cx.arc(X(r.x),Y(r.y),r.r,0,6.283);cx.stroke();cx.globalAlpha=1}
   cx.globalCompositeOperation='source-over';
