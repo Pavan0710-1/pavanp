@@ -1,3 +1,4 @@
+import {starterForm} from './site-starter.js';
 import {tag} from '../assets/studio/model.js';
 import {downloadStarter} from './adapter-starter.js';
 import {backupsWorkspace} from './website-backups.js';
@@ -212,6 +213,7 @@ export async function directory(api,status,admin,id){
   root.append(group);
   if(site.repository){const result=tag('output');root.append(act('Check latest GitHub deployment',async()=>{result.textContent='Checking repository…';try{result.textContent=await deployment(site.repository)}catch(e){result.textContent=e.message}},status),result)}
   if(site.adapter==='registered')root.append(tag('p','The website runs independently. Visual editing, media replacement and content publishing become available after its owner installs and connects a compatible adapter.'),tag('h2','Content structure'),tag('p',(site.design?.sections||industries[site.industry]||industries.General).join(' · ')));
+  if(admin&&database&&site.adapter==='registered'&&['Customer','Development'].includes(site.category)&&https(site.domain))root.append(starterForm(site,site.design?.sections||industries[site.industry]||industries.General));
   if(site.adapter==='registered'){
     if(site.planned_capabilities?.length)root.append(tag('p','Planned adapter capabilities · '+site.planned_capabilities.join(', ')));
     const checklist=tag('ol');

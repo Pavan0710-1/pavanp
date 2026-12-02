@@ -318,3 +318,6 @@ iframe {
 .report-chart>div{display:grid;grid-template-columns:6.5rem minmax(1rem,1fr) minmax(3.5rem,auto);align-items:center;gap:.6rem;padding:.25rem 0;font-variant-numeric:tabular-nums}
 .report-chart span{display:block;height:6px;border-radius:4px;background:var(--accent)}.report-chart strong{text-align:right}
 .preview-frame .saved-pin{position:absolute;transform:translate(-50%,-50%);border:2px solid white;border-radius:50%;width:28px;height:28px;min-height:0;padding:0;background:var(--accent);color:var(--card);box-shadow:0 2px 6px #0006}
+.quote p{white-space:pre-wrap}.quote button{margin:8px 6px 0 0}
+@media print{body:has(.printing) *{visibility:hidden}.printing,.printing *{visibility:visible!important}.printing{position:absolute;inset:0 auto auto 0;width:100%;background:white;color:black;border:0}.printing button{display:none}}
+.reference-list{display:flex;gap:12px;overflow:auto}.reference-list a{flex:0 0 145px}.reference-list img{display:block;width:145px;height:86px;object-fit:cover}

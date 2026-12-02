@@ -1,0 +1,37 @@
+begin;
+insert into auth.users(id,email,email_confirmed_at) values
+ ('aaaaaaaa-0000-0000-0000-000000000001','admin@example.test',now()),('aaaaaaaa-0000-0000-0000-000000000002','one@example.test',now()),('aaaaaaaa-0000-0000-0000-000000000003','two@example.test',now());
+insert into public.studio_admins values('aaaaaaaa-0000-0000-0000-000000000001');
+insert into public.crm_customers(id,name,email,account_id) values('bbbbbbbb-0000-0000-0000-000000000001','One','one@example.test','aaaaaaaa-0000-0000-0000-000000000002'),('bbbbbbbb-0000-0000-0000-000000000002','Two','two@example.test','aaaaaaaa-0000-0000-0000-000000000003');
+set local role authenticated;
+set local request.jwt.claim.sub='aaaaaaaa-0000-0000-0000-000000000001';
+set local request.jwt.claim.sub='aaaaaaaa-0000-0000-0000-000000000001';
+insert into crm_leads(customer_id,stage_id,title) select 'bbbbbbbb-0000-0000-0000-000000000001',id,'Fixture project' from crm_stages where intake;
+do $$declare l uuid; p uuid; q uuid; begin
+ select id into strict l from crm_leads; p:=ops_convert(l);if ops_convert(l)<>p then raise exception 'Duplicate conversion';end if;
+ q:=ops_quote_draft(p,0,'Fixture scope','Fixture terms','[{"name":"Design","qty":2,"cents":10001,"cycle":"Once"},{"name":"Care","qty":1,"cents":999,"cycle":"Monthly"}]',101,current_date+7);
+ if not exists(select from ops_quotes where id=q and once_cents=19901 and monthly_cents=999) then raise exception 'Calculation';end if;
+ perform set_config('ops_test.quote',q::text,true);perform set_config('ops_test.project',p::text,true);
+ perform ops_prepare_launch(p);perform ops_prepare_launch(p);if (select count(*) from ops_tasks)<>11 then raise exception 'Repeated checklist';end if;
+ update ops_settings set support_to_task=true where id;
+end$$;
+set local request.jwt.claim.sub='aaaaaaaa-0000-0000-0000-000000000002';
+do $$begin if exists(select from ops_quotes) or exists(select from ops_tasks) then raise exception 'Private records';end if;end$$;
+set local request.jwt.claim.sub='aaaaaaaa-0000-0000-0000-000000000001';
+select ops_quote_action(current_setting('ops_test.quote')::uuid,'Shared');
+set local request.jwt.claim.sub='aaaaaaaa-0000-0000-0000-000000000003';
+do $$begin if exists(select from ops_quotes) then raise exception 'Other customer quote';end if;
+ begin perform ops_quote_action(current_setting('ops_test.quote')::uuid,'Accepted');raise exception 'Other customer decision';exception when insufficient_privilege then null;end;
+end$$;
+set local request.jwt.claim.sub='aaaaaaaa-0000-0000-0000-000000000002';
+select ops_quote_action(current_setting('ops_test.quote')::uuid,'Accepted');
+select client_post(current_setting('ops_test.project')::uuid,'Support','Fixture support');
+set local request.jwt.claim.sub='aaaaaaaa-0000-0000-0000-000000000001';
+do $$begin if not exists(select from ops_tasks where source='Support') then raise exception 'Missing support task';end if;end$$;
+update ops_tasks set done=true where source='Launch';
+select ops_handover_share(current_setting('ops_test.project')::uuid,'https://example.test/',current_date,'Fixture observation','Fixture guide');
+set local request.jwt.claim.sub='aaaaaaaa-0000-0000-0000-000000000002';
+do $$begin if not exists(select from ops_handover) then raise exception 'Missing handover';end if;
+ begin update ops_quotes set scope='Changed';raise exception 'Accepted quote changed';exception when insufficient_privilege then null;end;
+end$$;
+rollback;
