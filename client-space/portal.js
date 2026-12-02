@@ -17,6 +17,7 @@ const tabs = [
   "Brief",
   "Documents",
   "Website",
+  "Care",
   "Support",
   "Notifications",
   "Search",
@@ -35,7 +36,7 @@ let projects = [],
   project,
   entries = [],
   intake,
-  tab = "Overview",
+  tab = params.get("section")==="care" ? "Care" : "Overview",
   epoch = 0,
   dirty = false,
   customers = [],
@@ -970,6 +971,11 @@ async function load() {
     Documents: documents,
     Support: support,
     Website: website,
+    Care: async parent=>{
+      const {renderReport}=await import("../assets/studio/care-report.js");
+      renderReport(parent,await rpc("care_client_report",{project:project.id}));
+      parent.append(button("Project support requests",()=>navigate("Support")));
+    },
     Messages: messages,
     Notifications: notifications,
     Search: search,

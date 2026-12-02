@@ -190,12 +190,14 @@ export async function directory(api,status,admin,id){
   const bar=tag('div',null,'web-actions');root.append(bar);
   if(https(site.domain))bar.append(link('Visit website ↗',site.domain));
   if(https(site.repository))bar.append(link('View repository ↗',site.repository));
+  if(admin)sections.append(link('PAVANP Care','?care&site='+site.id));
   if(site.adapter==='native'&&admin)bar.append(link('Edit PAVANP website','./'));
   if(admin&&database){
     bar.append(act('Website settings',()=>registration(site,true),status));
     if(site.category==='Demonstration')bar.append(act('Use as starting point',()=>registration(site),status));
   }
   const sections=tag('nav',null,'web-actions');sections.setAttribute('aria-label',site.name+' workspace');
+  if(admin)sections.append(link('PAVANP Care','?care&site='+site.id));
   if(site.adapter==='native'&&admin)for(const [label,tab] of [['Pages','pages'],['Content and SEO','content'],['Design and navigation','design'],['Media library','media'],['Publishing','publish'],['Version history','history'],['Import or export','backup']])sections.append(link(label,'?panel='+tab));
   if(admin&&site.adapter!=='registered')sections.append(link('Overview',detail(site.id)),link('Content backups',detail(site.id)+'&section=backups'));
   root.append(sections);
@@ -206,7 +208,7 @@ export async function directory(api,status,admin,id){
   }
   const group=tag('div',null,'web-detail'),overview=tag('section');overview.append(image(site));
   const check=evidence(site),history=state(site);
-  group.append(overview,noteList([['Homepage',site.domain],['Hosting',site.hosting],['Availability',check?.domain?'Homepage observed '+date(check.observed||'2026-12-01'):'Not verified'],['Successful Pages deployment (last inspected)',check&&deploymentDates[repo(site)]],['Registry updated',date(site.updated_at)],['Studio content',history.label],['Last content publication',date(history.release?.published_at)],['Last stored backup',date(backups?.find(b=>b.site_id===site.id)?.created_at)],['Open maintenance tasks',database&&admin?String(taskCount(site.id)):'Unavailable'],['Certificate expiry, link and performance reports','No monitoring connected']]));
+  group.append(overview,noteList([['Homepage',site.domain],['Hosting',site.hosting],['Availability',check?.domain?'Homepage observed '+date(check.observed||'2026-12-01'):'Not verified'],['Successful Pages deployment (last inspected)',check&&deploymentDates[repo(site)]],['Registry updated',date(site.updated_at)],['Studio content',history.label],['Last content publication',date(history.release?.published_at)],['Last stored backup',date(backups?.find(b=>b.site_id===site.id)?.created_at)],['Open maintenance tasks',database&&admin?String(taskCount(site.id)):'Unavailable'],['Certificate expiry, link and performance reports','See PAVANP Care for recorded checks']]));
   root.append(group);
   if(site.repository){const result=tag('output');root.append(act('Check latest GitHub deployment',async()=>{result.textContent='Checking repository…';try{result.textContent=await deployment(site.repository)}catch(e){result.textContent=e.message}},status),result)}
   if(site.adapter==='registered')root.append(tag('p','The website runs independently. Visual editing, media replacement and content publishing become available after its owner installs and connects a compatible adapter.'),tag('h2','Content structure'),tag('p',(site.design?.sections||industries[site.industry]||industries.General).join(' · ')));
