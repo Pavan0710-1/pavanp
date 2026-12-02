@@ -753,6 +753,11 @@ async function boot(){
   if(!sessionToken()){byId('login').hidden=false;status('Sign in to open your studio.');return;}
   const admin=await api('/rest/v1/rpc/studio_is_admin',{method:'POST',body:'{}'})===true;
   const query=new URLSearchParams(location.search);
+  if(query.has('operations')){
+    if(!admin)throw Error('Administrator access required.');
+    const {openOperations}=await import('./operations/centre.js');
+    await openOperations(byId('web-directory'),api,status,query);return;
+  }
   if(query.has('extensions')){
     if(!admin)throw Error('Administrator access required.');
     const {manager}=await import('../connect/manage.js');

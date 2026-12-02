@@ -16,7 +16,7 @@ function indicator(site){
   return badge;
 }
 
-async function lastDeployment(repository){
+export async function lastDeployment(repository){
   const match=/^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/?$/.exec(repository);
   if(!match)throw Error('No supported GitHub repository is registered.');
   const base='https://api.github.com/repos/'+match[1]+'/'+match[2]+'/deployments';

@@ -1,0 +1,109 @@
+.operations-centre {
+  max-width: 76rem;
+  margin: auto;
+  padding: clamp(1rem, 3vw, 3rem);
+  overflow-wrap: anywhere;
+}
+.operations-centre h1 {
+  font-size: clamp(2.3rem, 6vw, 4.5rem);
+  letter-spacing: -0.055em;
+  margin: 0.15em 0 0.4em;
+}
+.op-tabs,
+.op-tools,
+.op-metrics,
+.op-record-body {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.op-tabs {
+  padding-bottom: 1rem;
+  border-bottom: 1px solid currentColor;
+}
+.op-tabs [aria-current] {
+  box-shadow: inset 0 -3px currentColor;
+  font-weight: 700;
+}
+.op-tools {
+  padding: 1rem 0;
+  align-items: end;
+}
+.operations-centre label,
+.operations-dialog label {
+  display: grid;
+  gap: 0.35rem;
+}
+.operations-centre label:has(input[type="checkbox"]),
+.operations-dialog label:has(input[type="checkbox"]) {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.operations-centre input,
+.operations-centre select,
+.operations-dialog input,
+.operations-dialog textarea,
+.operations-dialog select {
+  max-width: 100%;
+  min-width: 0;
+}
+.operation-line,
+.op-record {
+  padding: 0.85rem 0;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 24%, transparent);
+}
+.operation-line small,
+.op-record small {
+  display: block;
+  margin-top: 0.22rem;
+}
+.op-record-body {
+  align-items: flex-start;
+  padding: 0.7rem;
+}
+.op-record-body > pre,
+.op-record-body > section {
+  flex-basis: 100%;
+}
+.operations-centre pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+}
+.op-record summary {
+  cursor: pointer;
+}
+.op-metrics .operation-line {
+  flex: 1 1 10rem;
+}
+.op-metrics strong {
+  font-size: 1.6rem;
+}
+.operations-dialog {
+  background: var(--surface);
+  color: var(--paper);
+  width: min(36rem, 95vw);
+  max-height: 90dvh;
+  overflow: auto;
+  padding: clamp(1rem, 3vw, 2rem);
+  border: 1px solid currentColor;
+}
+.operations-dialog form {
+  display: grid;
+  gap: 0.8rem;
+}
+.operations-dialog textarea {
+  width: 100%;
+}
+.operations-dialog::backdrop {
+  background: #111a;
+}
+.operations-centre output {
+  display: block;
+}
+.operations-centre button,
+.operations-dialog button {
+  min-height: 2.6rem;
+}

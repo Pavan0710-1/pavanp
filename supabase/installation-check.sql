@@ -15,5 +15,6 @@ select migration, present from (values
  ('013 Operations',to_regclass('public.ops_quotes') is not null),
  ('014 Intelligence',to_regclass('public.intelligence_reports') is not null),
  ('015 Connect',to_regclass('public.connect_installations') is not null),
- ('016 Development briefs',to_regclass('public.build_briefs') is not null)
+ ('016 Development briefs',to_regclass('public.build_briefs') is not null),
+ ('017 Operations Centre',to_regclass('public.infrastructure_records') is not null)
 ) as markers(migration,present) order by migration;
