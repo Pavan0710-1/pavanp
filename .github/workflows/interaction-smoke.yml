@@ -58,13 +58,17 @@ jobs:
   compatibility:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    container: mcr.microsoft.com/playwright/python:v1.56.0-noble
+    container:
+      image: mcr.microsoft.com/playwright/python:v1.56.0-noble
+      options: --user 1001:1001
+    env:
+      PYTHONPATH: /tmp/qa-packages
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: python -m pip install playwright==1.56.0
+      - run: python -m pip install --target /tmp/qa-packages playwright==1.56.0
       - name: Check mobile and desktop routes in Firefox and WebKit
         run: |
           python3 -m http.server 3277 --bind 127.0.0.1 >/tmp/site.log 2>&1 &
@@ -72,7 +76,7 @@ jobs:
           for engine in firefox webkit; do
             if ! python checks/route-smoke.py http://127.0.0.1:3277 --quick --browser "$engine" --output "smoke-$engine" >"/tmp/$engine.log" 2>&1; then
               failed=yes
-              tail -35 "/tmp/$engine.log" | cut -c1-550 | sed "s/^/::error title=$engine browser failure::/"
+              grep -Ei 'Error:|\[err\]|Failures:' "/tmp/$engine.log" | tail -4 | cut -c1-550 | sed "s/^/::error title=$engine browser failure::/"
             fi
             cat "/tmp/$engine.log"
           done
