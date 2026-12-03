@@ -66,7 +66,6 @@
   }
   var col=new THREE.Color();
   function tick(){
-    requestAnimationFrame(tick);
     var g=G();if(!g)return;
     if(I.built!==g&&S().started){try{build(g);skinShip(g)}catch(e){console.warn('items',e);I.built=g}}
     var c=g.components.shipControls,now=performance.now(),racing=g.gameplay.step==4&&c.active;
@@ -87,7 +86,7 @@
     missileTick(g,now);
   }
   function roll(){I.rolling=performance.now()+900;fx().audio&&fx().audio.beep(660,0.08)}
-  requestAnimationFrame(tick);
+  window.addEventListener('nv-race-frame', function(event){ tick(event.detail); });
 
   // ---------- using items ----------
   I.use=function(){

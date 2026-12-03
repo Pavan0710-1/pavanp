@@ -93,10 +93,10 @@ bkcore.hexgl.HexGL.prototype.resumeFrames = function()
 {
 	if (!this.active || this.pendingFrame) return;
 	var self = this;
-	this.pendingFrame = requestAnimationFrame(function frame() {
+	this.pendingFrame = requestAnimationFrame(function frame(timestamp) {
 		self.pendingFrame = 0;
-		if (!self.active) return;
-		self.update();
+		if (self.active) self.update();
+		window.dispatchEvent(new CustomEvent('nv-race-frame', {detail: timestamp}));
 		self.resumeFrames();
 	});
 };

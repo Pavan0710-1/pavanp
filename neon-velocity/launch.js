@@ -44,12 +44,15 @@
         $('step-4').append(raceHud,pause);
         var level=Math.max(1,Math.min(8,parseInt(new URLSearchParams(location.search).get('level')||localStorage.getItem('nv-level')||'1',10)||1));
         $('nv-race-level').textContent='Level '+level+' · '+levelNames[level-1];
-        setInterval(function(){
+        var lastHudUpdate=-Infinity;
+        window.addEventListener('nv-race-frame',function(event){
+          if(event.detail-lastHudUpdate<100)return;
+          lastHudUpdate=event.detail;
           var speed=hexGL.gameplay&&hexGL.gameplay.shipControls?Math.round(hexGL.gameplay.shipControls.getRealSpeed()*3.6):0;
           var time=hexGL.gameplay&&hexGL.gameplay.timer&&hexGL.gameplay.timer.time?hexGL.gameplay.timer.time.elapsed/1000:0;
           if($('nv-race-speed'))$('nv-race-speed').textContent='Speed '+speed;
           if($('nv-race-time'))$('nv-race-time').textContent='Time '+time.toFixed(2);
-        },100);
+        });
         if(window.NVNet&&NVNet.active)return NVNet.onLoaded(function(){hexGL.start()});
         return hexGL.start();
       },
@@ -155,7 +158,7 @@
     getWebGL = $('start');
     getWebGL.textContent = 'Play Bug Storm in 2D';
     getWebGL.onclick = function() {
-      return window.location.href = '../#/games';
+      return window.location.href = '../#/bug-storm';
     };
   } else {
     $('start').onclick = function() {

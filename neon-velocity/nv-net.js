@@ -143,7 +143,6 @@
 
   var projector=null,v3=null;
   function frame(){
-    requestAnimationFrame(frame);
     var g=window.hexGL;if(!N.active||!g||!g.gameplay||!N.me)return;
     if(!projector){projector=new THREE.Projector();v3=new THREE.Vector3()}
     var cam=g.manager.get('game').camera;
@@ -165,7 +164,7 @@
     if(!pos&&$('nv-extra-hud')){pos=document.createElement('span');pos.id='nv-mp-pos';pos.style.cssText='padding:8px 12px;border:1px solid rgba(255,43,214,.6);border-radius:99px;background:rgba(5,10,20,.72);color:#ff9cf0';$('nv-extra-hud').appendChild(pos)}
     if(pos){var st=standings(),me=0;st.forEach(function(s,i){if(s.p.id==N.me.id)me=i+1});pos.textContent=ord(me)+' / '+st.length}
   }
-  requestAnimationFrame(frame);
+  window.addEventListener('nv-race-frame', function(event){ frame(event.detail); });
 
   // ---------- lobby UI ----------
   var BTN='padding:12px 20px;border:1px solid #55e6ff;border-radius:99px;background:rgba(85,230,255,.12);color:#dffcff;font:800 13px Consolas,monospace;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;margin:6px';

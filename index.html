@@ -443,14 +443,14 @@ nav.top .links a { font-size:12px; opacity:1 }
 <div class="rail" id="rail" aria-hidden="true"></div>
 <div class="ui-bl"><span>Daily design</span><div class="th" id="thm"></div><button id="snd" aria-pressed="false">Sound off</button><input id="vol" type="range" min="0" max="1" step=".05" value=".6" aria-label="Volume"><button id="kbtn" aria-label="Open command palette">Ctrl K</button></div>
 <div id="hudr" aria-hidden="true"></div><button id="toTop" aria-label="Back to top">↑</button><a id="exit" href="#/">Exit world ✕</a>
-<div id="g3d" aria-label="Packet Run 3D game"><canvas id="g3c" tabindex="-1"></canvas><div id="gfl"></div>
+<div id="g3d" role="dialog" aria-modal="true" aria-label="Packet Run 3D game"><canvas id="g3c" tabindex="-1"></canvas><div id="gfl"></div>
  <div id="ghud"><div><span>Score</span><b id="gs">0</b></div><div><span>Delivery</span><b id="gb">0/4</b></div><div><span>Speed</span><b id="gv">0</b></div><div class="g3r"><span>Integrity</span><b id="gl2">♥♥♥</b> <b id="gsh" style="color:#39c5ff"></b></div></div>
  <div id="gov2"></div><div id="gdc"><div><i id="gdb"></i></div>PING DASH · SPACE / CLICK</div>
  <div id="g3top"><button id="gpa">Pause</button><button id="gsn">Sound</button><button id="gx">Exit</button></div><button id="gdash" aria-label="Ping dash">PING</button>
  <div class="gov" id="gstart"><h2>Packet Run</h2><p class="how">You are a data packet racing down the network. Steer with A / D, arrow keys, your mouse or your finger. Dodge firewalls, servers and scanners, collect bytes and press Space, click or tap PING to dash through danger. Deliver four consecutive bytes for 100 extra points and an instant dash refill.</p><div class="btns"><button class="cta solid" id="ggo">Start run</button><button class="cta" id="gq0">Back</button></div></div>
  <div class="gov" id="gpause"><h2>Paused</h2><div class="btns"><button class="cta" type="button" data-game-fullscreen>Fullscreen</button><button class="cta solid" id="gres">Resume</button><button class="cta" id="gq2">Quit</button></div></div>
  <div class="gov" id="gover"><h2>Connection lost</h2><div id="gst"></div><div class="btns"><button class="cta solid" id="gre">Run again</button><button class="cta" id="gq3">Exit</button></div></div></div>
-<div id="barena" aria-label="Bug Storm game"><canvas id="bc"></canvas><button type="button" id="bug-pulse" aria-keyshortcuts="E">Pulse ready · E</button><div id="btop"><button id="bpa">Pause</button><button id="bsn">Sound</button><button id="bqx">Exit</button></div>
+<div id="barena" role="dialog" aria-modal="true" aria-label="Bug Storm game"><canvas id="bc"></canvas><button type="button" id="bug-pulse" aria-keyshortcuts="E">Pulse ready · E</button><div id="btop"><button id="bpa">Pause</button><button id="bsn">Sound</button><button id="bqx">Exit</button></div>
  <div class="gov" id="bup" role="dialog" aria-label="Choose an upgrade"><h2>Level up</h2><div id="bch"></div><p class="lab mut">Press 1, 2 or 3</p></div>
  <div class="gov" id="bpause"><h2>Paused</h2><div class="btns"><button class="cta" type="button" data-game-fullscreen>Fullscreen</button><button class="cta solid" id="bres">Resume</button><button class="cta" id="bq2">Quit</button></div></div>
  <div class="gov" id="bover"><h2>System crashed</h2><div id="bst"></div><div class="btns"><button class="cta solid" id="bre">Retry</button><button class="cta" id="bq3">Exit</button></div></div><div id="bj" aria-label="Movement joystick"><i></i></div></div>
@@ -1307,9 +1307,29 @@ function workUI(wp){const vt=wp+.1;let k=0,best=9;PT.forEach((t,i)=>{const d=Mat
 
 /* ---------- Explore ---------- */
 const EX={active:false,blend:0,yaw:0,pitch:0,keys:{},vel:null,pos:null,q:null,drag:false,lx:0,ly:0,speed:0,joy:{x:0,y:0},found:0};
+// Both arcade arenas share the site's document. Keep background controls outside the game.
+let arcadeBackground=[],arcadeRoute=0;
+function enterArcade(arena){
+ arcadeBackground=Array.from(document.body.children).filter(el=>el!==arena&&!el.inert&&el.matches(':not(script,style,link)'));
+ for(const el of arcadeBackground)el.inert=true;
+}
+function leaveArcade(){
+ for(const el of arcadeBackground)el.inert=false;
+ arcadeBackground=[];
+}
+for(const arena of [$('#g3d'),$('#barena')])arena.addEventListener('keydown',event=>{
+ if(event.key!=='Tab')return;
+ const panel=arena.querySelector('.gov.show')||arena;
+ const controls=Array.from(panel.querySelectorAll('button:not(:disabled),a[href]')).filter(el=>el.getClientRects().length);
+ if(!controls.length)return;
+ const position=controls.indexOf(document.activeElement);
+ if(position===-1||(event.shiftKey?position===0:position===controls.length-1)){
+  event.preventDefault();controls[event.shiftKey?controls.length-1:0].focus();
+ }
+});
 function joyBind(el,out){if(!el)return;const k=$('i',el);let id=null,c=null;const mv=e=>{let dx=e.clientX-c.x,dy=e.clientY-c.y;const l=Math.hypot(dx,dy),R=50;if(l>R){dx*=R/l;dy*=R/l}k.style.transform=`translate(${dx}px,${dy}px)`;out.x=dx/R;out.y=-dy/R};
- el.addEventListener('pointerdown',e=>{e.stopPropagation();id=e.pointerId;el.setPointerCapture(e.pointerId);const r=el.getBoundingClientRect();c={x:r.left+r.width/2,y:r.top+r.height/2};mv(e)});el.addEventListener('pointermove',e=>{if(e.pointerId===id)mv(e)});const end=e=>{if(e.pointerId!==id)return;id=null;out.x=out.y=0;k.style.transform=''};el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);el.addEventListener('lostpointercapture',end);
- addEventListener('blur',()=>{if(id!==null){if(el.hasPointerCapture(id))el.releasePointerCapture(id);end({pointerId:id})}})}
+ el.addEventListener('pointerdown',e=>{e.stopPropagation();if(id!==null)return;id=e.pointerId;el.setPointerCapture(e.pointerId);const r=el.getBoundingClientRect();c={x:r.left+r.width/2,y:r.top+r.height/2};mv(e)});el.addEventListener('pointermove',e=>{if(e.pointerId===id)mv(e)});const end=e=>{if(e.pointerId!==id)return;id=null;out.x=out.y=0;k.style.transform=''};el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);el.addEventListener('lostpointercapture',end);
+ const release=()=>{if(id!==null){const pointer=id;end({pointerId:pointer});if(el.hasPointerCapture(pointer))el.releasePointerCapture(pointer)}};addEventListener('blur',release);addEventListener('studio:route',release);return release}
 joyBind($('#joy'),EX.joy);
 addEventListener('keydown',e=>{if(RK!=='explore'||cmd.classList.contains('open'))return;const k=e.key.toLowerCase();if(k==='escape'){navTo('home');return}EX.keys[k]=true;EX.keys.shift=e.shiftKey;if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault()});
 addEventListener('keyup',e=>{const k=e.key.toLowerCase();EX.keys[k]=false;EX.keys.shift=e.shiftKey});addEventListener('blur',()=>{EX.keys={}});
@@ -1408,15 +1428,15 @@ const GAME=(()=>{const cv=$('#g3c'),TW=6,SPZ=-150,KZ=9,LIM=TW-.8,DCD=3.2;
  function disposeScene(){if(!scene)return;scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)[].concat(o.material).forEach(x=>{if(x.map)x.map.dispose();x.dispose()})});Object.values(geo).forEach(x=>x.dispose());Object.values(mat).forEach(x=>x.dispose());texes.forEach(t=>t.dispose());texes=[];geo={};mat={};obs=[];gems=[];pows=[];rings3=[];scene=null;ship=null}
  let gameFocus,loading=false;
  function start(){if(run||BS.run||loading)return;if(typeof THREE==='undefined'){
-  const requestedAt=location.href;loading=true;toast('Loading 3D…');
-  loadThree().then(()=>{loading=false;if(location.href===requestedAt)start()}).catch(()=>{loading=false;toast('3D is not available on this device')});return
+  const requestedAt=arcadeRoute;loading=true;toast('Loading 3D…');
+  loadThree().then(()=>{loading=false;if(arcadeRoute===requestedAt&&!document.hidden)start()}).catch(()=>{loading=false;toast('3D is not available on this device')});return
  }try{build()}catch(e){console.warn(e);toast('3D is not available on this device');disposeScene();return}
-  gameFocus=document.activeElement;reset();run=true;paused=true;over=false;lastFov=0;document.body.classList.add('playing','ingame');lock('game',true);$$('#g3d .gov').forEach(x=>x.classList.remove('show'));$('#gstart').classList.add('show');$('#ggo').focus({preventScroll:true});last=performance.now();loop(last)}
+  gameFocus=document.activeElement;reset();run=true;paused=true;over=false;lastFov=0;enterArcade($('#g3d'));document.body.classList.add('playing','ingame');lock('game',true);$$('#g3d .gov').forEach(x=>x.classList.remove('show'));$('#gstart').classList.add('show');$('#ggo').focus({preventScroll:true});last=performance.now();loop(last)}
  function begin(){$('#gpa').textContent='Pause';paused=false;over=false;resumeFrames();$('#gstart').classList.remove('show');cv.focus({preventScroll:true});tone(440,.3);say('GO!')}function again(){reset();paused=false;over=false;resumeFrames();$$('#g3d .gov').forEach(x=>x.classList.remove('show'));tone(440,.3);say('GO!')}
- function stop(){leaveGameFullscreen($('#g3d'));run=false;for(const key in keys)keys[key]=false;cancelAnimationFrame(raf);document.body.classList.remove('playing','ingame');lock('game',false);$$('#g3d .gov').forEach(x=>x.classList.remove('show'));disposeScene();gameFocus?.focus({preventScroll:true})}
- function pause(v){if(!run||over||$('#gstart').classList.contains('show'))return;paused=v===undefined?!paused:v;if(!paused)resumeFrames();$('#gpause').classList.toggle('show',paused);$('#gpa').textContent=paused?'Resume':'Pause';(paused?$('#gres'):cv).focus({preventScroll:true})}
+ function stop(){leaveArcade();leaveGameFullscreen($('#g3d'));run=false;for(const key in keys)keys[key]=false;cancelAnimationFrame(raf);document.body.classList.remove('playing','ingame');lock('game',false);$$('#g3d .gov').forEach(x=>x.classList.remove('show'));disposeScene();gameFocus?.focus({preventScroll:true})}
+ function pause(v){if(!run||over||$('#gstart').classList.contains('show'))return;paused=v===undefined?!paused:v;if(paused){for(const key in keys)keys[key]=false}else resumeFrames();$('#gpause').classList.toggle('show',paused);$('#gpa').textContent=paused?'Resume':'Pause';(paused?$('#gres'):cv).focus({preventScroll:true})}
  on('#ggo','click',begin);on('#gq0','click',stop);on('#gre','click',again);on('#gq2','click',stop);on('#gq3','click',stop);on('#gx','click',stop);on('#gres','click',()=>pause(false));on('#gpa','click',()=>pause());on('#gsn','click',sndToggle);on('#gdash','pointerdown',e=>{e.stopPropagation();dash()});
- addEventListener('keydown',e=>{if(!run)return;const k=e.key.toLowerCase();keys[k]=true;if(k==='escape'&&$('#gstart').classList.contains('show')){stop();return}if(k==='escape'||k==='p')pause();if(k===' '&&e.target.closest?.('button'))return;if(k===' '||k==='shift')dash();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault()});addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});addEventListener('blur',()=>{for(const k in keys)keys[k]=false});document.addEventListener('visibilitychange',()=>{if(document.hidden)pause(true)});
+ addEventListener('keydown',e=>{if(!run)return;const k=e.key.toLowerCase();keys[k]=true;if(k==='escape'&&$('#gstart').classList.contains('show')){stop();return}if((k==='escape'||k==='p')&&!e.repeat)pause();if(k===' '&&e.target.closest?.('button'))return;if(k===' '||k==='shift')dash();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault()});addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});addEventListener('blur',()=>{for(const k in keys)keys[k]=false;pause(true)});document.addEventListener('visibilitychange',()=>{if(document.hidden)pause(true)});
  cv.addEventListener('pointermove',e=>{if(!run||paused||over)return;g.tx=clamp(((e.clientX/innerWidth)*2-1)*(TW+1.6),-LIM,LIM)});cv.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')dash();else if(!paused&&!over)g.tx=clamp(((e.clientX/innerWidth)*2-1)*(TW+1.6),-LIM,LIM)});
  return{start,stop,resize,get run(){return run},get inten(){return run&&!paused&&!over?clamp(.45+df()*.5,.4,1):0}}})();
 
@@ -1508,13 +1528,17 @@ const BS=(()=>{const cv=$('#bc'),cx=cv.getContext('2d');let W=0,H=0,run=false,pa
   if(boss&&boss.hp>0){const bw=Math.min(420,W*.6);cx.fillStyle='rgba(255,255,255,.1)';cx.fillRect(W/2-bw/2,40,bw,8);cx.fillStyle=ca;cx.fillRect(W/2-bw/2,40,bw*clamp(boss.hp/boss.max,0,1),8);cx.fillStyle='#f2efe9';cx.font='500 10px "JetBrains Mono",monospace';cx.fillText('MEMORY LEAK',W/2,64)}
   if(warn>0){cx.globalAlpha=Math.min(1,warn);cx.fillStyle=ca;cx.font='700 32px "Space Grotesk",sans-serif';cx.fillText('WARNING: MEMORY LEAK DETECTED',W/2,H*.3);cx.globalAlpha=1}cx.textAlign='left'}
  let gameFocus;
- function start(){if(run||GAME.run)return;gameFocus=document.activeElement;size();reset();run=true;document.body.classList.add('playing2','ingame');lock('game',true);$$('#barena .gov').forEach(x=>x.classList.remove('show'));$('#bpa').focus({preventScroll:true});tone(440,.3)}
+ function start(){if(run||GAME.run)return;gameFocus=document.activeElement;size();reset();run=true;enterArcade($('#barena'));document.body.classList.add('playing2','ingame');lock('game',true);$$('#barena .gov').forEach(x=>x.classList.remove('show'));$('#bpa').focus({preventScroll:true});tone(440,.3)}
  function restart(){size();reset();$$('#barena .gov').forEach(x=>x.classList.remove('show'));$('#bpa').focus({preventScroll:true});tone(440,.3)}
- function quit(){leaveGameFullscreen($('#barena'));run=false;document.body.classList.remove('playing2','ingame');lock('game',false);$$('#barena .gov').forEach(x=>x.classList.remove('show'));gameFocus?.focus({preventScroll:true})}
- function pause(v){if(over||choosing||!run)return;paused=v===undefined?!paused:v;$('#bpause').classList.toggle('show',paused);$('#bpa').textContent=paused?'Resume':'Pause';$(paused?'#bres':'#bpa').focus({preventScroll:true})}
+ function quit(){clearControls();leaveArcade();leaveGameFullscreen($('#barena'));run=false;document.body.classList.remove('playing2','ingame');lock('game',false);$$('#barena .gov').forEach(x=>x.classList.remove('show'));gameFocus?.focus({preventScroll:true})}
+ function pause(v){if(over||choosing||!run)return;paused=v===undefined?!paused:v;if(paused)clearControls();$('#bpause').classList.toggle('show',paused);$('#bpa').textContent=paused?'Resume':'Pause';$(paused?'#bres':'#bpa').focus({preventScroll:true})}
  on('#bre','click',restart);on('#bq2','click',quit);on('#bq3','click',quit);on('#bqx','click',quit);on('#bres','click',()=>pause(false));on('#bpa','click',()=>pause());on('#bsn','click',sndToggle);on('#bch','click',e=>{const b=e.target.closest('button');if(b)pickUp(+b.dataset.i)});
- addEventListener('keydown',e=>{if(!run)return;const k=e.key.toLowerCase();keys[k]=true;if(k==='e'&&!e.repeat)pulse();if(choosing&&/^[123]$/.test(k))pickUp(+k-1);if(k==='escape'||k==='p')pause();if(k===' '&&e.target.closest?.('button'))return;if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault()});addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
- cv.addEventListener('pointerdown',e=>{md=true;mx=e.clientX;my=e.clientY});addEventListener('pointermove',e=>{if(run){mx=e.clientX;my=e.clientY}});addEventListener('pointerup',()=>{md=false});document.addEventListener('visibilitychange',()=>{if(document.hidden)pause(true)});joyBind($('#bj'),J);
+ addEventListener('keydown',e=>{if(!run)return;const k=e.key.toLowerCase();keys[k]=true;if(k==='e'&&!e.repeat)pulse();if(choosing&&/^[123]$/.test(k))pickUp(+k-1);if((k==='escape'||k==='p')&&!e.repeat)pause();if(k===' '&&e.target.closest?.('button'))return;if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault()});addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
+ cv.addEventListener('pointerdown',e=>{md=true;mx=e.clientX;my=e.clientY});addEventListener('pointermove',e=>{if(run){mx=e.clientX;my=e.clientY}});addEventListener('pointerup',()=>{md=false});cv.addEventListener('pointercancel',()=>{md=false});
+ const releaseJoy=joyBind($('#bj'),J);
+ function clearControls(){md=false;for(const key in keys)keys[key]=false;releaseJoy()}
+ function interrupt(){clearControls();pause(true)}
+ addEventListener('blur',interrupt);document.addEventListener('visibilitychange',()=>{if(document.hidden)interrupt()});
  return{start,quit,step,resize:()=>{if(run)size()},get run(){return run},get inten(){return run&&!paused&&!over&&!choosing?clamp(.5+en.length/200,.5,1):0}}})();
 
 /* ================= ROUTER ================= */
@@ -1535,6 +1559,7 @@ function showPage(k){RK=k;$$('.page').forEach(p=>p.classList.toggle('on',p.datas
  scrollTo(0,0);SC.y=SC.sy=0;EX.active=k==='explore';wIdx=-1;if(k!=='explore'){EX.keys={};EX.drag=false}PD=$$('.page.on .big-mq');armReveals();measure();if(G)safe(()=>G.setRoute(k),'route');musRoute();
  if(k==='login'||k==='signup'||k==='reset')prepAuth(k);if(k==='login'&&OAUTH_ERROR){const status=$('.page.on [data-google-status]');if(status)msg(status,OAUTH_ERROR);OAUTH_ERROR=null}if(k==='account')renderAccount();if(k==='settings')renderSet();if(k==='process')safe(bindSteps,'steps');saveUpd();if(!document.body.classList.contains('menu-open'))mainEl.focus({preventScroll:true})}
 function go(k){
+ arcadeRoute++;
  if(GAME.run)GAME.stop();
  if(BS.run)BS.quit();
  if(menu.classList.contains('open'))menuToggle(false);
@@ -1728,8 +1753,8 @@ addEventListener('pagehide',event=>{if(!event.persisted&&G)safe(()=>G.dispose(),
    addEventListener('hashchange',enterScene);
    enterScene();
   }
-  if(location.hash==='#/packet-run'||location.hash==='#/packet')setTimeout(()=>GAME.start(),350);
-  else if(location.hash==='#/bug-storm'||location.hash==='#/bug')setTimeout(()=>BS.start(),350);
+  if(location.hash==='#/packet-run'||location.hash==='#/packet')GAME.start();
+  else if(location.hash==='#/bug-storm'||location.hash==='#/bug')BS.start();
   A.init().then(()=>{startAnnouncementPoll();if(A.user){afterAuth();if(cloud)startSocialPoll();if(RK==='account')renderAccount();else if(RK==='login'||RK==='signup')navTo('account')}else{apply(false);navUpd()}}).catch(e=>console.error('[pp] auth restore',e));
  }catch(e){console.error('[pp] boot',e)}
  finish();
