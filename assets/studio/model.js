@@ -3,19 +3,45 @@ import {isolatedCode, sectionTargets} from './builder.js';
 export const base = 'https://ttpyqevanhmndzmegaje.supabase.co';
 export const key = 'sb_publishable_LRH4aH2DDwPypjJdlKJUgQ_k_cCkpvW';
 export async function request(path, options = {}, token = '') {
-  const response = await fetch(base + path, {
-    ...options, cache:'no-store',
-    headers:{apikey:key, ...(token ? {Authorization:'Bearer '+token} : {}),
-      'Content-Type':'application/json', ...options.headers}
-  });
-  const data = await response.json().catch(() => null);
-  if (!response.ok) {
-    const error = new Error(data?.message || data?.error || 'Request failed ('+response.status+')');
-    error.status = response.status;
-    error.code = data?.code;
+  const controller = new AbortController();
+  const cancel = () => controller.abort();
+  const hint = options.method && options.method !== 'GET' ?
+    ' Check the saved record or version history before trying again.' : ' Try again when the connection is available.';
+  const timer = setTimeout(cancel, path.startsWith('/storage/') ? 120000 : 30000);
+  if(options.signal?.aborted)cancel();
+  options.signal?.addEventListener('abort',cancel,{once:true});
+  try {
+    const response = await fetch(base + path, {
+      ...options, signal:controller.signal, cache:'no-store',
+      headers:{apikey:key, ...(token ? {Authorization:'Bearer '+token} : {}),
+        'Content-Type':'application/json', ...options.headers}
+    });
+    const body = await response.text();
+    let data = null;
+    if(body.trim()){
+      try { data=JSON.parse(body); }
+      catch { if(response.ok)throw Error('The server returned an unreadable response.'+hint); }
+    }
+    if(!response.ok){
+      const error = new Error(data?.message || data?.error || 'Request failed ('+response.status+')');
+      error.status = response.status;
+      error.code = data?.code;
+      throw error;
+    }
+    return data;
+  } catch(error) {
+    if(controller.signal.aborted) throw Error('Request interrupted or timed out.'+hint);
+    if(error instanceof TypeError) throw Error('Connection interrupted.'+hint);
     throw error;
+  } finally {
+    clearTimeout(timer);
+    options.signal?.removeEventListener('abort',cancel);
   }
-  return data;
+}
+export function confirmedRevision(previous,next){
+  if(!Number.isSafeInteger(next) || next!==previous+1)
+    throw Error('Save unconfirmed. Export your draft and check version history before retrying.');
+  return next;
 }
 export const native = {
   home:['Introduction','Manifesto','Studio directory'],

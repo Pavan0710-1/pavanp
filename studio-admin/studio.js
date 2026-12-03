@@ -4,7 +4,7 @@ import {connectCanvas} from './canvas.js';
 import {sectionTargets} from '../assets/studio/builder.js';
 import {openInbox} from './inbox.js?v=sales-1';
 import {openCrm} from './crm.js';
-import {catalogues, request, native, pageRecord, blockRecord, nativeTargets, kinds, tag, safeLink, signedMedia, destination} from '../assets/studio/model.js?v=sales-1';
+import {catalogues, request, confirmedRevision, native, pageRecord, blockRecord, nativeTargets, kinds, tag, safeLink, signedMedia, destination} from '../assets/studio/model.js?v=sales-1';
 import {fitWidths, spacing, blockLayouts, effects, triggers, templates, pageSlug, slugPattern, uuidPattern, resolvePage} from '../assets/studio/builder.js';
 import {portfolioDefaults,portfolioRecord} from '../assets/portfolio-data.js';
 
@@ -656,7 +656,7 @@ async function save(publish){
   }
   status(publish?'Publishing to pavanp.me…':'Saving draft…');
   const next = await api('/rest/v1/rpc/studio_save',{method:'POST',body:JSON.stringify({expected:revision,content,publish_now:publish})});
-  revision=next;
+  revision=confirmedRevision(revision,next);
   if(!publish && JSON.stringify(documentDraft)!==savedSnapshot){
     status('Newer edits awaiting autosave');
     return;

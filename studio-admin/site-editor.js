@@ -1,5 +1,5 @@
 import {downloadContent,readBackup} from './website-backups.js';
-import {tag} from '../assets/studio/model.js';
+import {tag,confirmedRevision} from '../assets/studio/model.js';
 
 export async function fieldWorkspace({site,api,panel,status,writable}){
   const filter='site_id=eq.'+site.id;
@@ -46,7 +46,8 @@ export async function fieldWorkspace({site,api,panel,status,writable}){
     clearTimeout(timer);writing=true;const seq=changed;
     try{
       doc.assets=[...new Set(Object.values(doc.fields).filter(v=>v.startsWith('asset:'+site.id+'/')).map(v=>v.slice(6)))];
-      revision=await api('/rest/v1/rpc/studio_site_save',{method:'POST',body:JSON.stringify({site:site.id,expected:revision,content:doc,publish_now:publish})});
+      const next=await api('/rest/v1/rpc/studio_site_save',{method:'POST',body:JSON.stringify({site:site.id,expected:revision,content:doc,publish_now:publish})});
+      revision=confirmedRevision(revision,next);
       saved=seq;status(site.name+' · '+(publish?'Release stored':'Draft saved')+' · revision '+revision);
       if(publish)await history();
     }finally{writing=false;if(changed!==seq)schedule()}
