@@ -2,10 +2,18 @@ name: Public interaction smoke
 on:
   pull_request:
     paths:
-      - index.html
+      - '**/*.html'
+      - '**/*.js'
+      - '**/*.css'
       - assets/**
       - checks/interaction-recovery.py
+      - checks/route-smoke.py
+      - checks/studio-response.py
       - .github/workflows/interaction-smoke.yml
+  workflow_run:
+    workflows: ['pages build and deployment']
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       production:
@@ -16,16 +24,17 @@ permissions:
   contents: read
 jobs:
   chromium:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - run: python3 -m venv /tmp/qa && /tmp/qa/bin/pip install playwright==1.56.0
-      - name: Check pointer, palette and game controls
+      - name: Check routes, layout, pointer and game recovery
         env:
-          LIVE: ${{ inputs.production }}
+          LIVE: ${{ inputs.production || github.event_name == 'workflow_run' }}
         run: |
           export CHROMIUM_PATH="$(command -v google-chrome)"
           target=http://127.0.0.1:3277
@@ -34,5 +43,36 @@ jobs:
           else
             python3 -m http.server 3277 --bind 127.0.0.1 >/tmp/site.log 2>&1 &
             curl --retry 5 --retry-connrefused --fail --silent "$target" >/dev/null
+            /tmp/qa/bin/python checks/studio-response.py "$target"
           fi
+          /tmp/qa/bin/python checks/route-smoke.py "$target" --quick
           /tmp/qa/bin/python checks/interaction-recovery.py "$target"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: chromium-route-results
+          path: smoke-results/
+          retention-days: 7
+  compatibility:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m venv /tmp/qa && /tmp/qa/bin/pip install playwright==1.56.0 && /tmp/qa/bin/playwright install --with-deps firefox webkit
+      - name: Check mobile and desktop routes in Firefox and WebKit
+        run: |
+          python3 -m http.server 3277 --bind 127.0.0.1 >/tmp/site.log 2>&1 &
+          curl --retry 5 --retry-connrefused --fail --silent http://127.0.0.1:3277 >/dev/null
+          for engine in firefox webkit; do
+            /tmp/qa/bin/python checks/route-smoke.py http://127.0.0.1:3277 --quick --browser "$engine" --output "smoke-$engine" || failed=yes
+          done
+          test -z "$failed"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: compatibility-route-results
+          path: smoke-*/
+          retention-days: 7
