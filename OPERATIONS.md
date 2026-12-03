@@ -2,6 +2,12 @@
 
 Start your working day in [Today](https://pavanp.me/studio-admin/?today). Choose the enquiry, approval, deadline or Care issue that needs attention. An unavailable source means Studio could not load that part of the queue.
 
+## Find work in Studio
+
+Sign in with your existing administrator account. Use **Search** or **Ctrl K** (**⌘ K** on Mac) to find a workspace, customer, project or website. **Create** opens the customer, project, website or content page form. **Notifications** shows due follow-ups and recorded maintenance alerts. On a phone, the button at the top left opens the workspace navigation.
+
+To invite a customer, open **Client workspaces**, choose their CRM record and create or select their project. Choose **Invite customer**, then **Create secure invitation** and **Copy invitation**. Share that link privately with the customer at the email shown. They use their matching verified PAVANP account. **Preview customer portal** opens a read-only preview. Customers can return directly to [Client Space](https://pavanp.me/client-space/).
+
 ## Activate and check the installation
 
 1. Open the SQL Editor in the existing Supabase project. Run the read-only [installation check](supabase/installation-check.sql). Compare the object markers with the project's migration history. A marker identifies a schema object. Check deployed definitions if an installation was interrupted or applied manually.

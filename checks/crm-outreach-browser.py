@@ -31,7 +31,7 @@ with sync_playwright() as pw:
         p.add_init_script('sessionStorage.setItem("pp-session",JSON.stringify({access:"owner",exp:9999999999999}))')
         p.goto(base+'/studio-admin/?today')
         p.get_by_label('Due dates').select_option('Due or overdue')
-        p.get_by_role('link',name='Review website').click()
+        p.get_by_role('link',name='Review website',exact=True).click()
         p.get_by_text('Prepare outreach draft',exact=True).click()
         p.get_by_label('Observed website improvement').fill('Make the enquiry form easier to find.')
         p.get_by_label('Portfolio example').select_option('verdant')

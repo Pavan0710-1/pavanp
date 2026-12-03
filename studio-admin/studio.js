@@ -35,11 +35,29 @@ function mark(refresh=true){
   if(refresh)schedulePreview();
 }
 
-function sessionToken(){
-  try {
-    const session = JSON.parse(localStorage.getItem('pp-session') || sessionStorage.getItem('pp-session') || 'null');
-    return session?.exp > Date.now() ? session.access : '';
-  } catch { return ''; }
+function studioSession(){
+  try{
+    const session=JSON.parse(localStorage.getItem('pp-session')||sessionStorage.getItem('pp-session')||'null');
+    return session?.exp>Date.now() && session.access?session:null;
+  }catch{return null}
+}
+const sessionToken=()=>studioSession()?.access||'';
+function watchSession(initial){
+  let expiry;
+  function check(){
+    clearTimeout(expiry);
+    const session=studioSession();
+    if(!session||session.id!==initial.id){
+      dirty=false;
+      document.body.replaceChildren();
+      location.reload();
+      return;
+    }
+    expiry=setTimeout(check,Math.min(2147483647,session.exp-Date.now()+50));
+  }
+  addEventListener('pageshow',event=>{if(event.persisted)check()});
+  addEventListener('storage',event=>{if(event.key==='pp-session'||event.key===null)check()});
+  check();
 }
 
 async function api(path, options){
@@ -751,14 +769,19 @@ window.addEventListener('hashchange',()=>{
 window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue='';}});
 async function boot(){
   if(!sessionToken()){byId('login').hidden=false;status('Sign in to open your studio.');return;}
+  const initial=studioSession();watchSession(initial);
   const admin=await api('/rest/v1/rpc/studio_is_admin',{method:'POST',body:'{}'})===true;
+  if(admin){
+    const {mountShell}=await import('./shell.js');
+    mountShell(api,initial.id);
+  }
   const query=new URLSearchParams(location.search);
   if(query.has('crm')){
     if(!admin)throw Error('Administrator access required.');
     const customerId=query.get('customer');
     if(customerId&&!uuidPattern.test(customerId))throw Error('Invalid customer reference.');
     const root=byId('web-directory');root.hidden=false;root.setAttribute('aria-label','Customer relationships');
-    await openCrm(root,api,callback=>task(async()=>{root.inert=true;try{await callback()}finally{root.inert=false}}),status,{customerId});
+    await openCrm(root,api,callback=>task(async()=>{root.inert=true;try{await callback()}finally{root.inert=false}}),status,{customerId,createCustomer:query.get('create')==='customer',section:query.get('section')});
     status('Customer relationships');return;
   }
   if(query.has('operations')){
@@ -773,7 +796,7 @@ async function boot(){
   }
   if(query.has('intelligence')){
     if(!admin)throw Error('Administrator access required.');
-    const {history}=await import('../intelligence/history.js');await history(byId('web-directory'),api,status,await api('/rest/v1/studio_websites?select=id,name,domain&order=name'));return;
+    const {history}=await import('../intelligence/history.js');await history(byId('web-directory'),api,status,await api('/rest/v1/studio_websites?select=id,name,domain&order=name'));status('Website intelligence');return;
   }
   if(query.has('today')){
     if(!admin)throw Error('Administrator access required.');
@@ -803,6 +826,7 @@ async function boot(){
   status('Draft revision '+revision);
   byId('builder-version').textContent = !builderReady ? 'Saving requires the Studio Builder migration' : salesReady ? 'Builder, portfolio and sales publishing ready' : portfolioReady ? 'Builder and portfolio ready · sales publishing needs migration 008' : 'Builder ready · portfolio publishing needs migration 007';
   const panel=query.get('panel');
+  if(panel==='new-page')byId('newPage').click();
   const targets={pages:'pages',content:'editor',design:'site',media:'library',history:'history',backup:'export',publish:'publish'};
   if(Object.hasOwn(targets,panel)){
     byId('console').classList.remove('collapsed');byId('sidebar-toggle').setAttribute('aria-expanded','true');
@@ -815,7 +839,7 @@ async function boot(){
   const route = businessRoute();
   if(route) await task(()=>openBusiness(...route));
 }
-boot().catch(error=>status('Studio unavailable. '+error.message));
+boot().catch(error=>status('Studio unavailable. '+error.message)).finally(()=>document.querySelector('.workspace-skeleton')?.remove());
 
 addEventListener('message',event=>{
   const frame=byId('proof').querySelector('iframe');

@@ -147,7 +147,7 @@ with sync_playwright() as pw:
         outcomes=list(pool.map(lambda _:public_race(ids['booking'],slots[0]['slot']),range(2)))
     assert sum(bool(x) for x in outcomes)==1
 
-    client=page(2,390);client.goto(base+'/client-space/')
+    client=page(2,390);client.goto(base+'/client-space/?project='+project)
     client.get_by_role('navigation').get_by_role('button',name='Extensions',exact=True).click()
     client.get_by_text(run+' form · Enabled · v1',exact=True).click()
     client.get_by_text(re.compile(re.escape(run)+r' form · Received')).first.click()
