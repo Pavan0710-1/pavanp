@@ -78,6 +78,7 @@ export async function openOperations(root, api, status, query) {
     rules: "infrastructure_watch_rules?select=site_id,enabled&order=site_id",
     monitor:
       "infrastructure_monitor_runs?select=check_id,site_id,task_id,attempts,error_code,ran_at&order=check_id.desc",
+    invoices: "finance_invoices?select=project_id,number,total_cents,paid_cents,due_on&state=eq.Issued&order=id",
     work: "ops_tasks?select=project_id,title,due_on,id&done=eq.false&due_on=not.is.null&order=id",
     runs: "infrastructure_actions?select=*&order=record_id",
     tasks:
@@ -461,6 +462,10 @@ export async function openOperations(root, api, status, query) {
         careURL(t.site_id),
         t.priority === "Urgent" ? 0 : 3,
       );
+    for(const i of data.invoices){
+      const p=data.projects.find(p=>p.id===i.project_id);
+      if(p&&selectSite(p.website_id)&&i.paid_cents<i.total_cents)push("Invoice "+i.number,i.due_on,"Balance due · "+p.title,projectURL(p).replace("section=support","section=invoices"));
+    }
     for (const t of data.work) {
       const p = data.projects.find((p) => p.id === t.project_id);
       if (p && selectSite(p.website_id))
@@ -599,6 +604,7 @@ export async function openOperations(root, api, status, query) {
       .filter(({ p }) => p && selectSite(p.website_id));
   }
   function finances(parent, rows) {
+    parent.append(link("Invoices and recorded payments","?finance"));
     const section = panel(parent, "Expense summary"),
       pick = tag("input");
     pick.type = "month";

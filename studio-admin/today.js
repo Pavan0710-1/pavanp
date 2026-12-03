@@ -47,6 +47,8 @@ export async function openToday(root,api,status){
  for(const w of websites){const latest=fleetRows?.find(c=>c.site_id===w.id);row('Website',w.name+(latest?' · '+health(latest):''),'?website='+w.id)}
  for(const t of care)row('Maintenance',t.title,'?website='+t.site_id,t.due_on);
  for(const a of activity)row('Recent activity',a.title,'?crm&customer='+a.customer_id);
+ const invoices=await get('finance_invoices','project_id,number,total_cents,paid_cents,due_on&state=eq.Issued&order=id');
+ for(const i of invoices){const p=map.get(i.project_id);if(p&&i.paid_cents<i.total_cents)row('Invoice balance due',p.title+' · invoice '+i.number,workspace(p)+'&section=invoices',i.due_on)}
  const renewalCutoff=new Date(Date.now()+365*86400000).toISOString().slice(0,10);
  const scheduled=await get('infrastructure_records','id,title,kind,due_on,reminder_days,state:attributes->>state&archived=eq.false&due_on=lte.'+renewalCutoff+'&order=due_on,id');
  const {day,withinReminder}=await import('./operations/model.js');
