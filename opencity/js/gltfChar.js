@@ -8,7 +8,7 @@ import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 const libraryUrl = 'assets/characters/oc_humanoid_base_01.glb';
 const weaponUrl = 'assets/props/oc_weapon_compact_01.glb';
 const cache = new Map();
-const draco = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/');
+const draco = new DRACOLoader().setDecoderPath(new URL('../vendor/three-r170/draco/',import.meta.url).href);
 const loader = new GLTFLoader().setDRACOLoader(draco);
 const contacts = ['rosa','dara','celia','sal','tessa','rook','imani','leela','nora','dev','mercer'];
 export const CHARACTER_ASSETS = Object.freeze(Object.fromEntries([

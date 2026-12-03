@@ -4,7 +4,7 @@ import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { runtime } from './runtime.js';
 
 const assetPromises = new Map();
-const draco = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/');
+const draco = new DRACOLoader().setDecoderPath(new URL('../vendor/three-r170/draco/',import.meta.url).href);
 const loader = new GLTFLoader().setDRACOLoader(draco);
 // r170 does not bind KHR_animation_pointer. Patrol lights use the authored
 // material names below; omit unsupported channels before GLTFLoader binds clips.

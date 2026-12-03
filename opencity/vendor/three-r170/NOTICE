@@ -1,0 +1,1 @@
+Three.js r170 is distributed under the MIT license in LICENSE. The module, addons and decoder files come from the three@0.170.0 npm package. The included Google Draco decoders use the Apache License 2.0 in draco/LICENSE. Only the modules and decoders used by NIGHTLINE are distributed here.

@@ -211,7 +211,6 @@
   // ---------- main loop ----------
   var tuned=null;
   function frame(){
-    requestAnimationFrame(frame);
     var now=performance.now(),dts=Math.min(3,(now-F.lastT)/16.67);F.lastT=now;
     var g=G();
     if(g&&!cv.parentNode){document.body.appendChild(cv);document.body.appendChild(vg)}
@@ -226,7 +225,7 @@
     }else Audio.engine(0,false);
     if(g&&g.active)drawFx(g,dts);
   }
-  requestAnimationFrame(frame);
+  window.addEventListener('nv-race-frame', function(event){ frame(event.detail); });
 
   // ---------- procedural audio ----------
   var Audio=(function(){

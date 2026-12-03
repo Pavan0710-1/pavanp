@@ -55,7 +55,6 @@
     else{c.speed*=0.5;c.repulsionForce.x+=(Math.random()<0.5?-1:1)*c.repulsionAmount*3}
   }
   function tick(){
-    requestAnimationFrame(tick);
     var g=G();if(!g)return;
     if(H.built!==g){try{build(g)}catch(e){console.warn('hazards',e);H.built=g}}
     var t=g.track;if(!t.generated)return;
@@ -100,7 +99,7 @@
       }
     }else if(gp.step!=4){H.air=null;H.h=0}
   }
-  requestAnimationFrame(tick);
+  window.addEventListener('nv-race-frame', function(event){ tick(event.detail); });
   var RM=bkcore.threejs.RenderManager.prototype,origRender=RM.renderCurrent;
   RM.renderCurrent=function(){
     var g=G(),off=H.h>0&&g?H.h:0,c=off&&g.components.shipControls;

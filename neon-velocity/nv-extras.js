@@ -87,8 +87,6 @@
     S.hud=d;
   }
   function tick(t){
-    window.NVState=S;
-  requestAnimationFrame(tick);
     var g=window.hexGL;if(!g||!g.active||!g.gameplay||!g.components||!g.components.shipControls)return;
     var c=g.components.shipControls,gp=g.gameplay;
     if(!S.started){S.started=true;S.lastT=t;try{spawnOrbs(g)}catch(e){console.warn('orbs',e)}buildHud();loadGhost();try{buildMinimap()}catch(e){console.warn('minimap',e)}}
@@ -119,7 +117,7 @@
     if(S.hud){$('nv-score').textContent='Score '+S.score;$('nv-combo').textContent='Combo x'+S.combo;$('nv-nitro').style.width=Math.round(S.nitro*100)+'%'}
   }
   window.NVState=S;
-  requestAnimationFrame(tick);
+  window.addEventListener('nv-race-frame', function(event){ tick(event.detail); });
 
   // Store flying-lap splits separately from a standing start.
   var startRace=bkcore.hexgl.Gameplay.prototype.start;

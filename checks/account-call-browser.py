@@ -20,7 +20,7 @@ async def main():
   for i,user in enumerate(users):
    c=await b.new_context(viewport={'width':1280 if i==0 else 390,'height':800 if i==0 else 844},ignore_https_errors=True,permissions=['microphone','camera'],reduced_motion='reduce')
    await c.route('**/*.supabase.co/**',route)
-   if '--fixture-media' in sys.argv:
+   if '--fixture-media' in sys.argv or '--stalled-media' in sys.argv:
     await c.add_init_script('''window.RTCPeerConnection=class {
      addTrack(){} async createOffer(){return {type:'offer',sdp:'fixture'}} async createAnswer(){return {type:'answer',sdp:'fixture'}}
      async setLocalDescription(d){this.localDescription=d;await this.connect()}
@@ -28,6 +28,11 @@ async def main():
      async addIceCandidate(){} async connect(){if(!this.localDescription||!this.remoteDescription)return;this.connectionState='connected';this.iceConnectionState='connected';this.onconnectionstatechange?.();this.oniceconnectionstatechange?.();const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:true});this.stream=stream;this.ontrack?.({streams:[stream],track:stream.getVideoTracks()[0]})}
      close(){this.stream?.getTracks().forEach(t=>t.stop());this.connectionState='closed'}
     }''')
+   if '--stalled-media' in sys.argv:
+    await c.add_init_script("""RTCPeerConnection.prototype.connect=async function(){};
+     const capture=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+     navigator.mediaDevices.getUserMedia=async options=>{const stream=await capture(options);window.qaTracks=stream.getTracks();return stream};
+    """)
    await c.add_init_script("sessionStorage.setItem('pp-session',JSON.stringify("+json.dumps(dict(user,access='fixture',email='test@example.test',exp=9999999999999))+"))")
    a=await c.new_page();a.on('console',lambda m: print(m.type,m.text,flush=True) if m.type in ['error','warning'] else None);a.on('pageerror',lambda e: print('ERROR',e,flush=True));a.set_default_timeout(16000);await a.goto(base+'/#/account');await a.locator('[data-tab=people]').click();await a.locator('[data-social-peer]').first.click();pages.append(a)
   a,z=pages
@@ -38,6 +43,23 @@ async def main():
   else:await a.screenshot(path='/workspace/account-menu-before.png')
   await a.locator('[data-call=audio]').click();await z.locator('[data-call-answer]').wait_for();await z.screenshot(path='/workspace/incoming-'+phase+'.png')
   await z.locator('[data-call-answer]').click()
+  if '--stalled-media' in sys.argv:
+   # Either peer can detect the timeout first and signal the other to hang up.
+   waiters=[asyncio.create_task(page.get_by_text('The call could not connect.',exact=False).wait_for(timeout=45000)) for page in pages]
+   done,pending=await asyncio.wait(waiters,return_when=asyncio.FIRST_COMPLETED)
+   for task in done:task.result()
+   for task in pending:task.cancel()
+   failed_page=pages[next(i for i,task in enumerate(waiters) if task in done)]
+   assert await failed_page.evaluate("window.qaTracks?.every(track=>track.readyState==='ended')")
+   for page in pages:
+    await page.wait_for_function("window.qaTracks?.every(track=>track.readyState==='ended')")
+    back=page.get_by_role('button',name='Back to conversation')
+    if await back.is_visible():await back.click()
+    await page.locator('#callStage.on').wait_for(state='hidden')
+   assert await a.locator('#messageText').input_value()=='Draft stays here'
+   print('PASS stalled call releases media and returns to the retained message draft',flush=True)
+   await b.close()
+   return
   await a.wait_for_function("document.querySelector('#callStatus').textContent==='Connected'",timeout=30000)
   await z.wait_for_function("document.querySelector('#callStatus').textContent==='Connected'",timeout=30000)
   await a.locator('[data-call-mic]').click();assert await a.locator('[data-call-mic]').get_attribute('aria-pressed')=='true'
