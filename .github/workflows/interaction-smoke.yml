@@ -8,6 +8,7 @@ on:
       - assets/**
       - checks/interaction-recovery.py
       - checks/route-smoke.py
+      - checks/nightline-browser.py
       - checks/studio-response.py
       - .github/workflows/interaction-smoke.yml
   workflow_run:
@@ -44,6 +45,7 @@ jobs:
             python3 -m http.server 3277 --bind 127.0.0.1 >/tmp/site.log 2>&1 &
             curl --retry 5 --retry-connrefused --fail --silent "$target" >/dev/null
             /tmp/qa/bin/python checks/studio-response.py "$target"
+            /tmp/qa/bin/python checks/nightline-browser.py "$target/opencity/"
           fi
           /tmp/qa/bin/python checks/route-smoke.py "$target" --quick
           /tmp/qa/bin/python checks/interaction-recovery.py "$target"
@@ -62,13 +64,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: python -m venv /tmp/qa && /tmp/qa/bin/pip install playwright==1.56.0
+      - run: python -m pip install playwright==1.56.0
       - name: Check mobile and desktop routes in Firefox and WebKit
         run: |
           python3 -m http.server 3277 --bind 127.0.0.1 >/tmp/site.log 2>&1 &
           curl --retry 5 --retry-connrefused --fail --silent http://127.0.0.1:3277 >/dev/null
           for engine in firefox webkit; do
-            /tmp/qa/bin/python checks/route-smoke.py http://127.0.0.1:3277 --quick --browser "$engine" --output "smoke-$engine" || failed=yes
+            python checks/route-smoke.py http://127.0.0.1:3277 --quick --browser "$engine" --output "smoke-$engine" || failed=yes
           done
           test -z "$failed"
       - uses: actions/upload-artifact@v4

@@ -67,6 +67,10 @@ with sync_playwright() as pw:
             result['failure'] = str(exc)
         if errors or resources or same_origin_failures or result['overflow'] or 'failure' in result:
             failures.append(route)
+            diagnostic=json.dumps(result,ensure_ascii=True)
+            print(diagnostic,flush=True)
+            if os.environ.get('GITHUB_ACTIONS'):
+                print('::error::'+diagnostic.replace('%','%25').replace('\n','%0A'),flush=True)
             try: page.screenshot(path=str(args.output/(route.strip('/').replace('/','-') or 'home'))+'.png',timeout=4000)
             except Exception: pass
         with (args.output/'routes.jsonl').open('a') as report:
