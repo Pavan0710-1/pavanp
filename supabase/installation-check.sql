@@ -16,5 +16,8 @@ select migration, present from (values
  ('014 Intelligence',to_regclass('public.intelligence_reports') is not null),
  ('015 Connect',to_regclass('public.connect_installations') is not null),
  ('016 Development briefs',to_regclass('public.build_briefs') is not null),
- ('017 Operations Centre',to_regclass('public.infrastructure_records') is not null)
+ ('017 Operations Centre',to_regclass('public.infrastructure_records') is not null),
+ ('018 Project finance',to_regclass('public.finance_invoices') is not null and to_regprocedure('public.finance_record(uuid,uuid,text,bigint,date,text)') is not null),
+ ('019 Structured proposals',to_regprocedure('public.agency_request_revision(uuid,text)') is not null),
+ ('020 Sales assessments',to_regprocedure('public.agency_assess(uuid,integer,jsonb)') is not null)
 ) as markers(migration,present) order by migration;

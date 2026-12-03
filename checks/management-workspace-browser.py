@@ -3,6 +3,9 @@ import base64
 import hashlib
 import hmac
 import json
+import os
+import subprocess
+from tempfile import TemporaryDirectory
 import sys
 import time
 import uuid
@@ -113,8 +116,52 @@ with sync_playwright() as pw:
     other.goto(web + '/client-space/?' + project_query + '&section=quotations')
     expect(other.get_by_role('heading', name='Quotations', exact=True)).to_be_visible()
     expect(other.get_by_text('Isolated layout review')).to_have_count(0)
+    admin.goto(web + '/studio-admin/?finance')
+    settings=admin.get_by_text('Invoice issuer settings',exact=True)
+    expect(settings).to_be_visible()
+    if not admin.get_by_label('Business or trading name').is_visible():settings.click()
+    admin.get_by_label('Business or trading name').fill('PAVANP QA issuer')
+    admin.get_by_label('GST registration').select_option('Unregistered')
+    admin.get_by_role('button',name='Save issuer settings').click()
+    expect(admin.get_by_role('status')).to_contain_text('Issuer settings saved')
+    admin.set_viewport_size(dict(width=390,height=844))
+    client.set_viewport_size(dict(width=390,height=844))
+    admin.goto(web+'/studio-admin/client-space.html?'+project_query)
+    admin.get_by_label('Jump to project section').select_option('Invoices')
+    admin.get_by_text('New invoice from accepted quotation v1').click()
+    admin.get_by_label('Description',exact=True).fill('Fixture delivery milestone')
+    admin.get_by_label('Due date',exact=True).fill((date.today()+timedelta(days=5)).isoformat())
+    admin.get_by_role('button',name='Save invoice draft').click()
+    admin.get_by_role('button',name='Issue to customer').click()
+    admin.locator('summary',has_text='Private payment records').click()
+    admin.get_by_label('Amount (AUD)',exact=True).fill('10.00')
+    admin.get_by_label('Private evidence reference').fill('Fixture receipt evidence')
+    admin.get_by_role('button',name='Record manual entry').click()
+    expect(admin.get_by_text('Balance $15.50')).to_be_visible()
+    client.get_by_label('Jump to project section').select_option('Invoices')
+    client.reload()
+    expect(client.get_by_text('Balance $15.50')).to_be_visible()
+    expect(client.get_by_text('Fixture receipt evidence')).to_have_count(0)
+    with TemporaryDirectory() as tmp:
+        path=Path(tmp)/'invoice.pdf'
+        client.locator('.quote').evaluate("el=>el.classList.add('printing')")
+        client.pdf(path=path,format='A4')
+        client.locator('.quote').evaluate("el=>el.classList.remove('printing')")
+        printed=subprocess.check_output(['pdftotext',str(path),'-'],text=True)
+        assert 'Fixture delivery milestone' in printed and 'Balance $15.50' in printed and 'Jump to project section' not in printed
+        assert len([page for page in printed.split('\f') if page.strip()])==1
+    other.get_by_label('Jump to project section').select_option('Invoices')
+    expect(other.get_by_text('Fixture delivery milestone',exact=False)).to_have_count(0)
+    if os.environ.get('AGENCY_SCREENSHOTS'):
+        directory=Path(os.environ['AGENCY_SCREENSHOTS'])
+        client.set_viewport_size(dict(width=390,height=844))
+        client.screenshot(path=directory/'agency-invoice-phone.png')
+        admin.set_viewport_size(dict(width=1360,height=875))
+        admin.goto(web+'/studio-admin/?finance')
+        expect(admin.get_by_text('Net recorded receipts',exact=True)).to_be_visible()
+        admin.screenshot(path=directory/'agency-finance-desktop.png')
     other.goto(web + '/studio-admin/?today')
     expect(other.get_by_role('status')).to_contain_text('Administrator access required')
     expect(other.get_by_role('button', name='Search Studio')).to_have_count(0)
     assert not errors, errors
-    print('PASS workspace search, notifications, mobile navigation, customer and project creation, invitation redemption, quote editing and acceptance, refresh and cross-account isolation')
+    print('PASS workspace search, notifications, mobile navigation, customer and project creation, invitation redemption, quote editing and acceptance, persisted billing, partial payment and cross-account isolation')

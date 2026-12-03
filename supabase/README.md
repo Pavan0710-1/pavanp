@@ -200,3 +200,7 @@ After migrations 001–014, apply [015 Connect](migrations/202612020015_connect.
 ## Approved development briefs
 
 Apply migration 016 after Connect. Follow the [operating guide](../OPERATIONS.md) to approve a saved revision, import accepted scope as delivery tasks and prepare the linked website.
+
+## Agency proposals and finance
+
+After verifying migrations 001–017, apply **018 Project finance** followed by **019 Structured proposals** and **020 Sales assessments** in the same Supabase project. Each migration is transactional. The [billing guide](../FINANCE.md) covers backup, installation, permissions, financial configuration and recovery. The [psql installer](install-agency.psql) is intended for a verified 017 baseline. Run [installation-check.sql](installation-check.sql) to inspect schema markers without changing data.
