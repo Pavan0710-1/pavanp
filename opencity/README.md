@@ -6,7 +6,7 @@ and play dozens of minigames. Built with [Three.js](https://threejs.org/) and
 plain JavaScript modules: no build step, no npm dependencies.
 
 - **Version:** 0.1.0 (Basic edition)
-- **Engine:** Three.js 0.170.0, loaded from jsDelivr
+- **Engine:** Three.js 0.170.0, served from the included vendor directory
 - **Runs on:** desktop browsers (keyboard + mouse or gamepad) and phones (touch
   controls; installable as an app)
 
@@ -14,8 +14,7 @@ plain JavaScript modules: no build step, no npm dependencies.
 
 ## Quick start
 
-Requirements: **Node.js 20 or newer** and an internet connection on first load
-(Three.js and its 3D-model decoder come from the jsDelivr CDN).
+Requirements: **Node.js 20 or newer** for the included local server.
 
 ```sh
 npm start
@@ -284,7 +283,6 @@ local file.
 
 ## Known limitations
 
-- **First load needs the internet:** Three.js comes from jsDelivr.
 - **Missing art:** this edition ships without the loading screens, map-marker
   icons and story portraits (`presentationArt: false`). The map draws its own
   vector icons instead.
