@@ -82,7 +82,7 @@ function download(name, data) {
   setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 
-export async function openCrm(editor, api, task, status, {customerId, enquiryId} = {}) {
+export async function openCrm(editor, api, task, status, {customerId, enquiryId, createCustomer, section} = {}) {
   const root = tag('div',null,'crm');
   const nav = tag('nav',null,'crm-tabs');
   nav.setAttribute('aria-label','CRM sections');
@@ -91,6 +91,7 @@ export async function openCrm(editor, api, task, status, {customerId, enquiryId}
   let active = 'overview';
   let stages;
   const customerFilters = {term:'',include_archived:false,sort_by:'newest'};
+  let boardView=true;
   const pipelineFilters = {stage:'',order:'created_at.desc',includeArchived:false};
   const reminderFilters = {state:'open',order:'due_on.asc'};
   const rpc = (name, values = {}) => api('/rest/v1/rpc/'+name,{method:'POST',body:JSON.stringify(values)});
@@ -123,6 +124,13 @@ export async function openCrm(editor, api, task, status, {customerId, enquiryId}
   }
   function show(name, content, focus = true) {
     active = name;
+    if(new URLSearchParams(location.search).has('crm')){
+      const url=new URL(location.href);url.searchParams.delete('create');
+      if(content.dataset.customer){url.searchParams.set('customer',content.dataset.customer);url.searchParams.delete('section')}
+      else{url.searchParams.delete('customer');url.searchParams.set('section',name)}
+      window.history.replaceState(null,'',url);
+      dispatchEvent(new CustomEvent('studio-context',{detail:{label:content.querySelector('h2')?.textContent,path:content.dataset.customer?'?crm&customer='+content.dataset.customer:''}}));
+    }
     for (const item of nav.children) item.setAttribute('aria-current',String(item.dataset.section===active));
     screen.replaceChildren(content);
     if (focus) {
@@ -226,6 +234,13 @@ export async function openCrm(editor, api, task, status, {customerId, enquiryId}
       status('Pipeline updated.');
     });
   }
+  function convertButton(lead){
+    return button('Convert to project',()=>run(async()=>{
+      if(!confirm('Create or open the project for '+lead.title+'?'))return;
+      const project=await rpc('ops_convert',{lead:lead.id});
+      location.href='client-space.html?customer='+lead.customer_id+'&project='+project;
+    }));
+  }
   async function pipeline(offset = 0) {
     const query = {select:'*,crm_customers!inner(name,business,archived)',order:pipelineFilters.order+',id.desc',...pageQuery(offset)};
     if (pipelineFilters.stage) query.stage_id = 'eq.'+pipelineFilters.stage;
@@ -241,11 +256,26 @@ export async function openCrm(editor, api, task, status, {customerId, enquiryId}
       show('pipeline',await pipeline());
     }));
     const reload = async()=>show('pipeline',await pipeline(offset),false);
-    for (const row of rows.slice(0,pageSize)) {
-      const stage = stages.find(item=>item.id===row.stage_id);
-      const copy = [row.crm_customers.name,stage?.name,day.format(new Date(row.created_at))].filter(Boolean).join(' · ');
-      content.append(details(row.title+' · '+copy,leadForm(row,reload),actions(customerButton(row.customer_id),...(row.enquiry_id?[requestLink(row.enquiry_id)]:[]))));
+    const switcher=actions(), results=tag('div');
+    const board=button('Board',()=>{boardView=true;drawLeads()});
+    const table=button('List',()=>{boardView=false;drawLeads()});
+    switcher.append(board,table);content.append(switcher,results);
+    function drawLeads(){
+      results.replaceChildren();results.className=boardView?'lead-board':'lead-list';
+      board.setAttribute('aria-pressed',String(boardView));table.setAttribute('aria-pressed',String(!boardView));
+      const lanes=new Map();
+      for(const row of rows.slice(0,pageSize)){
+        const stage=stages.find(s=>s.id===row.stage_id),name=stage?.name||'Status unavailable';
+        if(boardView&&!lanes.has(name)){
+          const lane=tag('section');lane.append(tag('h3',name));lanes.set(name,lane);results.append(lane);
+        }
+        const card=details(row.title,tag('p',row.crm_customers.name+' · '+name+' · '+day.format(new Date(row.created_at))),leadForm(row,reload),
+          actions(customerButton(row.customer_id),...(row.enquiry_id?[requestLink(row.enquiry_id)]:[]),
+            convertButton(row)));
+        (boardView?lanes.get(name):results).append(card);
+      }
     }
+    drawLeads();
     if (!rows.length) content.append(tag('p','No leads match this view.','help'));
     content.append(pager(rows,offset,next=>go('pipeline',()=>pipeline(next))));
     return content;
@@ -325,6 +355,7 @@ export async function openCrm(editor, api, task, status, {customerId, enquiryId}
     if (!row) throw Error('Customer record is no longer available.');
     const reload = async()=>show('customers',await profile(id),false);
     const content = heading(row.name,[row.business,row.email,row.archived?'Archived customer':null].filter(Boolean).join(' · ') || 'Customer record');
+    content.dataset.customer=id;
     const top = actions(button('All customers',()=>go('customers',()=>customers())),button('Export customer JSON',()=>run(async()=>{
       download('pavanp-customer-'+id+'.json',await rpc('crm_export_customer',{customer:id}));
       status('Customer record exported. It contains private information.');
@@ -334,6 +365,7 @@ export async function openCrm(editor, api, task, status, {customerId, enquiryId}
       status(row.archived?'Customer restored.':'Customer archived.');
     })));
     top.append(link('Manage Client Space','/studio-admin/client-space.html?customer='+id));
+    if(!row.archived)top.append(link('Create project','client-space.html?customer='+id+'&create=project'));
     if (row.email) top.append(link('Open email','mailto:'+encodeURIComponent(row.email).replace('%40','@')));
     const contact = panel('Contact information',profileForm(row));
     const account = panel('PAVANP account',tag('p',row.account_id?'A verified PAVANP account is linked.':'Link the verified PAVANP account with this contact email to send in-account updates.','help'));
@@ -354,7 +386,7 @@ export async function openCrm(editor, api, task, status, {customerId, enquiryId}
         const item = tag('li');
         const request = lead.studio_enquiries;
         const label = lead.title+' · '+(stages.find(stage=>stage.id===lead.stage_id)?.name || 'Status unavailable');
-        const block = details(label,leadForm(lead,reload));
+        const block = details(label,leadForm(lead,reload),convertButton({...lead,customer_id:id}));
         if (request) {
           block.append(details(enquiryLabel(request)+' · '+request.status,tag('p',request.brief,'crm-text'),...(request.confirmed_call?[tag('p','Confirmed call · '+request.confirmed_call)]:[]),
             ...(request.internal_note?[tag('strong','Private Project requests note'),tag('p',request.internal_note,'crm-text')]:[])),requestLink(request.id));
@@ -410,8 +442,14 @@ export async function openCrm(editor, api, task, status, {customerId, enquiryId}
       leads.append(outreach);
     }
     const columns = tag('div',null,'crm-columns');
-    columns.append(contact,account,leads,reminders);
-    content.append(top,columns,panel('Customer activity',actions(details('Add private note',addActivity('Note')),details('Log a conversation',addActivity('Communication'))),history));
+    const log=panel('Customer activity',actions(details('Add private note',addActivity('Note')),details('Log a conversation',addActivity('Communication'))),history);
+    const sections=[['Summary',[leads,reminders]],['Contact & access',[contact,account]],['Activity',[log]]];
+    const nav=actions();nav.classList.add('profile-switch');nav.setAttribute('aria-label','Customer profile sections');
+    for(const [label,items] of sections){
+      const tab=button(label,()=>{for(const b of nav.children)b.setAttribute('aria-pressed',String(b===tab));columns.replaceChildren(...items)});
+      nav.append(tab);
+    }
+    nav.firstElementChild.click();content.append(top,nav,columns);
     return content;
   }
   const pages = {overview,customers,pipeline,followups,settings};
@@ -433,7 +471,11 @@ export async function openCrm(editor, api, task, status, {customerId, enquiryId}
     if (!lead) throw Error('No CRM customer was found for this enquiry.');
     customerId = lead.customer_id;
   }
-  if (customerId) show('customers',await profile(customerId));
-  else show('overview',await overview());
+  if (customerId) show('customers',await profile(customerId),false);
+  else if(createCustomer||Object.hasOwn(pages,section)){
+    const target=createCustomer?'customers':section;
+    show(target,await pages[target](),false);
+    if(createCustomer)screen.querySelector('details').open=true;
+  } else show('overview',await overview(),false);
   editor.replaceChildren(root);
 }

@@ -1,20 +1,35 @@
 import {tag} from '../assets/studio/model.js';
+import {health} from '../assets/studio/care-report.js';
 
 export async function openToday(root,api,status){
- root.hidden=false;root.replaceChildren(tag('h1','Command Centre'));
- const nav=tag('nav',null,'web-actions');root.append(nav);
+ root.hidden=false;root.classList.add('today-workspace');
+ const head=tag('header'),date=tag('time',new Intl.DateTimeFormat('en-AU',{dateStyle:'full',timeZone:'Australia/Sydney'}).format(new Date()));
+ head.append(date,tag('h1','Today'));root.replaceChildren(head);
  function link(label,path){const a=tag('a',label);a.href=path;return a}
- nav.append(link('Operations & calendar','?operations'),link('CRM','?crm'),link('Enquiries','#requests'),link('Websites and templates','?websites'),link('Care','?care'),link('Visual editor','./'));
- for(const a of nav.querySelectorAll('a[href^="#"]'))a.href='./'+a.getAttribute('href');
+ const metrics=tag('div',null,'today-metrics'),pulse=tag('section',null,'today-pulse');
+ const context=tag('div',null,'today-context'),attention=tag('section',null,'today-attention');
+ const fleet=tag('section',null,'today-fleet');context.append(attention,pulse);root.append(metrics,context,fleet);
+ const nav=tag('div',null,'web-actions today-actions');
+ nav.append(link('Add customer','?crm&create=customer'),link('Create project','client-space.html?create=project'),link('Open visual editor','./'));
+ root.append(tag('h2','Work queue'));
  const filters=tag('div',null,'web-actions'),search=tag('input'),type=tag('select');search.type='search';search.placeholder='Search records';search.setAttribute('aria-label','Search operations');type.setAttribute('aria-label','Record type');type.add(new Option('All records',''));const period=tag('select');period.setAttribute('aria-label','Due dates');for(const name of ['All dates','Due or overdue','Next seven days'])period.add(new Option(name,name));filters.append(search,type,period);root.append(filters);
  const scope=tag('p');root.append(scope);const list=tag('section');root.append(list);
- const missing=[],rows=[];
+ const missing=[],failed=new Set(),rows=[];
  async function get(table,query){
   try{const all=[];for(let offset=0;;offset+=500){const page=await api('/rest/v1/'+table+'?select='+query+'&limit=500&offset='+offset);all.push(...page);if(page.length<500)return all}}
-  catch(e){missing.push(table+' ('+(e.code||'request failed')+')');return []}
+  catch(e){failed.add(table);missing.push(table+' ('+(e.code||'request failed')+')');return []}
  }
- const [projects,enquiries,leads,reminders,websites,tasks,entries,quotes,care,settings,activity,intakes,checks]=await Promise.all([
- get('client_projects','id,customer_id,title,due_on,stage,source_lead&order=id'),get('studio_enquiries','id,contact,status&status=eq.New&order=id'),get('crm_leads','id,title,customer_id,crm_stages!inner(phase),crm_customers!inner(archived)&crm_stages.phase=neq.closed&crm_customers.archived=eq.false&order=id'),get('crm_reminders','id,title,customer_id,due_on&done=eq.false&order=id'),get('studio_websites','id,name&order=id'),get('ops_tasks','*&order=id'),get('client_entries','id,project_id,kind,parent_id,title&order=id'),get('ops_quotes','id,project_id,state,version,valid_until&state=eq.Shared&order=id'),get('studio_website_tasks','id,title,site_id,due_on&done=eq.false&order=id'),get('ops_settings','support_to_task&order=id'),get('crm_activity','id,title,customer_id,created_at&order=created_at.desc,id&created_at=gte.'+new Date(Date.now()-7*86400000).toISOString()),get('client_intake','project_id,revision&order=project_id'),get('care_checks','id,site_id,outcome,checked_at&order=checked_at.desc,id&checked_at=gte.'+new Date(Date.now()-86400000).toISOString())]);
+ const [projects,enquiries,leads,reminders,websites,tasks,entries,quotes,care,settings,activity,intakes,fleetRows]=await Promise.all([
+ get('client_projects','id,customer_id,title,due_on,stage,source_lead&order=id'),get('studio_enquiries','id,contact,status&status=eq.New&order=id'),get('crm_leads','id,title,customer_id,crm_stages!inner(phase),crm_customers!inner(archived)&crm_stages.phase=neq.closed&crm_customers.archived=eq.false&order=id'),get('crm_reminders','id,title,customer_id,due_on&done=eq.false&order=id'),get('studio_websites','id,name&order=id'),get('ops_tasks','*&order=id'),get('client_entries','id,project_id,kind,parent_id,title&order=id'),get('ops_quotes','id,project_id,state,version,valid_until&state=eq.Shared&order=id'),get('studio_website_tasks','id,title,site_id,due_on&done=eq.false&order=id'),get('ops_settings','support_to_task&order=id'),get('crm_activity','id,title,customer_id,created_at&order=created_at.desc,id&created_at=gte.'+new Date(Date.now()-7*86400000).toISOString()),get('client_intake','project_id,revision&order=project_id'),
+ api('/rest/v1/rpc/care_overview',{method:'POST',body:'{}'}).catch(()=>{missing.push('Website health');return null})]);
+ fleet.append(link('Website health','?care'));
+ if(!fleetRows)fleet.append(tag('small','Monitoring data unavailable.'));
+ else if(!fleetRows.length)fleet.append(tag('small','No websites registered for Care.'));
+ else{
+   const counts=new Map();
+   for(const site of fleetRows){const state=health(site);counts.set(state,(counts.get(state)||0)+1)}
+   for(const [state,count] of counts)fleet.append(tag('span',count+' '+state.toLowerCase()));
+ }
  const map=new Map(projects.map(p=>[p.id,p]));
  const workspace=p=>'client-space.html?customer='+p.customer_id+'&project='+p.id;
  function row(kind,title,url,date,action){rows.push({kind,title,url,date,action})}
@@ -29,7 +44,7 @@ export async function openToday(root,api,status){
  const resolved=new Set(entries.filter(e=>['Approval','Resolution','Completed'].includes(e.kind)).map(e=>e.parent_id));
  for(const e of entries){const p=map.get(e.project_id);if(p&&!resolved.has(e.id)&&['Preview','Support'].includes(e.kind))row(e.kind==='Preview'?'Approval needed':'Open support',p.title+' · '+e.title,workspace(p)+'&section='+(e.kind==='Preview'?'review':'support'))}
  for(const t of tasks.filter(t=>!t.done)){const p=map.get(t.project_id);if(p)row(t.source+' task',p.title+' · '+t.title,workspace(p)+'&section=delivery',t.due_on,action('Mark done',async()=>{await mutate('ops_tasks?id=eq.'+t.id,'PATCH',{done:true});location.reload()}))}
- for(const w of websites){const latest=checks.find(c=>c.site_id===w.id);row('Website',w.name+(latest?' · '+latest.outcome+' at '+new Date(latest.checked_at).toLocaleString():''),'?website='+w.id)}
+ for(const w of websites){const latest=fleetRows?.find(c=>c.site_id===w.id);row('Website',w.name+(latest?' · '+health(latest):''),'?website='+w.id)}
  for(const t of care)row('Maintenance',t.title,'?website='+t.site_id,t.due_on);
  for(const a of activity)row('Recent activity',a.title,'?crm&customer='+a.customer_id);
  const renewalCutoff=new Date(Date.now()+365*86400000).toISOString().slice(0,10);
@@ -41,10 +56,46 @@ export async function openToday(root,api,status){
  const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Australia/Sydney',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
  const weekEnd=new Date(Date.parse(today+'T00:00:00Z')+7*86400000).toISOString().slice(0,10);
  function inPeriod(r){if(period.value==='All dates')return true;if(!r.date)return false;return period.value==='Due or overdue'?r.date<=today:r.date>=today&&r.date<weekEnd}
- function draw(){list.replaceChildren();const filtered=rows.filter(r=>inPeriod(r)&&(!type.value||r.kind===type.value)&&(r.title+' '+r.kind).toLowerCase().includes(search.value.toLowerCase()));scope.textContent=filtered.length+' matching records · dated work first';
- for(const r of filtered){const line=tag('article',null,'ops-row');line.append(tag('small',r.kind),link(r.title,r.url));if(r.date)line.append(tag('time',r.date));if(r.action)line.append(r.action());list.append(line)}
+ function metric(label,items,source,kind,path){
+   const item=path?link('',path):tag('button');item.className='today-metric';
+   item.append(tag('span',label),tag('strong',failed.has(source)?'—':String(items.length)),tag('small',failed.has(source)?'Source unavailable':''));
+   if(!path&&!Array.from(type.options).some(o=>o.value===kind))type.add(new Option(kind,kind));
+   if(!path)item.onclick=()=>{search.value='';period.selectedIndex=0;type.value=kind;draw();filters.scrollIntoView({block:'center'})};
+   metrics.append(item);
+ }
+ metric('Projects',projects,'client_projects','Project','client-space.html');
+ metric('New enquiries',enquiries,'studio_enquiries','New enquiry','./#requests');
+ metric('Shared quotations',quotes,'ops_quotes','Awaiting quote response');
+ metric('Design approvals',rows.filter(r=>r.kind==='Approval needed'),failed.has('client_projects')?'client_projects':'client_entries','Approval needed');
+ const deadlines=rows.filter(r=>r.date&&r.date<weekEnd);
+ attention.append(tag('h2','On the calendar'),tag('small','Overdue and due in the next seven days'));
+ for(const row of deadlines.slice(0,4)){const a=link(row.title,row.url);a.append(tag('time',row.date));attention.append(a)}
+ if(!deadlines.length)attention.append(tag('p',missing.length?'No deadlines in the available records.':'No deadlines due this week.'));
+ pulse.append(tag('h2','Customer activity'),tag('small','Recorded events over seven days'));
+ if(failed.has('crm_activity'))pulse.append(tag('p','Activity history unavailable.'));
+ else{
+   const format=new Intl.DateTimeFormat('en-CA',{timeZone:'Australia/Sydney'}),counts=new Map();
+   for(let i=6;i>=0;i--){const date=new Date(Date.parse(today+'T12:00:00Z')-i*86400000);counts.set(date.toISOString().slice(0,10),0)}
+   for(const event of activity){const key=format.format(new Date(event.created_at));if(counts.has(key))counts.set(key,counts.get(key)+1)}
+   const chart=tag('div',null,'activity-bars');const max=Math.max(1,...counts.values());
+   for(const [key,n] of counts){const col=tag('div'),bar=tag('i'),weekday=new Intl.DateTimeFormat('en-AU',{weekday:'short',timeZone:'UTC'}).format(new Date(key));
+     col.title=key+' · '+n+' events';col.setAttribute('aria-label',col.title);bar.style.height=(n/max*54)+'px';col.append(tag('b',String(n)),bar,tag('small',weekday));chart.append(col)}
+   if([...counts.values()].some(n=>n>0))pulse.append(chart);else pulse.append(tag('p','No customer activity recorded this week.'),link('Open customer directory','?crm&section=customers'));
+ }
+ function draw(offset=0){list.replaceChildren();const filtered=rows.filter(r=>inPeriod(r)&&(!type.value||r.kind===type.value)&&(r.title+' '+r.kind).toLowerCase().includes(search.value.toLowerCase()));scope.textContent=filtered.length+' matching records · dated work first';
+ const pageSize=30;
+ for(const r of filtered.slice(offset,offset+pageSize)){const line=tag('article',null,'ops-row');line.append(tag('small',r.kind),link(r.title,r.url));if(r.date)line.append(tag('time',r.date));if(r.date&&r.date<today)line.classList.add('past-due');if(r.action)line.append(r.action());list.append(line)}
+ if(filtered.length>pageSize){
+   scope.textContent=(offset+1)+'–'+Math.min(offset+pageSize,filtered.length)+' of '+filtered.length+' matching records';
+   const controls=tag('div',null,'web-actions');
+   for(const [name,next] of [['Previous',offset-pageSize],['Next',offset+pageSize]]){
+     const button=tag('button',name);button.disabled=next<0||next>=filtered.length;button.onclick=()=>{draw(next);scope.tabIndex=-1;scope.focus()};controls.append(button)
+   }
+   list.append(controls);
+ }
  if(!filtered.length)list.append(tag('p',missing.length?'No matching records from available sources.':'No matching records.'))}
- search.oninput=type.onchange=period.onchange=draw;draw();
+ search.oninput=type.onchange=period.onchange=()=>draw();draw();
+ root.append(tag('h2','Quick actions'),nav);
  if(settings.length){const toggle=action(settings[0].support_to_task?'Disable support task automation':'Enable support task automation',async()=>{await mutate('ops_settings?id=eq.true','PATCH',{support_to_task:!settings[0].support_to_task});location.reload()});nav.append(toggle())}
  status(missing.length?'Unavailable sources: '+missing.join(', '):'Today · current operational records');
 }

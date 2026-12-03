@@ -8,18 +8,22 @@
     <title>Client Space · PAVANP</title>
     <link rel="stylesheet" href="/client-space/portal.css" />
   <link rel="stylesheet" href="/assets/studio/care.css">
-  <link rel="stylesheet" href="/connect/connect.css"></head>
-  <body>
+  <link rel="stylesheet" href="/connect/connect.css">
+    <link rel="stylesheet" href="/assets/studio/workspace.css">
+    <link rel="stylesheet" href="/client-space/project.css">
+  </head>
+  <body class="portal-app">
     <a class="skip" href="#content">Skip to project</a>
+    <header class="studio-top" hidden></header>
     <div class="shell">
-      <aside>
+      <aside class="project-rail">
         <a class="brand" href="/">PAVANP<span>.</span></a>
-        <p class="caption">Client Space</p>
+        <p class="caption">Project studio</p>
         <nav aria-label="Client workspace"></nav>
         <a class="account" href="/studio-admin/#crm">Studio CRM ↗</a>
       </aside>
       <main>
-        <header>
+        <header class="project-top">
           <label class="switch"
             >Workspace<select
               id="projects"
@@ -28,10 +32,10 @@
             ></select></label
           ><button id="theme">Switch theme</button>
         </header>
-        <p id="status" role="status"></p>
+        <p id="status" role="status">Opening workspace…</p>
         <section id="content" tabindex="-1"><h1>Your workspace</h1></section>
       </main>
     </div>
-    <script type="module" src="/client-space/portal.js"></script>
+    <script type="module" src="/client-space/portal.js?v=workspace-1"></script>
   </body>
 </html>

@@ -2,30 +2,19 @@ import { base, key, tag, request } from "../assets/studio/model.js";
 
 const $ = (selector) => document.querySelector(selector);
 const content = $("#content"),
-  nav = $("nav"),
+  nav = $('nav[aria-label="Client workspace"]'),
   picker = $("#projects"),
   status = $("#status");
 const params = new URLSearchParams(location.search);
 const studio = location.pathname.startsWith("/studio-admin/");
 const readOnly = studio && params.has("view");
 const staff = studio && !readOnly;
-const tabs = [
-  "Overview",
-  "Timeline",
-  "Design review",
-  "Messages",
-  "Brief",
-  "Delivery",
-  "Quotations",
-  "Documents",
-  "Website",
-  "Extensions",
-  "Intelligence",
-  "Care",
-  "Support",
-  "Notifications",
-  "Search",
-];
+const sections = {
+  Project: ['Overview','Timeline','Brief','Quotations','Design review'],
+  'Website and files': ['Documents','Delivery','Website','Extensions','Intelligence','Care'],
+  'Communication': ['Messages','Support','Notifications','Search'],
+};
+const tabs=Object.values(sections).flat();
 const briefKeys = [
   "Business information",
   "Website requirements",
@@ -40,7 +29,7 @@ let projects = [],
   project,
   entries = [],
   intake,
-  tab = ({care:"Care",support:"Support",review:"Design review",delivery:"Delivery",quotes:"Quotations",brief:"Brief"})[params.get("section")] || "Overview",
+  tab = ({care:"Care",support:"Support",review:"Design review",delivery:"Delivery",quotes:"Quotations",brief:"Brief"})[params.get("section")] || tabs.find(name=>name.toLowerCase()===params.get("section")) || "Overview",
   epoch = 0,
   dirty = false,
   customers = [],
@@ -115,6 +104,7 @@ function button(label, fn) {
   return b;
 }
 function fail(e) {
+  delete content.dataset.loading;
   status.textContent = ["PGRST205", "PGRST202", "42P01"].includes(e.code)
     ? "Client Space is awaiting database activation. Contact PAVANP for access."
     : e.message;
@@ -176,6 +166,7 @@ function form(parent, label, spec, send) {
       f.inert = true;
       nav.inert = true;
       picker.disabled = true;
+      const jump=$('.workspace-picker');if(jump)jump.disabled=true;
       try {
         await send(values);
         dirty = false;
@@ -186,6 +177,7 @@ function form(parent, label, spec, send) {
         f.inert = false;
         nav.inert = false;
         picker.disabled = false;
+        if(jump)jump.disabled=false;
       }
     }, save);
   };
@@ -208,6 +200,7 @@ addEventListener("beforeunload", (e) => {
 function navigate(next) {
   if (canLeave()) {
     tab = next;
+    updateAddress();
     run(load);
   }
 }
@@ -271,7 +264,7 @@ async function dashboard() {
     tag("h1", project.title),
     tag(
       "p",
-      project.stage + (project.due_on ? " · Target " + project.due_on : ""),
+      project.stage + (project.due_on ? " · Target " + new Intl.DateTimeFormat("en-AU",{dateStyle:"medium",timeZone:"UTC"}).format(new Date(project.due_on+"T00:00:00Z")) : ""),
     ),
   );
   if (project.progress != null) {
@@ -279,13 +272,38 @@ async function dashboard() {
     p.max = 100;
     p.value = project.progress;
     p.setAttribute("aria-label", "Project completion");
-    hero.append(tag("strong", project.progress + "% complete"), p);
+    const dial=tag('div',null,'progress-dial');
+    dial.style.setProperty('--completion',p.position*100+'%');
+    dial.append(tag('strong',p.value+'%'),tag('small','Complete'),p);hero.append(dial);
   }
-  const grid = tag("div", null, "grid");
+  const grid = tag("div", null, "grid project-grid");
   content.append(grid);
   const open = projectRows("Preview").filter(
     (e) => !entries.some((a) => a.kind === "Approval" && a.parent_id === e.id),
   );
+  const completedBrief=briefKeys.filter(k=>intake?.answers?.[k]).length;
+  const next=tag('section',null,'project-next');
+  next.append(tag('small',staff?'Project actions':'Your next step'));
+  if(staff){
+    next.append(tag('h2','Manage this project'));
+    const tools=tag('div',null,'tools');
+    for(const [label,section] of [['Invite customer','Manage project'],['Share an update','Timeline'],['Share a design','Design review'],['Share a document','Documents'],['Create quotation','Quotations'],['Assign website','Manage project']]){
+      tools.append(button(label,async()=>{
+        if(!canLeave())return;tab=section;updateAddress();await load();
+        if(label==='Invite customer')document.querySelector('#account-access')?.scrollIntoView({block:'start'});
+        if(label==='Share an update')Array.from(content.querySelectorAll('button')).find(b=>b.textContent==='Share update')?.closest('form')?.scrollIntoView();
+      }));
+    }
+    tools.append(link('Preview customer portal','?'+new URLSearchParams({customer:project.customer_id,project:project.id,view:1})));
+    next.append(tools);
+  }else{
+    const [title,description,action,section]=open.length?['Your design is ready to review',open[0].title,'Open design review','Design review']:
+      completedBrief<briefKeys.length?['Tell us about your business',completedBrief+' of '+briefKeys.length+' brief sections complete.','Continue your brief','Brief']:
+      project.launched_on?['Review your website handover','Find your handover, files and support in your project.','Open delivery','Delivery']:
+      ['Follow your project','See the latest shared milestones and project updates.','View timeline','Timeline'];
+    next.append(tag('h2',title),tag('p',description),button(action,()=>navigate(section)));
+  }
+  grid.before(next);
   const review = card("Awaiting approval", grid);
   rows(open.slice(0, 2), review, "No designs awaiting approval.");
   if (open.length)
@@ -311,8 +329,8 @@ async function dashboard() {
   );
   const briefCard = card("Onboarding", grid);
   briefCard.append(tag("p", briefKeys.filter(k => intake?.answers?.[k]).length + " of " + briefKeys.length + " sections complete"), button("Open brief", () => navigate("Brief")));
-  const delivery = card("Website & maintenance", grid);
-  delivery.append(tag("strong",project.launched_on ? "Launched " + project.launched_on : "Launch date to be confirmed"),tag("p", project.maintenance || "No maintenance arrangement recorded."), button("Website details", () => navigate("Website")));
+  const delivery = card(project.website_id?"Website & maintenance":"Preparing for launch", grid);
+  delivery.append(tag("strong",project.launched_on ? "Launched " + project.launched_on : "Launch date to be confirmed"),tag("p", project.maintenance || (project.website_id?"Maintenance arrangements will appear here when shared.":"Your website link and handover details will appear here when your studio connects the site.")), button("Website details", () => navigate("Website")));
   if (projectRows("Preview").length) {
     const latest = projectRows("Preview")[0];
     card("Latest preview", grid).append(tag("strong", latest.title), external("Open preview ↗", latest.url));
@@ -401,6 +419,7 @@ function review() {
             wrapper.append(frame);
           }
           viewport = mode;
+          for(const choice of tools.querySelectorAll('button'))if(['Desktop','Tablet','Phone'].includes(choice.textContent))choice.setAttribute('aria-pressed',String(choice.textContent===mode));
           wrapper.style.width = width;
           wrapper.querySelectorAll(".saved-pin").forEach(marker=>marker.remove());
           for (const note of entries.filter(row=>row.parent_id===e.id && row.viewport===mode && row.pin_x!=null)) {
@@ -459,11 +478,23 @@ function review() {
       ),
     ),
   );
-  content.append(select);
+  const gallery=tag('div',null,'version-gallery');
+  versions.forEach((item,index)=>{
+    const chosen=button(item.title,()=>{
+      if(select.value!==item.id&&canLeave()){select.value=item.id;draw()}
+    });
+    chosen.dataset.version=item.id;
+    chosen.prepend(tag('small','Version '+(versions.length-index)));
+    const approved=entries.some(entry=>entry.parent_id===item.id&&entry.kind==='Approval');
+    chosen.append(tag('small',approved?'Approved':'Open for review'));gallery.append(chosen);
+  });
+  content.append(gallery,select);
   const group = tag("div");
   content.append(group);
   function draw() {
     const e = versions.find((v) => v.id === select.value);
+    group.dataset.previous=select.value;
+    for(const item of gallery.children)item.setAttribute('aria-pressed',String(item.dataset.version===select.value));
     group.replaceChildren();
     const r = display(e, group);
     if (versions.length > 1) {
@@ -741,10 +772,13 @@ async function website(parent) {
           },
         );
     }
-  } else
-    parent.append(tag("p", "No delivered website is linked to this project."));
+  } else {
+    const preparation=card("Preparing for launch",parent);
+    preparation.append(tag('p','Your website address, shared analytics and maintenance reports will appear here when a website is linked.'),button('View project timeline',()=>navigate('Timeline')),button('Open website brief',()=>navigate('Brief')));
+    return;
+  }
   card("Maintenance", parent).append(
-    tag("p", project.maintenance || "No maintenance arrangement recorded."),
+    tag("p", project.maintenance || (project.website_id?"Maintenance arrangements will appear here when shared.":"Your website link and handover details will appear here when your studio connects the site.")),
   );
   const report = card("Website analytics", parent);
   if (site) {
@@ -931,6 +965,13 @@ function search() {
     }
   };
 }
+function updateAddress(){
+  if(!project)return;
+  const url=new URL(location.href);url.searchParams.set('project',project.id);
+  url.searchParams.delete('create');
+  if(tab==='Overview')url.searchParams.delete('section');else url.searchParams.set('section',tab.toLowerCase());
+  history.replaceState(null,'',url);
+}
 function switchTo(id, next) {
   if (!canLeave()) {
     picker.value = project.id;
@@ -939,6 +980,7 @@ function switchTo(id, next) {
   project = projects.find((p) => p.id === id);
   picker.value = id;
   tab = next;
+  updateAddress();
   run(load);
 }
 async function projectHistory(id) {
@@ -951,10 +993,13 @@ async function projectHistory(id) {
 }
 async function load() {
   const turn = ++epoch;
+  if(staff)dispatchEvent(new CustomEvent('studio-context',{detail:{label:customers[0]?.name||customers[0]?.business,path:project?'client-space.html?customer='+project.customer_id+'&project='+project.id:''}}));
+  content.dataset.loading='true';
   status.textContent = "Loading workspace…";
   content.replaceChildren();
   nav.replaceChildren();
   if (!project) {
+    $('.workspace-picker')?.remove();delete content.dataset.loading;
     content.append(
       tag("h1", "Your client space"),
       tag(
@@ -962,7 +1007,8 @@ async function load() {
         "Projects appear here when PAVANP links your verified account and shares a project.",
       ),
     );
-    if (staff) adminForm();
+    if(staff){content.replaceChildren(tag('p',customers[0]?.name||customers[0]?.business||'Customer','eyebrow'),tag('h1','Set up a project'),tag('p','Create the project, then invite the customer using their verified email address.'));adminForm()}
+    else content.append(link('Contact PAVANP','/#/contact'));
     status.textContent = "";
     return;
   }
@@ -973,10 +1019,14 @@ async function load() {
     readOnly ? 0 : rpc("client_unread", { project: project.id }),
   ]);
   if (turn !== epoch) return;
+  delete content.dataset.loading;
   entries = history;
   intake = saved[0];
   notices = alerts;
+  const groups=Object.fromEntries(Object.entries(sections).map(([label,items])=>[items[0],label]));
+  groups['Build website']='Studio tools';
   for (const name of [...tabs, ...(staff ? ["Build website","Manage project"] : [])]) {
+    if(groups[name])nav.append(tag("small",groups[name],"project-group"));
     const b = button(
       name +
         (name === "Messages" && unread > 0 ? " (" + unread + ")" : "") +
@@ -985,20 +1035,15 @@ async function load() {
           : ""),
       () => navigate(name),
     );
+    b.dataset.projectTab=name;
     if (name === tab) b.setAttribute("aria-current", "page");
     nav.append(b);
   }
-  content.append(
-    tag(
-      "p",
-      studio
-        ? readOnly
-          ? "Customer view · read only"
-          : "Studio · client management"
-        : "Client Space",
-      "eyebrow",
-    ),
-  );
+  let jump=$('.workspace-picker');
+  if(!jump){jump=tag('select',null,'workspace-picker');jump.setAttribute('aria-label','Jump to project section');$('.project-rail').append(jump)}
+  jump.replaceChildren(...[...tabs,...(staff?['Build website','Manage project']:[])].map(name=>new Option(name,name)));
+  jump.value=tab;jump.onchange=()=>{const next=jump.value;jump.value=tab;navigate(next)};
+  if(studio)content.append(tag('p',readOnly?'Customer view · read only':'Private project workspace','eyebrow'));
   if (tab !== "Overview") content.append(tag("h1", tab));
   const section = tag("section");
   content.append(section);
@@ -1094,12 +1139,12 @@ function adminForm() {
         "?customer=" + cid + "&project=" + project.id + "&view=1",
       ),
       button("Create another project", () => {
-        project = null;
+        if(!canLeave())return;project = null;picker.selectedIndex=-1;
         load();
       }),
     );
   }
-  const invite = card("Account access");
+  const invite = card("Account access");invite.id="account-access";
   invite.append(
     link(
       "Open invitation email draft",
@@ -1125,7 +1170,10 @@ function adminForm() {
       url.hash = "invite=" + token;
       const address = tag("input"); address.readOnly = true; address.value = url.href;
       address.setAttribute("aria-label","Private invitation link");
-      result.replaceChildren(tag("p","Share privately with " + customers[0].email + ". Valid for seven days and one verified account."),address);
+      result.replaceChildren(tag("p","Share privately with " + customers[0].email + ". Valid for seven days and one verified account."),address,button('Copy invitation',async()=>{
+        try{await navigator.clipboard.writeText(url.href);status.textContent='Invitation copied.'}
+        catch{address.focus();address.select();status.textContent='Copy the selected private invitation link.'}
+      }));
       address.select();
     }),button("Cancel pending invitation",async () => {
       await rpc("client_cancel_invite",{customer:cid});
@@ -1152,7 +1200,7 @@ function adminForm() {
 }
 async function boot() {
   if (!session()) {
-    const login = link("Sign in to PAVANP ↗", "/#/login");
+    const login = link("Sign in to PAVANP ↗", "/#/login");status.textContent="";
     login.onclick = () =>
       sessionStorage.setItem("pp-client-return", String(Date.now()));
     content.replaceChildren(
@@ -1164,7 +1212,7 @@ async function boot() {
     return;
   }
   if (!studio && await rpc("studio_is_admin",{})) {
-    content.replaceChildren(tag("h1","Client workspaces"),link("Manage customers in Studio ↗","/studio-admin/client-space.html"));return;
+    status.textContent="";content.replaceChildren(tag("h1","Client workspaces"),link("Manage customers in Studio ↗","/studio-admin/client-space.html"));return;
   }
   if (!studio && sessionStorage.getItem(invitationKey)) {
     try {
@@ -1179,25 +1227,30 @@ async function boot() {
   if (studio) {
     if (!(await rpc("studio_is_admin", {})))
       throw Error("Administrator access required.");
+    if(staff){
+      const {mountShell}=await import('../studio-admin/shell.js');
+      $('.studio-top').hidden=false;mountShell(api,account);
+      if(['Manage project','Build website'].some(name=>name.toLowerCase()===params.get('section')))tab=params.get('section')==='manage project'?'Manage project':'Build website';
+    }
     const cid = params.get("customer");
     if (!cid) {
       content.replaceChildren(tag("h1","Client workspaces"));
       const choose = card("Choose a CRM customer");
       const search = tag("input"); search.type="search"; search.setAttribute("aria-label","Find a customer");search.placeholder="Search by name, business or email";
-      const list=tag("div");choose.append(search,list,link("Open Studio CRM","/studio-admin/#crm"));
+      const list=tag("div",null,"customer-picker");choose.append(search,list,link("Add a customer","/studio-admin/?crm&create=customer"),link("Open Studio CRM","/studio-admin/?crm"));
       let turn=0, timer;
       async function find(offset=0){
         const current=++turn;
         const rows=await rpc("crm_find_customers",{term:search.value,include_archived:false,sort_by:"name",page_offset:offset});
         if(current!==turn)return;
         list.replaceChildren();
-        for(const customer of rows.slice(0,25)){const r=tag("p");r.append(link(customer.name+(customer.business?" · "+customer.business:""),"?customer="+customer.id));list.append(r)}
+        for(const customer of rows.slice(0,25)){const r=tag("p");r.append(link(customer.name+(customer.business?" · "+customer.business:""),"?customer="+customer.id+(params.get("create")==="project"?"&create=project":"")));list.append(r)}
         if(!rows.length)list.append(tag("p","No matching customer records."));
         if(offset)list.append(button("Previous customers",()=>find(Math.max(0,offset-25))));
         if(rows.length>25)list.append(button("More customers",()=>find(offset+25)));
       }
       search.oninput=()=>{turn++;clearTimeout(timer);timer=setTimeout(()=>run(find),180)};
-      await find();return;
+      await find();status.textContent='';return;
     }
     if (!/^[0-9a-f-]{36}$/i.test(cid || ""))
       throw Error("Choose a customer in Studio CRM.");
@@ -1225,20 +1278,24 @@ async function boot() {
       (studio ? "&customer_id=eq." + params.get("customer") : ""),
   );
   project = projects.find((p) => p.id === params.get("project")) || projects[0];
+  if(staff&&params.get("create")==="project")project=null;
   picker.replaceChildren(...projects.map((p) => new Option(p.title, p.id)));
   picker.hidden = !projects.length;
+  if(!project)picker.selectedIndex=-1;
   if (project) picker.value = project.id;
   picker.onchange = () => switchTo(picker.value, "Overview");
   await load();
 }
+const themeKey=staff?"pp-editor-mode":"pp-client-theme";
 function theme(dark) {
+  document.body.classList.toggle("light",!dark);
   document.documentElement.classList.toggle("dark", dark);
   $("#theme").textContent = dark ? "Light theme" : "Dark theme";
-  localStorage.setItem("pp-client-theme", dark ? "dark" : "light");
+  localStorage.setItem(themeKey, dark ? "dark" : "light");
 }
 theme(
-  (localStorage.getItem("pp-client-theme") ||
-    (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) ===
+  (localStorage.getItem(themeKey) ||
+    ((staff||matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light")) ===
     "dark",
 );
 $("#theme").onclick = () =>

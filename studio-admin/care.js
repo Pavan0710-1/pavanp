@@ -46,13 +46,18 @@ export async function openCare({root,api,status,query}){
   let sites,plans;
   async function load(){
     [sites,plans]=await Promise.all([rpc('care_overview'),all('care_plans','select=*&order=name,id')]);
-    root.replaceChildren(tag('small','PAVANP STUDIO','care-kicker'),tag('h1','PAVANP Care'));
+    root.replaceChildren(tag('h1','PAVANP Care'));
     const nav=tag('nav');nav.setAttribute('aria-label','Care navigation');nav.append(link('Website health',paths.fleet),link('Maintenance plans',paths.plans),link('Scheduler setup',paths.setup));root.append(nav);
+    const active=paths[query.get('view')]||paths.fleet;for(const a of nav.children)if(a.getAttribute('href')===active)a.setAttribute('aria-current','page');
     if(query.has('site')){const site=sites.find(s=>s.site_id===query.get('site'));if(site)await workspace(site);else root.append(tag('p','Website unavailable.'));return}
     if(query.get('view')==='plans'){planManager();return}
     if(query.get('view')==='setup'){await setup();return}
     const [alerts,heartbeat]=await Promise.all([read('care_checks','select=site_id,alert,checked_at&alert=not.is.null&order=checked_at.desc&limit=50'),rpc('care_heartbeat')]);
-    root.append(copy('Last scheduler contact',stamp(heartbeat)));
+    const summary=tag('section',null,'fleet-summary');
+    for(const [label,count] of [['Registered websites',sites.length],['Available',sites.filter(s=>health(s)==='Available').length],['Downtime detected',sites.filter(s=>s.outage).length],['Monitoring off',sites.filter(s=>health(s)==='Monitoring off').length]]){
+      const metric=tag('div');metric.append(tag('span',label),tag('strong',String(count)));summary.append(metric);
+    }
+    root.append(summary,copy('Last scheduler contact',stamp(heartbeat)));
     const block=section('Website health'),search=input('search'),filter=choices(['All websites','Needs attention','Monitoring off','Available']);
     const controls=tag('div',null,'care-actions');controls.append(field('Find website',search),field('Filter',filter));block.append(controls);
     const scroll=tag('div',null,'care-scroll');block.append(scroll);root.append(block);

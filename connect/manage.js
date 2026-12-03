@@ -156,7 +156,7 @@ function packages(root,api,project,stored,reload){
 export async function manager(root,api,status,siteId){
   root.hidden=false;root.classList.add('connect');root.replaceChildren(el('h1','PAVANP Connect'));
   const sites=await get(api,'studio_websites','select=id,name&order=name');
-  if(!sites.length){root.append(el('p','Register a website in Studio to begin.'));return}
+  if(!sites.length){root.append(el('p','Register a website to configure its first extension.'),link('Register website','?websites&create=website'));status('No registered websites');return}
   const site=select(sites.map(s=>[s.id,s.name]),sites.some(s=>s.id===siteId)?siteId:sites[0].id);
   root.append(label('Website',site),link('Open isolated extension preview','/connect/'));const main=el('div');root.append(main);
   let generation=0;
@@ -172,10 +172,10 @@ export async function manager(root,api,status,siteId){
     const ctx={admin:true,site:id,project,presets,reload};
     if(!installs.length)main.append(el('p','This website has no configured extensions.'));
     for(const i of installs)await installation(main,api,i,ctx);
-    main.append(el('h2','Extension library'),el('p','Version 1 · Embed on HTTPS websites that accept iframes. Public submissions require the Connect database migration.'));
+    main.append(el('h2','Extension library'),el('p','Choose an extension, preview its appearance, then save it to get the embed code.'));
     const grid=el('div',undefined,'cx-grid'),edit=el('div');main.append(grid,edit);
     for(const [kind,[name,desc]] of Object.entries(extensions)){
-      const card=el('article',undefined,'cx-card');card.append(el('h3',name),el('p',desc),button('Configure '+name,()=>{
+      const card=el('article',undefined,'cx-card');card.dataset.kind=kind;card.append(el('h3',name),el('p',desc),button('Configure '+name,()=>{
         edit.replaceChildren(el('h2',name));configure(edit,api,ctx,null,kind);edit.scrollIntoView({block:'start'});
       }));grid.append(card);
     }

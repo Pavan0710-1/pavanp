@@ -58,6 +58,7 @@ export async function directory(api,status,admin,id){
   root.hidden=false;
   const site=sites.find(s=>s.id===id);
   switcher(sites,id);
+  if(site)dispatchEvent(new CustomEvent('studio-context',{detail:{label:site.name,path:detail(site.id)}}));
   if(id&&!site){status('Website unavailable for this account.');root.append(link('Return to websites','?websites'));return}
   const [customers,associations,drafts,releases]=database?await Promise.all([
     admin?all('/rest/v1/crm_customers?select=id,name&order=name,id'):[],admin?all('/rest/v1/studio_website_customers?select=site_id,customer_id&order=site_id'):[],
@@ -162,8 +163,9 @@ export async function directory(api,status,admin,id){
         const item=tag('article'),a=link('',detail(s.id));a.append(image(s));item.append(a);
         const summary=tag('div');summary.append(tag('small',s.category+' · '+s.industry),link(s.name,detail(s.id)),tag('p',s.domain||'Domain unverified'),tag('p',integration(s)));
         if(customer(s))summary.append(tag('p',customer(s).name));
-        summary.append(tag('small',state(s).label),tag('small','Last published · '+date(state(s).release?.published_at)),tag('small',maintenance(s)));
-        if(s.hosting)summary.append(tag('small',s.hosting));
+        summary.append(tag('small',state(s).label));
+        const metadata=tag('details');metadata.append(tag('summary','Hosting & maintenance'),tag('p','Last published · '+date(state(s).release?.published_at)),tag('p',maintenance(s)),tag('p','Last stored backup · '+date(backups?.find(b=>b.site_id===s.id)?.created_at)));summary.append(metadata);
+        if(s.hosting)metadata.append(tag('p',s.hosting));
         if(https(s.domain))summary.append(link('Visit website ↗',s.domain));
         if(https(s.repository))summary.append(link('Repository ↗',s.repository));
         item.append(summary);cards.append(item);
@@ -183,7 +185,9 @@ export async function directory(api,status,admin,id){
       for(const key of [...groups.keys()].sort()){if(key)content.append(tag('h2',key));content.append(renderGroup(groups.get(key)))}
       if(!visible.length)content.append(tag('p','No websites match this view.'));
     }
-    [search,category,order,layout,grouping,connection].forEach(el=>el.oninput=draw);draw();return;
+    [search,category,order,layout,grouping,connection].forEach(el=>el.oninput=draw);draw();
+    if(database&&admin&&new URLSearchParams(location.search).get('create')==='website')registration(null);
+    return;
   }
   root.append(link('← All websites','?websites'));
   const head=tag('header');if(https(site.logo)){const logo=tag('img');logo.className='web-logo';logo.src=site.logo;logo.alt='';head.append(logo)}

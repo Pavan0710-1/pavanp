@@ -2,7 +2,7 @@ import {tag} from '../assets/studio/model.js';
 import {render,findings,summary} from './report.js';
 function action(label,fn,status){const b=tag('button',label);b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){status(e.message)}finally{b.disabled=false}};return b}
 export async function history(root,api,status,sites,clientSupport){
- root.hidden=false;root.replaceChildren(tag('h2','Website Intelligence'));
+ root.hidden=false;root.classList.add('intelligence-history');root.replaceChildren(tag(clientSupport?'h2':'h1','Website Intelligence'));
  if(!sites.length){root.append(tag('p','No registered website available.'));return}
  const pick=tag('select');pick.setAttribute('aria-label','Registered website');sites.forEach(s=>pick.add(new Option(s.name,s.id)));root.append(pick);
  const body=tag('section');root.append(body);let generation=0;
@@ -12,10 +12,11 @@ export async function history(root,api,status,sites,clientSupport){
  if(!clientSupport){
  const [schedule]=await api('/rest/v1/intelligence_schedule?select=days,last_attempt,last_status&site_id=eq.'+site.id);
  if(generationId!==generation)return;
- const label=tag('label','Scheduled HTML inspections '),frequency=tag('select');for(const [n,v] of [['Off',0],['Weekly',7],['Every 30 days',30]])frequency.add(new Option(n,v));frequency.value=schedule?.days||0;label.append(frequency);body.append(label,action('Save interval',async()=>{await api('/rest/v1/intelligence_schedule'+(schedule?'?site_id=eq.'+site.id:''),{method:schedule?'PATCH':'POST',body:JSON.stringify(schedule?{days:+frequency.value}:{site_id:site.id,days:+frequency.value})});await load()},status),tag('p',schedule?.last_attempt?schedule.last_status+' · '+schedule.last_attempt:'No runner attempt recorded.'));
+ const settings=tag('section',null,'inspection-settings');settings.append(tag('h2','Inspection schedule'));body.append(settings);
+ const label=tag('label','Scheduled HTML inspections '),frequency=tag('select');for(const [n,v] of [['Off',0],['Weekly',7],['Every 30 days',30]])frequency.add(new Option(n,v));frequency.value=schedule?.days||0;label.append(frequency);settings.append(label,action('Save interval',async()=>{await api('/rest/v1/intelligence_schedule'+(schedule?'?site_id=eq.'+site.id:''),{method:schedule?'PATCH':'POST',body:JSON.stringify(schedule?{days:+frequency.value}:{site_id:site.id,days:+frequency.value})});await load()},status),tag('p',schedule?.last_attempt?schedule.last_status+' · '+schedule.last_attempt:'No runner attempt recorded.'));
  }
  const rows=await api('/rest/v1/intelligence_reports?select=id,created_at,document,shared&site_id=eq.'+site.id+(clientSupport?'&shared=eq.true&customer_id=eq.'+site.customer:'')+'&order=created_at.desc&limit=30');
- if(generationId!==generation)return;if(!rows.length){body.append(tag('p','No reports available for this website.'));return}
+ if(generationId!==generation)return;if(!rows.length){const empty=tag('section',null,'report-empty');empty.append(tag('h2','Report history'),tag('p',clientSupport?'Your studio will share completed reports here.':'Run a homepage inspection and save its report to compare observations over time.'));body.append(empty);return}
  const versions=tag('select');versions.setAttribute('aria-label','Audit history');for(const r of rows)versions.add(new Option(r.document.at+' · '+r.document.device,r.id));body.append(versions);
  const view=tag('section');body.append(view);
  function draw(){const ix=versions.selectedIndex,row=rows[ix],r=row.document;const printAll=render(view,r);

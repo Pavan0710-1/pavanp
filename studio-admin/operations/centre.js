@@ -861,7 +861,7 @@ export async function openOperations(root, api, status, query) {
     }
   }
   function draw() {
-    root.replaceChildren(tag("small", "PAVANP STUDIO", "care-kicker"));
+    root.replaceChildren();
     const h = tag("h1", "Operations Centre");
     h.tabIndex = -1;
     root.append(h);
