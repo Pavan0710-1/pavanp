@@ -56,12 +56,13 @@ jobs:
   compatibility:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright/python:v1.56.0-noble
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: python3 -m venv /tmp/qa && /tmp/qa/bin/pip install playwright==1.56.0 && /tmp/qa/bin/playwright install --with-deps firefox webkit
+      - run: python -m venv /tmp/qa && /tmp/qa/bin/pip install playwright==1.56.0
       - name: Check mobile and desktop routes in Firefox and WebKit
         run: |
           python3 -m http.server 3277 --bind 127.0.0.1 >/tmp/site.log 2>&1 &
