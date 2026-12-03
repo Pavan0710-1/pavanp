@@ -31,16 +31,24 @@ with sync_playwright() as pw:
     opts = {'executable_path': os.getenv('CHROMIUM_PATH', '/usr/bin/chromium')} if args.browser == 'chromium' else {}
     browser = engine.launch(**opts)
     context = browser.new_context(reduced_motion='reduce', service_workers='block')
-    context.route('**/*', lambda route: route.continue_() if route.request.method in ('GET', 'HEAD') else route.abort())
     for route in routes:
         page = context.new_page()
         errors, resources, same_origin_failures = [], [], []
+        suppressed = []
+        def read_only(request_route):
+            req = request_route.request
+            if req.method in ('GET', 'HEAD'):
+                request_route.continue_()
+            else:
+                suppressed.append([req.method,urlsplit(req.url).path])
+                request_route.abort()
+        page.route('**/*', read_only)
         hosted = lambda url: urlsplit(url).netloc == urlsplit(origin).netloc
         page.on('pageerror', lambda error: errors.append(str(error)))
         page.on('response', lambda response: resources.append([urlsplit(response.url).path, response.status]) if hosted(response.url) and response.status >= 400 else None)
-        page.on('requestfailed', lambda req: same_origin_failures.append([urlsplit(req.url).path,req.failure]) if hosted(req.url) and req.failure not in ('net::ERR_ABORTED','NS_BINDING_ABORTED','cancelled','Load request cancelled') else None)
+        page.on('requestfailed', lambda req: same_origin_failures.append([urlsplit(req.url).path,req.failure]) if req.method in ('GET','HEAD') and hosted(req.url) and req.failure not in ('net::ERR_ABORTED','NS_BINDING_ABORTED','cancelled','Load request cancelled') else None)
         page.set_default_timeout(12000)
-        result = {'route': route, 'overflow': [], 'errors': errors, 'http_errors': resources, 'failed_requests':same_origin_failures}
+        result = {'route': route, 'overflow': [], 'errors': errors, 'http_errors': resources, 'failed_requests':same_origin_failures, 'suppressed_by_read_only_test':suppressed}
         try:
             response = page.goto(origin + route, wait_until='domcontentloaded', timeout=35000)
             if not response or response.status >= 400:

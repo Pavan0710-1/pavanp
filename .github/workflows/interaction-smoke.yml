@@ -11,9 +11,7 @@ on:
       - checks/nightline-browser.py
       - checks/studio-response.py
       - .github/workflows/interaction-smoke.yml
-  workflow_run:
-    workflows: ['pages build and deployment']
-    types: [completed]
+  push:
     branches: [main]
   workflow_dispatch:
     inputs:
@@ -25,17 +23,40 @@ permissions:
   contents: read
 jobs:
   chromium:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    permissions:
+      contents: read
+      deployments: read
+    concurrency:
+      group: public-smoke-${{ github.event_name }}-${{ github.ref }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - run: python3 -m venv /tmp/qa && /tmp/qa/bin/pip install playwright==1.56.0
+      - name: Wait for this main commit to deploy
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for attempt in {1..40}; do
+            id=$(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=github-pages&sha=$GITHUB_SHA&per_page=1" --jq '.[0].id // empty')
+            if [ -n "$id" ]; then
+              state=$(gh api "repos/$GITHUB_REPOSITORY/deployments/$id/statuses?per_page=1" --jq '.[0].state // empty')
+              case "$state" in
+                success) exit 0 ;;
+                error|failure|inactive) echo "Deployment ended with $state" >&2; exit 1 ;;
+              esac
+            fi
+            sleep 15
+          done
+          echo "Timed out waiting for the Pages deployment for $GITHUB_SHA" >&2
+          exit 1
       - name: Check routes, layout, pointer and game recovery
         env:
-          LIVE: ${{ inputs.production || github.event_name == 'workflow_run' }}
+          LIVE: ${{ inputs.production || github.event_name == 'push' }}
         run: |
           export CHROMIUM_PATH="$(command -v google-chrome)"
           target=http://127.0.0.1:3277
