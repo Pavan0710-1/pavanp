@@ -1,0 +1,38 @@
+name: Public interaction smoke
+on:
+  pull_request:
+    paths:
+      - index.html
+      - assets/**
+      - checks/interaction-recovery.py
+      - .github/workflows/interaction-smoke.yml
+  workflow_dispatch:
+    inputs:
+      production:
+        description: Check the live domain
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  chromium:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m venv /tmp/qa && /tmp/qa/bin/pip install playwright==1.56.0
+      - name: Check pointer, palette and game controls
+        env:
+          LIVE: ${{ inputs.production }}
+        run: |
+          export CHROMIUM_PATH="$(command -v google-chrome)"
+          target=http://127.0.0.1:3277
+          if [ "$LIVE" = true ]; then
+            target=https://pavanp.me
+          else
+            python3 -m http.server 3277 --bind 127.0.0.1 >/tmp/site.log 2>&1 &
+            curl --retry 5 --retry-connrefused --fail --silent "$target" >/dev/null
+          fi
+          /tmp/qa/bin/python checks/interaction-recovery.py "$target"
