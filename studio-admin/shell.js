@@ -23,9 +23,13 @@ const destinations = [
   ],
   ["Care and maintenance", "PAVANP Care", "?care", "pulse"],
   ["Business operations", "Operations centre", "?operations", "ops"],
+  ["Business operations", "Finance", "?finance", "finance"],
+  ["Settings", "Business setup", "?setup", "setup"],
   ["Settings", "Site settings", "?panel=design", "settings"],
 ];
 const strokes = {
+  finance: "M5 3h14v18l-3-2-4 2-4-2-3 2z M8 8h8 M8 12h8",
+  setup: "M3 4h18v16H3z M6 11l4 4 8-8",
   today: "M3 4h7v7H3z M14 4h7v4h-7z M14 12h7v8h-7z M3 15h7v5H3z",
   inbox: "M3 14l3-9h12l3 9v5H3z M3 14h5l2 3h4l2-3h5",
   people:

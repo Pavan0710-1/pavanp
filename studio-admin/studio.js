@@ -776,6 +776,12 @@ async function boot(){
     mountShell(api,initial.id);
   }
   const query=new URLSearchParams(location.search);
+  if(query.has('finance')||query.has('setup')){
+    if(!admin)throw Error('Administrator access required.');
+    if(query.has('finance')) await (await import('./finance.js')).finance(byId('web-directory'),api,status);
+    else await (await import('./setup.js')).setup(byId('web-directory'),api,status);
+    return;
+  }
   if(query.has('crm')){
     if(!admin)throw Error('Administrator access required.');
     const customerId=query.get('customer');

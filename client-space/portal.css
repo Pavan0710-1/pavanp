@@ -321,3 +321,18 @@ iframe {
 .quote p{white-space:pre-wrap}.quote button{margin:8px 6px 0 0}
 @media print{body:has(.printing) *{visibility:hidden}.printing,.printing *{visibility:visible!important}.printing{position:absolute;inset:0 auto auto 0;width:100%;background:white;color:black;border:0}.printing button{display:none}}
 .reference-list{display:flex;gap:12px;overflow:auto}.reference-list a{flex:0 0 145px}.reference-list img{display:block;width:145px;height:86px;object-fit:cover}
+
+.invoice-sheet strong {display:block;margin-bottom:.5rem}
+.invoice-sheet > a {display:block;margin-block:.6rem}
+
+@media print {
+  body:has(.quote.printing) *:not(:has(.quote.printing)):not(.quote.printing):not(.quote.printing *) {display:none!important}
+  body:has(.quote.printing), body:has(.quote.printing) :has(.quote.printing), .quote.printing {
+    display:block!important;position:static!important;width:auto!important;min-height:0!important;
+    max-width:none!important;height:auto!important;overflow:visible!important;background:white!important;
+    margin:0!important;padding:0!important;box-shadow:none!important;
+  }
+  .quote.printing, .quote.printing * {color:#142127!important}
+  .quote.printing button {display:none!important}
+  .quote.printing tr,.quote.printing h3 {break-inside:avoid}
+}

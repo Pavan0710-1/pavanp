@@ -234,6 +234,20 @@ export async function openCrm(editor, api, task, status, {customerId, enquiryId,
       status('Pipeline updated.');
     });
   }
+  function leadAssessment(lead,customer){
+    const box=details('Website opportunity assessment');
+    box.addEventListener('toggle',async()=>{
+      if(!box.open||box.dataset.loaded)return;
+      box.dataset.loaded='yes';
+      const message=tag('p','Loading assessment…');box.append(message);
+      try{await (await import('./assessment.js')).assessment(box,{lead,customer,read,rpc});message.remove()}
+      catch(e){
+        message.textContent=['PGRST205','42P01'].includes(e.code)?'Opportunity assessments require database migration 020.':e.message;
+        if(!['PGRST205','42P01'].includes(e.code)){delete box.dataset.loaded;box.addEventListener('toggle',()=>message.remove(),{once:true})}
+      }
+    });
+    return box;
+  }
   function convertButton(lead){
     return button('Convert to project',()=>run(async()=>{
       if(!confirm('Create or open the project for '+lead.title+'?'))return;
@@ -269,7 +283,7 @@ export async function openCrm(editor, api, task, status, {customerId, enquiryId,
         if(boardView&&!lanes.has(name)){
           const lane=tag('section');lane.append(tag('h3',name));lanes.set(name,lane);results.append(lane);
         }
-        const card=details(row.title,tag('p',row.crm_customers.name+' · '+name+' · '+day.format(new Date(row.created_at))),leadForm(row,reload),
+        const card=details(row.title,tag('p',row.crm_customers.name+' · '+name+' · '+day.format(new Date(row.created_at))),leadForm(row,reload),leadAssessment(row,row.crm_customers.business||row.crm_customers.name),
           actions(customerButton(row.customer_id),...(row.enquiry_id?[requestLink(row.enquiry_id)]:[]),
             convertButton(row)));
         (boardView?lanes.get(name):results).append(card);
@@ -386,7 +400,7 @@ export async function openCrm(editor, api, task, status, {customerId, enquiryId,
         const item = tag('li');
         const request = lead.studio_enquiries;
         const label = lead.title+' · '+(stages.find(stage=>stage.id===lead.stage_id)?.name || 'Status unavailable');
-        const block = details(label,leadForm(lead,reload),convertButton({...lead,customer_id:id}));
+        const block = details(label,leadForm(lead,reload),leadAssessment(lead,row.business||row.name),convertButton({...lead,customer_id:id}));
         if (request) {
           block.append(details(enquiryLabel(request)+' · '+request.status,tag('p',request.brief,'crm-text'),...(request.confirmed_call?[tag('p','Confirmed call · '+request.confirmed_call)]:[]),
             ...(request.internal_note?[tag('strong','Private Project requests note'),tag('p',request.internal_note,'crm-text')]:[])),requestLink(request.id));

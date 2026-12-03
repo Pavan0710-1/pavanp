@@ -1,0 +1,20 @@
+-- Run once with psql against an installation already at 017.
+\set ON_ERROR_STOP on
+do $$
+begin
+ if to_regclass('public.infrastructure_records') is null
+ or to_regclass('public.build_briefs') is null or to_regclass('public.ops_quotes') is null
+ or to_regclass('public.intelligence_reports') is null then
+   raise exception 'Check migration history and complete the installation through 017 first';
+ end if;
+ if to_regclass('public.agency_assessments') is not null or to_regclass('public.finance_profile') is not null or to_regclass('public.finance_invoices') is not null
+ or to_regclass('public.finance_movements') is not null or exists(
+   select from information_schema.columns where table_schema='public' and table_name='ops_quotes' and column_name='proposal'
+ ) then
+   raise exception 'Agency objects already exist. Check the installation report and apply only a confirmed missing migration individually';
+ end if;
+end$$;
+\ir migrations/202612030018_project_finance.sql
+\ir migrations/202612030019_project_proposals.sql
+\ir migrations/202612030020_sales_assessments.sql
+\ir installation-check.sql

@@ -10,7 +10,7 @@ const studio = location.pathname.startsWith("/studio-admin/");
 const readOnly = studio && params.has("view");
 const staff = studio && !readOnly;
 const sections = {
-  Project: ['Overview','Timeline','Brief','Quotations','Design review'],
+  Project: ['Overview','Timeline','Brief','Quotations','Invoices','Design review'],
   'Website and files': ['Documents','Delivery','Website','Extensions','Intelligence','Care'],
   'Communication': ['Messages','Support','Notifications','Search'],
 };
@@ -1071,6 +1071,7 @@ async function load() {
     Notifications: notifications,
     Search: search,
     Delivery: async parent => (await import("./delivery.js")).delivery(parent,{project,staff,readOnly,read,rpc,api,form,button,load}),
+    Invoices: async parent => (await import("./invoices.js")).invoices(parent,{project,staff,read,rpc,form,button,load}),
     Quotations: async parent => (await import("./quotes.js")).quotations(parent,{project,staff,readOnly,read,rpc,form,button,load}),
     "Build website": async parent=>(await import("./build.js")).build(parent,{project,intake,read,rpc,form,button,load}),
     "Manage project": adminForm,
