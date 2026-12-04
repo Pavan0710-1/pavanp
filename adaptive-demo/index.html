@@ -1,0 +1,11 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PAVANP Adaptive SDK demonstration</title>
+<main><h1>Workshop guide</h1><label>Visit purpose <select id="purpose"><option>Browse</option><option>Learn</option></select></label>
+<p id="guide" aria-live="polite">Explore the workshop.</p></main>
+<script type="module">
+import {createEngine} from '../assets/adaptive/engine.js';
+const resolve=createEngine({overview:'Explore the workshop.',lesson:'Start with a guided exercise.'},['overview']);
+const config={version:1,rules:[{when:{purpose:'Learn'},priority:1,components:['lesson']}]};
+const purpose=document.querySelector('#purpose');
+purpose.onchange=()=>document.querySelector('#guide').textContent=resolve(config,{purpose:purpose.value}).components[0];
+</script></html>

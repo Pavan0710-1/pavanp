@@ -1,3 +1,4 @@
+import {experiences,destinations} from '../assets/adaptive/catalog.js';
 import {industries,types,styles,features,faqs} from '../assets/sales-options.js';
 import {readBackup} from './website-backups.js';
 import {connectCanvas} from './canvas.js';
@@ -455,6 +456,26 @@ function siteEditor(editor){
   });
   editor.append(action('Add navigation link',()=>{links.push({label:'',url:'',pageId:'',position:'both'});mark();draw();}));
   const sales = site.sales ||= {};
+  const adaptive=tag('details');
+  adaptive.append(tag('summary','Adaptive experiences'));
+  const variants=sales.adaptive ||= {};
+  const actions=Object.entries(destinations).map(([id,[label]])=>[id,label]);
+  for(const [id,[name,heading,intro,first,second]] of Object.entries(experiences)){
+    const config=variants[id] ||= {},group=tag('fieldset');
+    group.append(tag('legend',name),field(config,'heading','Hero heading',{initial:heading,maxLength:80}),
+      field(config,'intro','Introduction',{initial:intro,maxLength:240}),
+      field(config,'first','First recommendation',{initial:first,values:actions}),
+      field(config,'second','Second recommendation',{initial:second,values:actions}));
+    adaptive.append(group);
+  }
+  const rule=variants.industryRule ||= {};
+  const conditions=tag('fieldset');
+  conditions.append(tag('legend','Business industry recommendation'),
+    field(rule,'enabled','Enable industry recommendations',{type:'checkbox'}),
+    field(rule,'industry','Apply to industry',{initial:'',values:[['','Every industry'],...Object.keys(industries)]}),
+    field(rule,'lead','Lead with',{initial:'study',values:[['study','Matching concept when available'],['plan','Website planner']]}));
+  adaptive.append(conditions);
+  if(salesReady)editor.append(adaptive);
   if(!salesReady)editor.append(tag('p','Sales settings can be saved as a draft. Apply Supabase migration 008 before publishing them.','help'));
   const pricing = sales.pricing ||= {enabled:false,base:{},styles:{},features:{}};
   const prices = tag('details');

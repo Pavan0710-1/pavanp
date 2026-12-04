@@ -428,7 +428,22 @@ nav.top .links a { font-size:12px; opacity:1 }
 <link rel="stylesheet" href="/assets/ai/chat.css">
 <link rel="stylesheet" href="/assets/account-studio.css?v=1">
 <script type="module" src="/assets/account-studio.js?v=client-space"></script>
-</head>
+<style>
+#adaptive{position:relative;margin-top:1rem;max-width:45rem;color:inherit;font-size:.94rem}
+#adaptive summary{cursor:pointer;text-decoration:underline;text-underline-offset:.25em}
+#adaptive label,#adaptive button{margin:.55rem .65rem .25rem 0}
+#adaptive label:not([hidden]){display:inline-block}
+#adaptive select,#adaptive button{font:inherit;color:CanvasText;background:Canvas;border:1px solid;padding:.45em;border-radius:.25em;max-width:100%}
+#adaptive output{display:block}
+#adaptive-study{align-self:end;padding:1rem;background:#211812;color:#fff4e9;border:1px solid #ffead172;max-width:24rem}
+#adaptive-study img{display:block;width:100%;aspect-ratio:2.4;object-fit:cover;object-position:top}
+#adaptive-study a{display:block;margin-top:.55rem;text-decoration:underline}
+#adaptive-study p{font-size:.94rem}
+#hero .hero-frame:has(#adaptive-study:not([hidden]))>.hero-project,#hero[data-experience=customer] .hero-project,#hero[data-experience=essential] .hero-project{display:none}
+.page[data-p=home]:has(#hero[data-experience=essential]) #manifesto{display:none}
+@media(max-width:640px){#adaptive-study img{max-height:90px}#adaptive-study{width:100%}}
+.adaptive-active .hero-copy>h2,.adaptive-active .hero-copy>.hero-intro,.adaptive-active .hero-copy>.hero-actions{display:none}
+</style><script type="module" src="/assets/adaptive/home.js"></script></head>
 <body class="lock" data-rk="home">
 <a class="skip" id="skip" href="#main">Skip to content</a>
 <div id="pre"><div class="h t"></div><div class="h b"></div><div class="c"><div class="n">000</div><div class="t" id="pst">Initialising</div></div><div class="l"></div></div>
@@ -468,7 +483,15 @@ nav.top .links a { font-size:12px; opacity:1 }
     <h2>Websites with<br><em>a point of view.</em></h2>
     <p class="hero-intro">I’m Pavan Patel, a Sydney designer and developer. I build fast, distinctive websites that help Australian businesses get found and win more work.</p>
     <div class="hero-actions"><a class="cta solid" href="#/contact">Start a project <span class="hero-arrow" aria-hidden="true"></span></a><a class="cta" href="#/work">View the work <span class="hero-arrow" aria-hidden="true"></span></a></div>
+    <div id="adaptive-hero" hidden></div>
+    <details id="adaptive" hidden><summary>Choose your studio experience</summary>
+     <label>Experience <select name="experience" aria-label="Experience"></select></label>
+     <label hidden>Industry <select name="industry" aria-label="Industry"></select></label>
+     <label><input type="checkbox"> Remember in this tab</label>
+     <button type="button">Reset</button><output aria-live="polite"></output>
+    </details>
    </div>
+   <aside id="adaptive-study" hidden></aside>
    <a class="hero-project" hidden><span><small>Featured website concept</small><strong></strong><u>Inspect the design ↗</u></span></a>
    <a href="#studio-index" class="hero-scroll" aria-label="Scroll to selected work"><span aria-hidden="true">↓</span></a>
   </div>
@@ -776,9 +799,10 @@ setInterval(refreshDailyTheme,60000);
 function apply(user){refreshDailyTheme();const h=document.documentElement,c=h.classList;h.style.fontSize=ST.font===100?'':ST.font+'%';
  [['hc','pp-hc'],['lh','pp-lh'],['ls','pp-ls'],['leg','pp-leg'],['ul','pp-ul'],['focus','pp-focus'],['cur','pp-cur'],['fx','pp-fx']].forEach(([k,cl])=>c.toggle(cl,!!ST[k]));
  if(ST.leg&&!$('#legfont')){const l=document.createElement('link');l.id='legfont';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap';document.head.appendChild(l)}
- RM=h.dataset.studioMotion==='off'||(ST.rm===null?SYS_RM:!!ST.rm);c.toggle('pp-rm',RM);NOGL=!!ST.nogl||h.dataset.studioWebgl==='off';document.body.classList.toggle('pp-nogl',NOGL);setTheme(ST.theme);
+ RM=h.dataset.adaptiveMotion==='minimal'||h.dataset.studioMotion==='off'||(ST.rm===null?SYS_RM:!!ST.rm);c.toggle('pp-rm',RM);NOGL=h.dataset.adaptiveMotion==='minimal'||!!ST.nogl||h.dataset.studioWebgl==='off';document.body.classList.toggle('pp-nogl',NOGL);setTheme(ST.theme);
  MUS.on=!!ST.music;MUS.vol=clamp(ST.vol,0,1);au.volume=MUS.vol;E.want=ST.station;if(user){if(MUS.on)musStart();else musApply()}updSnd();const v=$('#vol');if(v)v.value=MUS.vol;paintStations();if($('#setBody')&&$('#setBody').dataset.b)syncSet()}
 window.addEventListener('studio:site',()=>apply(false));
+window.addEventListener('adaptive:motion',()=>apply(false));
 function patch(o,user){Object.assign(ST,o);persist();apply(user)}
 
 /* ================= AUTH ================= */
