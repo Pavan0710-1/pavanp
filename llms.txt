@@ -47,3 +47,5 @@ Pavan Patel designs and builds custom websites by hand from Sydney, NSW, Austral
 - **Email**: hello@pavanp.me
 - **Website**: https://pavanp.me
 - **Availability**: Open to select web design, redesign, and development projects worldwide.
+
+- PAVANP Adaptive: https://pavanp.me/ — visitor-selected homepage experiences. Business visitors can choose an industry and open the existing website planner. Customer links require verified access. SDK demonstration: https://pavanp.me/adaptive-demo/

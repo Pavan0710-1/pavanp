@@ -17,6 +17,8 @@ function linkFor(item, pages) {
 }
 
 export function applySite(settings = {}, pages) {
+  window.PPAdaptiveContent=settings.sales?.adaptive;
+  window.dispatchEvent(new Event('adaptive:content'));
   const root = document.documentElement;
   if (settings.motion === false) root.dataset.studioMotion = 'off';
   if (settings.webgl === false) root.dataset.studioWebgl = 'off';

@@ -29,6 +29,8 @@ export function guideReply(question,s){
   const starts=publicRows('.service-starts article');
   const game=(id)=>{s.topic='game';s.subject=id;const name=id==='bug'?'Bug Storm':'Packet Run';return reply(name+(id==='bug'?' is an arcade game. Drag to move on a phone and it fires automatically.':' is a 3D runner. Steer with your finger and tap PING to dash.'),{label:'Open game',operation:'game',id},link('All games','games'))};
   if(/private|password|unpublished|chat history|my messages|customer records/.test(q))return reply('I can explain the public site. Private messages, enquiries and account records are only available through the appropriate signed-in screens.',link('Open account','account'));
+  if(/easier to navigate|simpler navigation|quick browse/.test(q))return reply('Quick browse puts services and contact first and reduces homepage motion.',{label:'Open quick browse',href:'/?experience=essential#/'});
+  if(/take me to my project|open my project|project workspace/.test(q))return reply('Sign in with the verified account linked to your project.',{label:'Open Client Space',href:'/client-space/'});
   if(/saved|bookmark|favourite/.test(q))return reply('Open Account and choose Saved for pages and guides. Saved briefs are under Plans. Sign in first if prompted.',link('Open account','account'));
   if(/settings|reduced motion/.test(q))return reply('You can adjust motion, sound and display preferences in Settings.',link('Open settings','settings'));
   if(/\b(?:my brief|the brief|build.*brief|use that|use this)\b/.test(q) && !/\b(?:actually|instead|change|switch|rather|replace)\b/.test(q)){if(current)s.study=current.name;return reply('Review your notes, then choose whether to add them to the planner.',review)}
