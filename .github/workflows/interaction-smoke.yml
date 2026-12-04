@@ -7,6 +7,7 @@ on:
       - '**/*.css'
       - assets/**
       - checks/interaction-recovery.py
+      - checks/adaptive-browser.py
       - checks/route-smoke.py
       - checks/nightline-browser.py
       - checks/studio-response.py
@@ -70,6 +71,7 @@ jobs:
           fi
           /tmp/qa/bin/python checks/route-smoke.py "$target" --quick
           /tmp/qa/bin/python checks/interaction-recovery.py "$target"
+          /tmp/qa/bin/python checks/adaptive-browser.py "$target"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -100,6 +102,7 @@ jobs:
               grep -Ei 'Error:|\[err\]|Failures:' "/tmp/$engine.log" | tail -4 | cut -c1-550 | sed "s/^/::error title=$engine browser failure::/"
             fi
             cat "/tmp/$engine.log"
+            python checks/adaptive-browser.py http://127.0.0.1:3277 "$engine" || failed=yes
           done
           test -z "$failed"
       - uses: actions/upload-artifact@v4

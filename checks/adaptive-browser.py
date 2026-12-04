@@ -1,9 +1,12 @@
 """Read-only UI checks on the local site or deployed public domain."""
+import os
 import sys
 from playwright.sync_api import sync_playwright, expect
 
 with sync_playwright() as pw:
-    browser=pw.chromium.launch(executable_path='/usr/bin/chromium')
+    engine=sys.argv[2] if len(sys.argv)>2 else 'chromium'
+    path=os.getenv('CHROMIUM_PATH','/usr/bin/chromium') if engine=='chromium' else None
+    browser=getattr(pw,engine).launch(executable_path=path)
     for width in [390,1360]:
         page=browser.new_page(viewport=dict(width=width,height=840),reduced_motion='reduce',ignore_https_errors=True)
         page.route('**/*',lambda r:r.continue_() if r.request.method in ['GET','HEAD'] else r.abort())
@@ -18,7 +21,9 @@ with sync_playwright() as pw:
         expect(page.locator('#adaptive-hero')).to_contain_text('VERDANT')
         expect(page.locator('#adaptive-hero a').nth(1)).to_have_attribute('href','/?industry=Landscaping#/plan')
         page.get_by_label('Remember in this tab').check()
-        page.reload()
+        page.locator('#adaptive-hero a').nth(1).click()
+        expect(page.get_by_label('Business industry')).to_have_value('Landscaping')
+        page.goto(sys.argv[1].rstrip('/')+'/')
         expect(page.locator('#adaptive-hero')).to_contain_text('VERDANT')
         page.locator('#adaptive summary').click()
         page.locator('#adaptive button').click()
