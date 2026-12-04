@@ -846,7 +846,7 @@ function resumeWorkspace(){
     const age=Date.now()-(legacy?saved:saved.at);
     if(!(age>=0 && age<900000))return false;
     const path=legacy?'/client-space/':saved.path;
-    if(!['/client-space/','/client-space/index.html','/studio-admin/client-space.html'].includes(path))return false;
+    if(!['/client-space/','/client-space/index.html','/studio-admin/client-space.html','/studio-admin/client-space'].includes(path))return false;
     const destination=new URL(path,location.origin);
     destination.search=legacy?'':saved.search||'';
     location.replace(destination.href);
