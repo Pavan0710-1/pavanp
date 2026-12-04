@@ -79,7 +79,7 @@ jobs:
           path: smoke-results/
           retention-days: 7
   compatibility:
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && !inputs.production)
     runs-on: ubuntu-latest
     container:
       image: mcr.microsoft.com/playwright/python:v1.56.0-noble

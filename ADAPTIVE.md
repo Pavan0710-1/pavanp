@@ -6,7 +6,7 @@ The page holds choices in memory. **Remember in this tab** writes only the selec
 
 ## Edit a release
 
-Open [Studio site settings](https://pavanp.me/studio-admin/?panel=design) with an enrolled administrator account. Expand **Adaptive experiences**. Edit a headline, introduction and first and second recommendations. Under **Business industry recommendation**, enable or disable matching, select its industry scope and choose whether the planner or matching concept leads. Review the homepage in the existing Studio preview at each viewport size and switch experiences inside the preview. Save and explicitly publish using the existing Studio controls. Restore a prior version to a draft, review and republish to reverse changes.
+Open [Studio → Adaptive experiences](https://pavanp.me/studio-admin/?panel=adaptive) with an enrolled administrator account. Expand **Adaptive experiences**. Edit a headline, introduction and first and second recommendations. Under **Business industry recommendation**, enable or disable matching, select its industry scope and choose whether the planner or matching concept leads. Review the homepage in the existing Studio preview at each viewport size and switch experiences inside the preview. Save and explicitly publish using the existing Studio controls. Restore a prior version to a draft, review and republish to reverse changes.
 
 Settings use the existing versioned public sales configuration at `site.sales.adaptive`. The sales publishing projection requires existing migration 008. Keep the entire sales configuration within its existing 16,000-byte limit. Configuration includes public copy and approved destination identifiers. Private notes belong in CRM.
 

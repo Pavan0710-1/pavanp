@@ -402,6 +402,29 @@ function pageEditor(editor,page){
   }
 }
 
+function adaptiveEditor(editor,sales){
+  const adaptive=tag('details');
+  adaptive.append(tag('summary','Adaptive experiences'));
+  const variants=sales.adaptive ||= {};
+  const actions=Object.entries(destinations).map(([id,[label]])=>[id,label]);
+  for(const [id,[name,heading,intro,first,second]] of Object.entries(experiences)){
+    const config=variants[id] ||= {},group=tag('fieldset');
+    group.append(tag('legend',name),field(config,'heading','Hero heading',{initial:heading,maxLength:80}),
+      field(config,'intro','Introduction',{initial:intro,maxLength:240}),
+      field(config,'first','First recommendation',{initial:first,values:actions}),
+      field(config,'second','Second recommendation',{initial:second,values:actions}));
+    adaptive.append(group);
+  }
+  const rule=variants.industryRule ||= {};
+  const conditions=tag('fieldset');
+  conditions.append(tag('legend','Business industry recommendation'),
+    field(rule,'enabled','Enable industry recommendations',{type:'checkbox'}),
+    field(rule,'industry','Apply to industry',{initial:'',values:[['','Every industry'],...Object.keys(industries)]}),
+    field(rule,'lead','Lead with',{initial:'study',values:[['study','Matching concept when available'],['plan','Website planner']]}));
+  adaptive.append(conditions);
+  adaptive.open=view==='adaptive';editor.append(adaptive);
+}
+
 function siteEditor(editor){
   const notice = (documentDraft.notice ||= {title:'',body:'',enabled:false});
   editor.append(tag('h2','Site settings'),field(notice,'enabled','Show site notice',{type:'checkbox'}),
@@ -456,26 +479,7 @@ function siteEditor(editor){
   });
   editor.append(action('Add navigation link',()=>{links.push({label:'',url:'',pageId:'',position:'both'});mark();draw();}));
   const sales = site.sales ||= {};
-  const adaptive=tag('details');
-  adaptive.append(tag('summary','Adaptive experiences'));
-  const variants=sales.adaptive ||= {};
-  const actions=Object.entries(destinations).map(([id,[label]])=>[id,label]);
-  for(const [id,[name,heading,intro,first,second]] of Object.entries(experiences)){
-    const config=variants[id] ||= {},group=tag('fieldset');
-    group.append(tag('legend',name),field(config,'heading','Hero heading',{initial:heading,maxLength:80}),
-      field(config,'intro','Introduction',{initial:intro,maxLength:240}),
-      field(config,'first','First recommendation',{initial:first,values:actions}),
-      field(config,'second','Second recommendation',{initial:second,values:actions}));
-    adaptive.append(group);
-  }
-  const rule=variants.industryRule ||= {};
-  const conditions=tag('fieldset');
-  conditions.append(tag('legend','Business industry recommendation'),
-    field(rule,'enabled','Enable industry recommendations',{type:'checkbox'}),
-    field(rule,'industry','Apply to industry',{initial:'',values:[['','Every industry'],...Object.keys(industries)]}),
-    field(rule,'lead','Lead with',{initial:'study',values:[['study','Matching concept when available'],['plan','Website planner']]}));
-  adaptive.append(conditions);
-  if(salesReady)editor.append(adaptive);
+  if(salesReady)adaptiveEditor(editor,sales);
   if(!salesReady)editor.append(tag('p','Sales settings can be saved as a draft. Apply Supabase migration 008 before publishing them.','help'));
   const pricing = sales.pricing ||= {enabled:false,base:{},styles:{},features:{}};
   const prices = tag('details');
@@ -570,7 +574,11 @@ function draw(){
   listPages();drawLibrary();drawLayers();
   const editor = byId('editor');
   editor.replaceChildren();
-  if(view==='site') siteEditor(editor);
+  if(view==='adaptive'){
+    editor.append(tag('h2','PAVANP Adaptive'));
+    if(salesReady){documentDraft.site ||= {};adaptiveEditor(editor,documentDraft.site.sales ||= {})}
+    else editor.append(tag('p','Adaptive publishing requires the existing sales CMS migration 008.'));
+  }else if(view==='site') siteEditor(editor);
   else if(view==='components') componentEditor(editor);
   else if(current()) pageEditor(editor,current());
   else editor.append(tag('p','Add a page to begin.'));
@@ -854,10 +862,11 @@ async function boot(){
   byId('builder-version').textContent = !builderReady ? 'Saving requires the Studio Builder migration' : salesReady ? 'Builder, portfolio and sales publishing ready' : portfolioReady ? 'Builder and portfolio ready · sales publishing needs migration 008' : 'Builder ready · portfolio publishing needs migration 007';
   const panel=query.get('panel');
   if(panel==='new-page')byId('newPage').click();
-  const targets={pages:'pages',content:'editor',design:'site',media:'library',history:'history',backup:'export',publish:'publish'};
+  const targets={adaptive:'editor',pages:'pages',content:'editor',design:'site',media:'library',history:'history',backup:'export',publish:'publish'};
   if(Object.hasOwn(targets,panel)){
     byId('console').classList.remove('collapsed');byId('sidebar-toggle').setAttribute('aria-expanded','true');
     if(panel==='design')openEditorView('site');
+    if(panel==='adaptive'){selected=documentDraft.pages.find(page=>page.route==='home')?.id||selected;openEditorView('adaptive')}
     const target=byId(targets[panel]);
     const disclosure=target.closest('details');if(disclosure)disclosure.open=true;
     const focus=(panel==='design'?byId('editor'):target);

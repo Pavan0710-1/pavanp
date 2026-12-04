@@ -14,6 +14,7 @@ const destinations = [
   ],
   ["Websites and content", "Website directory", "?websites", "sites"],
   ["Websites and content", "Visual editor", "", "editor"],
+  ["Websites and content", "Adaptive experiences", "?panel=adaptive", "adaptive"],
   ["Extensions", "Connect library", "?extensions", "connect"],
   [
     "Intelligence and analytics",
@@ -28,6 +29,7 @@ const destinations = [
   ["Settings", "Site settings", "?panel=design", "settings"],
 ];
 const strokes = {
+  adaptive: "M3 4h18v16H3z M3 10h18 M10 10v10",
   finance: "M5 3h14v18l-3-2-4 2-4-2-3 2z M8 8h8 M8 12h8",
   setup: "M3 4h18v16H3z M6 11l4 4 8-8",
   today: "M3 4h7v7H3z M14 4h7v4h-7z M14 12h7v8h-7z M3 15h7v5H3z",
@@ -93,7 +95,7 @@ function current() {
     return "people";
   if (q.has("website")) return "sites";
   if (q.has("panel"))
-    return q.get("panel") === "design" ? "settings" : "editor";
+    return q.get("panel") === "adaptive" ? "adaptive" : q.get("panel") === "design" ? "settings" : "editor";
   return (
     destinations.find(
       ([, , path]) => path.startsWith("?") && q.has(path.slice(1)),
