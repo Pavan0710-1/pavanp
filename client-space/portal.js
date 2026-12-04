@@ -1203,7 +1203,9 @@ async function boot() {
   if (!session()) {
     const login = link("Sign in to PAVANP ↗", "/#/login");status.textContent="";
     login.onclick = () =>
-      sessionStorage.setItem("pp-client-return", String(Date.now()));
+      sessionStorage.setItem("pp-client-return", JSON.stringify({
+        at: Date.now(), path: location.pathname, search: location.search
+      }));
     content.replaceChildren(
       tag("p", "PAVANP Client Space", "eyebrow"),
       tag("h1", "Your project workspace"),

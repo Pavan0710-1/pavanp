@@ -835,7 +835,25 @@ const A={user:null,tok:null,data:emptyData(),
  async signup(name,em,pw){if(cloud){const j=await CF('/auth/v1/signup',{method:'POST',body:JSON.stringify({email:em,password:pw,data:{name}})});if(j.access_token){await A.cSession(j,true);return{done:true}}return{confirm:true}}const code=await A.signupLocal(name,em,pw);await A.loginLocal(em,pw,true);return{done:true,code}}};
 const BADGE=cloud?'Cloud account · syncs across your devices':'Local account · stored on this device only';let nextRoute=null;
 function navUpd(){const u=A.user,c=$('#acctBtn'),mc=$('#menuAccount');c.href=u?'#/account':'#/login';c.innerHTML=u?`<i>${esc(initials(u.name))}</i><span>${esc(u.name.split(' ')[0])}</span>`:'Log in';c.setAttribute('aria-label',u?'Open your account':'Log in or sign up');if(mc){mc.href=u?'#/account':'#/login';mc.textContent=(u?'YOUR ACCOUNT':'LOG IN / SIGN UP')+' ↗'}}
-function afterAuth(){const returnAt=Number(sessionStorage.getItem('pp-client-return'));if(returnAt&&A.user&&cloud){sessionStorage.removeItem('pp-client-return');if(Date.now()-returnAt<900000){location.replace('/client-space/');return}}if(A.data.settings)ST=Object.assign({},DEF,A.data.settings);else{A.data.settings=ST;A.save()}apply(true);navUpd();saveUpd();if(cloud)startSocialPoll();startAnnouncementPoll()}
+function resumeWorkspace(){
+  if(!A.user || !cloud)return false;
+  try{
+    const raw=sessionStorage.getItem('pp-client-return');
+    if(!raw)return false;
+    sessionStorage.removeItem('pp-client-return');
+    const saved=JSON.parse(raw);
+    const legacy=typeof saved==='number';
+    const age=Date.now()-(legacy?saved:saved.at);
+    if(!(age>=0 && age<900000))return false;
+    const path=legacy?'/client-space/':saved.path;
+    if(!['/client-space/','/client-space/index.html','/studio-admin/client-space.html'].includes(path))return false;
+    const destination=new URL(path,location.origin);
+    destination.search=legacy?'':saved.search||'';
+    location.replace(destination.href);
+    return true;
+  }catch{return false}
+}
+function afterAuth(){if(resumeWorkspace())return true;if(A.data.settings)ST=Object.assign({},DEF,A.data.settings);else{A.data.settings=ST;A.save()}apply(true);navUpd();saveUpd();if(cloud)startSocialPoll();startAnnouncementPoll()}
 async function logout(){setCallBackgroundMuted(false);try{if(cloud&&A.tok)await CF('/auth/v1/logout',{method:'POST'},A.tok)}catch(e){}clearInterval(socialPoll);socialPoll=null;A.user=null;A.tok=null;A.data=emptyData();A.sSet(null);ST=Object.assign({},DEF,LS('pp-settings',{}));apply(true);navUpd();saveUpd();toast('Logged out');navTo('home')}
 function prepAuth(k){if(A.user&&k!=='reset'){navTo('account');return}$$('[data-badge]').forEach(e=>e.textContent=BADGE);if(k==='signup'){const card=$('.page.on .ac'),google=card&&card.querySelector('[data-google-auth]');if(google){google.textContent='Sign up with Google';if(!card.querySelector('[data-auth-back]')){const back=document.createElement('a');back.className='cta';back.href='#/login';back.dataset.authBack='';back.textContent='← Back to log in';card.prepend(back)}}}else if(k==='login'){const google=$('.page.on [data-google-auth]');if(google)google.textContent='Sign in with Google'}if(k==='reset'){$('#fResL').hidden=cloud;$('#fResC').hidden=!(cloud&&!RECOV);$('#fResN').hidden=!(cloud&&RECOV)}}
 
@@ -1240,9 +1258,9 @@ document.addEventListener('change',e=>{
  const sv=c(x.saved,500).map(s=>({id:String(s.id).slice(0,80),title:String(s.title).slice(0,200),href:/^#\//.test(s.href)?s.href:'#/',type:String(s.type).slice(0,20),ts:+s.ts||Date.now()})),nts=c(x.notes,500).map(n=>({id:String(n.id||uid()),title:String(n.title||'').slice(0,120),body:String(n.body||'').slice(0,20000),ts:+n.ts||Date.now()})),pl=c(x.plans,200).map(p=>({id:String(p.id||uid()),text:String(p.text||'').slice(0,4000),ts:+p.ts||Date.now()}));
  A.data.saved=sv.concat(A.data.saved.filter(a=>!sv.some(b=>b.id===a.id)));A.data.notes=nts.concat(A.data.notes);A.data.plans=pl.concat(A.data.plans);A.save();renderAccount();toast('Imported')}catch(err){toast('That file could not be read')}};r.readAsText(f)});
 document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target,id=f.id,btn=$('button[type=submit]',f);
- if(id==='fLogin'){const out=$('#mLogin'),em=f.email.value.trim().toLowerCase(),pw=f.password.value;if(!okMail(em)||!pw)return msg(out,'Enter your email and password.');try{await busyBtn(btn,()=>A.login(em,pw,f.remember.checked));f.reset();msg(out,'');afterAuth();toast('Welcome back, '+A.user.name.split(' ')[0]);const n=nextRoute||'account';nextRoute=null;if(n.startsWith('#/work/'))location.hash=n;else navTo(n)}catch(err){msg(out,err.message)}}
+ if(id==='fLogin'){const out=$('#mLogin'),em=f.email.value.trim().toLowerCase(),pw=f.password.value;if(!okMail(em)||!pw)return msg(out,'Enter your email and password.');try{await busyBtn(btn,()=>A.login(em,pw,f.remember.checked));f.reset();msg(out,'');if(afterAuth())return;toast('Welcome back, '+A.user.name.split(' ')[0]);const n=nextRoute||'account';nextRoute=null;if(n.startsWith('#/work/'))location.hash=n;else navTo(n)}catch(err){msg(out,err.message)}}
  else if(id==='fSign'){const out=$('#mSign'),nm=f.name.value.trim(),em=f.email.value.trim().toLowerCase(),pw=f.password.value;if(nm.length<2)return msg(out,'Please enter your name.');if(!okMail(em))return msg(out,'Enter a valid email address.');if(pw.length<8||pwScore(pw)<2)return msg(out,'Use at least 8 characters and avoid common passwords.');if(pw!==f.confirm.value)return msg(out,'Passwords do not match.');if(!f.terms.checked)return msg(out,'Please tick the box to continue.');
-  try{const r=await busyBtn(btn,()=>A.signup(nm,em,pw));f.reset();if(r.confirm)return msg(out,'Check your email to confirm your account, then log in.',true);afterAuth();if(r.code){f.hidden=true;$('#recov').hidden=false;$('#recCode').textContent=r.code}else{toast('Account created');navTo('account')}}catch(err){msg(out,err.message)}}
+  try{const r=await busyBtn(btn,()=>A.signup(nm,em,pw));f.reset();if(r.confirm)return msg(out,'Check your email to confirm your account, then log in.',true);if(afterAuth())return;if(r.code){f.hidden=true;$('#recov').hidden=false;$('#recCode').textContent=r.code}else{toast('Account created');navTo('account')}}catch(err){msg(out,err.message)}}
  else if(id==='fResL'){const out=$('#mResL'),em=f.email.value.trim().toLowerCase(),code=f.code.value.trim().toUpperCase(),pw=f.password.value;if(!okMail(em)||!code||pw.length<8)return msg(out,'Fill in every field. The new password needs 8+ characters.');
   try{await busyBtn(btn,async()=>{const us=U.get(),u=us[em];if(!u||!same(await kdf(code,ub64(u.rsalt)),u.rhash))throw new Error('That email and recovery code do not match.');const s=rnd(16),rs=rnd(16),nc=recCode();u.salt=b64(s);u.hash=await kdf(pw,s);u.rsalt=b64(rs);u.rhash=await kdf(nc,rs);U.set(us);SV('pp-fail-'+em,{n:0,until:0});msg(out,'Password changed. Your NEW recovery code is '+nc+'. Save it, then log in.',true)});f.reset()}catch(err){msg(out,err.message)}}
  else if(id==='fResC'){const out=$('#mResC'),em=f.email.value.trim().toLowerCase();if(!okMail(em))return msg(out,'Enter a valid email address.');try{await CF('/auth/v1/recover',{method:'POST',body:JSON.stringify({email:em})});msg(out,'If that email has an account, a reset link is on its way.',true)}catch(err){msg(out,err.message)}}
@@ -1788,7 +1806,7 @@ addEventListener('pagehide',event=>{if(!event.persisted&&G)safe(()=>G.dispose(),
   }
   if(location.hash==='#/packet-run'||location.hash==='#/packet')GAME.start();
   else if(location.hash==='#/bug-storm'||location.hash==='#/bug')BS.start();
-  A.init().then(()=>{startAnnouncementPoll();if(A.user){afterAuth();if(cloud)startSocialPoll();if(RK==='account')renderAccount();else if(RK==='login'||RK==='signup')navTo('account')}else{apply(false);navUpd()}}).catch(e=>console.error('[pp] auth restore',e));
+  A.init().then(()=>{startAnnouncementPoll();if(A.user){if(afterAuth())return;if(cloud)startSocialPoll();if(RK==='account')renderAccount();else if(RK==='login'||RK==='signup')navTo('account')}else{apply(false);navUpd()}}).catch(e=>console.error('[pp] auth restore',e));
  }catch(e){console.error('[pp] boot',e)}
  finish();
  window.PPHost={navTo,sndToggle,toast,openPalette:()=>cmdOpen(true),nextTheme:()=>setTheme(ST.theme+1,1),startPacketRun:()=>GAME.start(),startBugStorm:()=>BS.start()};
