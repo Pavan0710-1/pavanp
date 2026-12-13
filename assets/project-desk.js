@@ -1,4 +1,7 @@
 (() => {
+  document.querySelectorAll('.extra-work').forEach(panel=>{
+    panel.addEventListener('toggle',()=>window.dispatchEvent(new Event('resize')));
+  });
   const desk = document.querySelector('.project-desk');
   const cover = desk.querySelector('.desk-cover');
   const title = cover.querySelector('strong');
@@ -24,14 +27,14 @@
       }
     }
     if (event.target.closest('.desk-jump')) {
-      const filter = document.querySelector('.show-filters button');
+      const filter = document.querySelector('.show-filters');
       filter.focus({preventScroll:true});
       filter.scrollIntoView({block:'center', behavior:'instant'});
     }
   });
 
   document.querySelector('.work-skip')?.addEventListener('click', () => {
-    const filter = document.querySelector('.show-filters button');
+    const filter = document.querySelector('.show-filters');
     if (!filter) return;
     filter.focus({preventScroll:true});
     filter.scrollIntoView({

@@ -80,6 +80,7 @@ function applyNative(page,token){
   if(page.typeface==='mono')region.style.setProperty('--sg','monospace');
   if(page.blocks.length||page.heading||page.intro)region.prepend(renderPage(page,token));
   applyCatalogue(region,page);
+  if(page.route==='work')window.dispatchEvent(new Event('studio:catalogue'));
   const jump=region.querySelector('.hero-scroll,a[href="#service-demo"]');
   if(jump) jump.hidden=Boolean(region.querySelector(jump.hash)?.closest('[hidden]'));
 }

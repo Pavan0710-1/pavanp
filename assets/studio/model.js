@@ -44,7 +44,7 @@ export function confirmedRevision(previous,next){
   return next;
 }
 export const native = {
-  home:['Introduction','Manifesto','Studio directory'],
+  home:['Introduction','Website services','Studio directory'],
   work:['Selected studies','3D concept tour','Gallery and design study'],
   services:['Introduction','Service details','Who I build for','Ways to work','Packages','Toolkit','Next steps'],
   lab:['Introduction','Tools','Playable worlds','Next steps'],

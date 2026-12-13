@@ -1,35 +1,13 @@
 const root = document.documentElement;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const fine = matchMedia('(pointer: fine) and (hover: hover)');
 const motion = () => !reduced.matches && !root.classList.contains('pp-rm') && root.dataset.studioMotion !== 'off';
-const hero = document.querySelector('.hero-frame');
-
-if (hero) {
-  let pointerFrame = 0;
-  hero.addEventListener('pointermove', event => {
-    if (!fine.matches || !motion() || pointerFrame) return;
-    const { clientX, clientY } = event;
-    pointerFrame = requestAnimationFrame(() => {
-      pointerFrame = 0;
-      const bounds = hero.getBoundingClientRect();
-      hero.style.setProperty('--light-x', 100 * (clientX - bounds.left) / bounds.width + '%');
-      hero.style.setProperty('--light-y', 100 * (clientY - bounds.top) / bounds.height + '%');
-    });
-  }, { passive:true });
-  hero.addEventListener('pointerleave', () => {
-    cancelAnimationFrame(pointerFrame);
-    pointerFrame = 0;
-    hero.style.removeProperty('--light-x');
-    hero.style.removeProperty('--light-y');
-  });
-}
-
 const index = document.querySelector('.studio-index');
 if (index) {
   const scenes = index.querySelector('.index-scenes');
   for (const button of index.querySelectorAll('[data-index-step]')) {
     button.onclick = () => {
       const scene = scenes.firstElementChild;
+      if (!scene) return;
       const stride = scene.getBoundingClientRect().width + parseFloat(getComputedStyle(scenes).columnGap);
       scenes.scrollBy({ left:Number(button.dataset.indexStep) * stride, behavior:motion() ? 'smooth' : 'instant' });
     };
@@ -66,7 +44,7 @@ if (services) {
   jump.className = 'cta';
   jump.href = '#service-demo';
   jump.textContent = 'Try the website demonstration ↓';
-  services.querySelector('.ph').append(jump);
+  services.querySelector('.sales-next').append(jump);
   const concepts = {
     aqua:['AquaFlow Plumbing','Get it flowing again.','Local plumbing services with a clear path to an urgent enquiry.','Request a call back','Visitors can send their number and a short description of the job.'],
     verdant:['Verdant Landscaping','Make room to grow.','An editorial home for outdoor spaces, landscape projects and garden design.','Discuss a garden','Visitors can share the site, scope and photos before the first conversation.'],
@@ -119,7 +97,7 @@ if (services) {
 }
 
 for (const [link,target] of [
-  [document.querySelector('.hero-scroll'),index],
+  [document.querySelector('a[href="#packages"]'),document.getElementById('packages')],
   [document.querySelector('a[href="#service-demo"]'),document.getElementById('service-demo')]
 ]) {
   if (!link || !target) continue;

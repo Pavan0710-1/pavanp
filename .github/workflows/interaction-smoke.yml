@@ -8,6 +8,7 @@ on:
       - assets/**
       - checks/interaction-recovery.py
       - checks/adaptive-browser.py
+      - checks/business-browser.py
       - checks/route-smoke.py
       - checks/nightline-browser.py
       - checks/studio-response.py
@@ -66,6 +67,7 @@ jobs:
           else
             python3 -m http.server 3277 --bind 127.0.0.1 >/tmp/site.log 2>&1 &
             curl --retry 5 --retry-connrefused --fail --silent "$target" >/dev/null
+            /tmp/qa/bin/python checks/business-browser.py "$target"
             /tmp/qa/bin/python checks/workspace-return.py "$target"
             /tmp/qa/bin/python checks/studio-response.py "$target"
             /tmp/qa/bin/python checks/nightline-browser.py "$target/opencity/"

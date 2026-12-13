@@ -9,10 +9,10 @@ export const uuidPattern = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
 export const sectionTargets = {
   home:{
     'selected-work':['Selected work carousel','#studio-index'],
-    'home-services':['Services and features','#homeRest > .sec:nth-of-type(2)'],
-    'home-sydney':['Sydney web design','#homeRest > .sec:nth-of-type(3)'],
-    'home-principles':['Design principles','#homeRest > .sec:nth-of-type(4)'],
-    'home-play':['Play section','#homeRest > .sec:nth-of-type(5)'],
+    'home-services':['Services and features','#home-services'],
+    'home-sydney':['Sydney web design','#home-sydney'],
+    'home-principles':['Design principles','#home-principles'],
+    'home-play':['Play section','#home-play'],
     'home-enquiry':['Project invitation','#homeRest > .big-cta']
   },
   work:{
