@@ -30,8 +30,4 @@ addEventListener('keydown',e=>{
  if(CMD[buf]){const word=buf;timer=setTimeout(()=>{buf='';if(!modalOpen()&&!editable(document.activeElement))CMD[word].fn()},CONFIRM)}
 });
 window.PPCommands={register,openGame,help,list:()=>Object.keys(CMD).filter(k=>CMD[k].label).map(k=>({word:k,label:CMD[k].label}))};
-/* Mobile: a visible button opens the command palette */
-if(matchMedia('(pointer:coarse)').matches){const b=document.createElement('button');b.type='button';b.textContent='⌘';b.setAttribute('aria-label','Open command palette');
- b.style.cssText='position:fixed;right:12px;bottom:calc(150px + env(safe-area-inset-bottom));z-index:99;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.6);color:#fff;font:500 18px sans-serif';
- b.onclick=()=>host().openPalette&&host().openPalette();document.addEventListener('DOMContentLoaded',()=>document.body.appendChild(b))}
 })();

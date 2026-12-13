@@ -2,7 +2,7 @@ import {installConfigurator,salesEvent} from './configurator.js?v=audit-1';
 import {request,safeLink,tag} from './studio/model.js';
 import {goals} from './composer.js';
 import {cleanPortfolio,portfolioDefaults} from './portfolio-data.js';
-import {installPortfolio} from './portfolio.js?v=layout-1';
+import {installPortfolio} from './portfolio.js?v=business-1';
 
 const form = document.getElementById('cform');
 const work = document.getElementById('workRest');
@@ -154,7 +154,10 @@ if (work) {
   }
   renderCases(portfolioDefaults);
   addEventListener('studio:portfolio',event=>renderCases(event.detail?.projects));
-  work.append(cases);
+  const more=document.createElement('details');
+  more.className='work-play';
+  more.append(tag('summary','Read all design notes'),cases);
+  work.append(more);
   installPortfolio(portfolioDefaults);
 }
 
@@ -345,6 +348,8 @@ if (form) {
     event.preventDefault();
     if (send.disabled) return;
     renderRequestType();
+    const options = form.querySelector('.enquiry-options');
+    if (options?.querySelector(':invalid')) options.open = true;
     if (!form.reportValidity()) return;
     const data = new FormData(form);
     const get = name => String(data.get(name) || '').trim();
@@ -357,6 +362,8 @@ if (form) {
     }
     const website = get('website');
     if (website && !/^https?:\/\//i.test(website)) {
+      if (options) options.open = true;
+      form.elements.website.focus();
       note.textContent = 'Enter a website address starting with https:// or http://.';
       return;
     }
@@ -394,6 +401,9 @@ if (form) {
           method:'POST',signal:AbortSignal.timeout?.(15000),
           body:JSON.stringify({request_id:requestId,contact_text:contact,brief_text:brief,project:details})
         });
+        // The project RPC echoes the idempotency key. An empty or unrelated
+        // response must leave the draft (and its retry key) intact.
+        if (reference !== requestId) throw new Error('Missing project receipt');
       } catch (error) {
         if (error.code !== 'PGRST202') throw error;
         await request('/rest/v1/rpc/studio_submit',{method:'POST',signal:AbortSignal.timeout?.(15000),body:JSON.stringify({contact_text:contact,brief_text:brief})});
