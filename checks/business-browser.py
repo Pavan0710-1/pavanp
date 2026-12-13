@@ -37,6 +37,21 @@ with sync_playwright() as pw:
         assert link.get_attribute('href') != initial
         page.get_by_role('button', name='Previous website').click()
         expect(link).to_have_attribute('href', initial)
+        page.locator('#ai-launch').click()
+        suggestion = page.locator('#project-ai .ai-prompts button').first
+        expect(suggestion).to_be_visible()
+        contrast = suggestion.evaluate(r"""node => {
+            const luminance = colour => {
+                const [r,g,b] = colour.match(/\d+/g).map(n => n / 255)
+                    .map(x => x <= 0.04045 ? x/12.92 : ((x + 0.055)/1.055)**2.4);
+                return .2126*r + .7152*g + .0722*b;
+            };
+            const style = getComputedStyle(node);
+            const a = luminance(style.color), b = luminance(style.backgroundColor);
+            return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+        }""")
+        assert contrast >= 4.5, contrast
+        page.locator('#ai-close').click()
         page.locator('#menuBtn').click()
         page.locator('#kbtn').click()
         expect(page.locator('#cmdIn')).to_be_focused()

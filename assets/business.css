@@ -73,7 +73,7 @@ body #hero h2 {font:570 min(5.99vw,100px)/1.005 var(--sg);letter-spacing:-.075em
 body #hero h2 em {font:italic 400 1.19em/.95 Instrument,Georgia,serif;letter-spacing:-.033em;color:var(--a);word-spacing:0}
 #hero .hero-intro {font:420 clamp(1rem,1.28vw,1.3rem)/1.57 var(--sans);letter-spacing:-.017em;color:var(--sub);max-width:42ch}
 body #hero .hero-actions {display:flex;flex-wrap:wrap;gap:12px;margin-top:clamp(24px,2.55vw,42px)}
-body #hero .hero-actions .cta {margin:0;min-height:52px;padding-inline:25px;transform:none!important}
+body #hero .hero-actions .cta {margin:0;min-height:52px;padding-inline:25px}
 #hero .hero-actions .cta:not(.solid){border-color:#bdbeba;background:transparent}
 #hero .hero-actions .cta:not(.solid) .hero-arrow {transform:rotate(45deg);margin-left:6px}
 #hero .spotlight {min-width:0;position:relative}
@@ -380,9 +380,9 @@ body #project-ai {
 #project-ai header,#project-ai .ai-controls {background:white;border-color:var(--rule)}
 #project-ai .ai-scroll {scrollbar-color:#bcbec6 transparent}
 #project-ai :is(.ai-intro,.ai-quick-label,.ai-label,header small),#project-ai #ai-status,#project-ai #ai-reset {color:var(--sub)}
-#project-ai .ai-message,body #project-ai button,body #project-ai textarea {background:white;color:var(--type);border-color:#d1d2d6}
+#project-ai .ai-message,body #project-ai button,body #project-ai .ai-prompts button,body #project-ai textarea {background:white;color:var(--type);border-color:#d1d2d6}
 #project-ai .ai-message[data-role=user] {background:#e9eeff;border-color:#d1dcff}
-#project-ai .ai-message b,#project-ai a {color:var(--blue)}
-body #project-ai button:hover {border-color:var(--blue);background:#eff3ff}
-body #project-ai .ai-primary,body #project-ai .ai-primary:hover {background:var(--blue);color:white;border-color:transparent}
+#project-ai .ai-message b,#project-ai a,body #project-ai .ai-message :is(a,button),body #project-ai .ai-review button {color:var(--blue);font-family:var(--sans)}
+body #project-ai button:hover,body #project-ai .ai-prompts button:hover {border-color:var(--blue);background:#eff3ff}
+body #project-ai button.ai-primary,body #project-ai button.ai-primary:hover {background:var(--blue);color:white;border-color:transparent}
 body #project-ai :is(button,a,input,textarea):focus-visible,body #ai-launch:focus-visible {outline-color:var(--blue)}
