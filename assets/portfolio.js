@@ -16,6 +16,14 @@ function media(img,path){
   if(path.startsWith('/')||/^https:\/\//.test(path)){img.src=path;return}
   signedMedia(path).then(url=>img.src=url).catch(()=>{img.alt+=' (image unavailable)'});
 }
+// Temporary fallback for demo domains that did not resolve or pass TLS on 15 Dec 2026.
+// Keep case studies and all CMS project data intact; other validated URLs remain usable.
+function liveDemoUrl(project){
+  const href=safeLink(project.domain);
+  if(!href)return '';
+  try{const url=new URL(href);if(['ember.pavanp.me','estate.pavanp.me','forge.pavanp.me'].includes(url.hostname))return ''}catch{return ''}
+  return href;
+}
 function action(label,href,cls='show-link'){
   const node=tag('a',label,cls);node.href=href;return node;
 }
@@ -35,7 +43,7 @@ function projectCard(project){
   frame.append(desktop,phone);visual.append(frame,tag('span','DEMONSTRATION WEBSITE · CONCEPT','preview-label'));
   const meta=tag('div',null,'show-meta'),copy=tag('div');copy.append(tag('span',project.industry+' · Website concept','lab accent'),tag('h3',project.name),tag('p',project.overview));
   const controls=tag('div',null,'show-actions');controls.append(action('Inspect project ↗','#/work/'+project.id));
-  const live=safeLink(project.domain);if(live){const link=action('View live website ↗',live);link.target='_blank';link.rel='noopener';controls.append(link)}
+  const live=liveDemoUrl(project);if(live){const link=action('View live website ↗',live);link.target='_blank';link.rel='noopener';controls.append(link)}else if(project.domain){controls.append(tag('span','Live demo temporarily unavailable · see project preview','show-link'))}
   const similar=action('Request a similar website ↗','#/contact');similar.dataset.project=project.name;controls.append(similar);meta.append(copy,controls);article.append(visual,meta);return article;
 }
 function renderGrid(){
@@ -109,7 +117,7 @@ function study(){
   const screen=tag('div',null,'study-screen'),image=tag('img');image.alt=project.name+' desktop screenshot';image.width=1440;image.height=960;media(image,project.desktopMedia);screen.append(image);board.append(devices,screen);
   const aside=tag('aside');aside.append(tag('h3','Design direction'),tag('p',project.design));
   for(const [heading,value] of [['Key functionality',project.features],['Technology',project.technology]]){aside.append(tag('h3',heading));const list=tag('ul');for(const item of lines(value))list.append(tag('li',item));aside.append(list)}
-  const live=safeLink(project.domain);if(live){const launch=action('View live website ↗',live,'portfolio-primary');launch.target='_blank';launch.rel='noopener';aside.append(launch)}
+  const live=liveDemoUrl(project);if(live){const launch=action('View live website ↗',live,'portfolio-primary');launch.target='_blank';launch.rel='noopener';aside.append(launch)}else if(project.domain){aside.append(tag('p','Live demo temporarily unavailable. The project screenshots below are still available.'))}
   const brief=action('Request a similar website ↗','#/plan','portfolio-secondary');Object.assign(brief.dataset,{case:project.name,caseIndustry:project.businessType,caseStyle:project.style,casePalette:project.palette});aside.append(brief);
   const enquire=action('Start a project enquiry ↗','#/contact','portfolio-secondary');enquire.dataset.project=project.name;aside.append(enquire);
   const bookmark=tag('button','☆ Save project','portfolio-secondary');bookmark.type='button';bookmark.dataset.saveStudy='';aside.append(bookmark);
@@ -121,7 +129,7 @@ function study(){
 function render(next){
   projects=cleanPortfolio(next);window.PPPortfolio=[...projects,...legacyStudies.filter(legacy=>!projects.some(project=>project.id===legacy.id))].map(project=>({...project}));
   let graph=document.querySelector('#portfolio-jsonld');if(!graph){graph=document.createElement('script');graph.id='portfolio-jsonld';graph.type='application/ld+json';document.head.append(graph)}
-  graph.textContent=JSON.stringify({'@context':'https://schema.org','@type':'ItemList',name:'PAVANP demonstration websites',itemListElement:projects.filter(item=>item.enabled!==false).map((project,index)=>({'@type':'ListItem',position:index+1,item:{'@type':'CreativeWork',name:project.name,description:project.overview,genre:project.industry,url:project.domain||'https://pavanp.me/#/work/'+project.id}}))});
+  graph.textContent=JSON.stringify({'@context':'https://schema.org','@type':'ItemList',name:'PAVANP demonstration websites',itemListElement:projects.filter(item=>item.enabled!==false).map((project,index)=>({'@type':'ListItem',position:index+1,item:{'@type':'CreativeWork',name:project.name,description:project.overview,genre:project.industry,url:liveDemoUrl(project)||'https://pavanp.me/#/work/'+project.id}}))});
   renderGrid();renderFeatured();study();
   renderSpotlight();
 }
